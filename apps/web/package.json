@@ -45,7 +45,7 @@
     "@tiptap/starter-kit": "^3.34.0",
     "better-auth": "^1.7.26",
     "drizzle-orm": "^0.45.4",
-    "effect": "^4.1.2",
+    "effect": "^4.1.6",
     "fflate": "^0.8.3",
     "lucide-react": "^1.76.0",
     "marked": "18.2.1",
