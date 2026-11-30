@@ -200,7 +200,7 @@ describe('preview host authorization and secret boundary', () => {
     expect(hostCommand).toContain('test "$current_head" = "$HEAD_SHA"');
     expect(hostCommand).toContain('StrictHostKeyChecking=yes');
     expect(hostCommand).toContain(
-      'prod-1.vornholt.online ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFkom7Y24gnBa9X+gUDBZvlCnXiuKTo87ROOtlMpgNH5',
+      'prod-2.vornholt.online ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEe7jd+PpknaqQa1bnv236kSSlWmEdwdK2HZ8eOJUGsn',
     );
   });
 
