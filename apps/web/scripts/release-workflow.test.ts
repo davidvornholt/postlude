@@ -7,14 +7,20 @@ const readWorkflow = (name: string): Promise<string> =>
     new URL(`.github/workflows/${name}`, repositoryRoot),
   ).text();
 
+// The next step of the same job, or the next job.
+const stepBoundary = /\n(?: {6}- name: | {2}\S)/u;
+
 const extractStep = (workflow: string, stepName: string): string => {
   const stepStart = workflow.indexOf(`      - name: ${stepName}\n`);
   if (stepStart === -1) {
     throw new Error(`Workflow step not found: ${stepName}`);
   }
   const rest = workflow.slice(stepStart + 1);
-  const next = rest.search(/\n(?: {6}- name: | {2}\S)/u);
-  return workflow.slice(stepStart, next === -1 ? undefined : stepStart + 1 + next);
+  const next = rest.search(stepBoundary);
+  return workflow.slice(
+    stepStart,
+    next === -1 ? undefined : stepStart + 1 + next,
+  );
 };
 
 const extractRunScript = (workflow: string, stepName: string): string => {
@@ -23,9 +29,7 @@ const extractRunScript = (workflow: string, stepName: string): string => {
   if (runStart === -1) {
     throw new Error(`Workflow step has no run script: ${stepName}`);
   }
-  const lines = step
-    .slice(runStart + '        run: |\n'.length)
-    .split('\n');
+  const lines = step.slice(runStart + '        run: |\n'.length).split('\n');
   const scriptLines: Array<string> = [];
   for (const line of lines) {
     if (!(line.startsWith('          ') || line.length === 0)) {
