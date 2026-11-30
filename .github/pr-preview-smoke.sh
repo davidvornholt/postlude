@@ -19,14 +19,17 @@ memory=768m
 test "$(docker image inspect "$PR_PREVIEW_APP_IMAGE" --format '{{.Config.User}}')" = app
 
 # The host gives each preview an ordinary login role that owns its database
-# and can't create roles, and creates the NOLOGIN role the migrations grant
-# privileges to. The admin URL is used only to set that up.
+# and can't create roles, under its server's timeouts, and creates the NOLOGIN
+# role the migrations grant privileges to. The admin URL is used only to set
+# that up.
 [[ "$PR_PREVIEW_DATABASE_URL" =~ ^postgresql://[^@/]+@([^/]+)/ ]]
 database_address=${BASH_REMATCH[1]}
 owner=pr_preview_0
 database_url="postgresql://$owner:$owner@$database_address/$owner"
 psql "$PR_PREVIEW_DATABASE_URL" --quiet --set ON_ERROR_STOP=1 <<SQL
 CREATE ROLE $owner LOGIN PASSWORD '$owner' CONNECTION LIMIT 8;
+ALTER ROLE $owner SET statement_timeout = '60s';
+ALTER ROLE $owner SET idle_in_transaction_session_timeout = '60s';
 CREATE DATABASE $owner OWNER $owner;
 CREATE ROLE postlude_agent NOLOGIN;
 SQL
@@ -45,10 +48,10 @@ run_in_image() {
     "$PR_PREVIEW_APP_IMAGE" "$@"
 }
 
+# Each deploy migrates and then seeds, so the second migration meets seeded
+# rows. The deadlines are prod-2's.
 for _ in 1 2; do
   run_in_image 300s bun run db:migrate:deploy
-done
-for _ in 1 2; do
   run_in_image 120s bun run db:seed:preview
 done
 
