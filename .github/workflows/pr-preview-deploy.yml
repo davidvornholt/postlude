@@ -16,7 +16,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: postlude-preview-control-prod-1
+  group: postlude-preview-control-prod-2
   cancel-in-progress: false
   queue: max
 
