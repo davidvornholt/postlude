@@ -1,7 +1,6 @@
 # actionlint v1.7.12 does not yet recognize GitHub's documented FIFO queue
-# key. Keep the exception to workflows that serialize preview builds,
-# production releases, or preview host mutations, and remove it once the
-# pinned parser supports the key.
+# key. Keep the exception to workflows that serialize production releases or
+# preview deploys, and remove it once the pinned parser supports the key.
 paths:
   .github/workflows/publish-container.yml:
     ignore:
