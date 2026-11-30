@@ -7,16 +7,23 @@ const readWorkflow = (name: string): Promise<string> =>
     new URL(`.github/workflows/${name}`, repositoryRoot),
   ).text();
 
-const extractRunScript = (workflow: string, stepName: string): string => {
+const extractStep = (workflow: string, stepName: string): string => {
   const stepStart = workflow.indexOf(`      - name: ${stepName}\n`);
   if (stepStart === -1) {
     throw new Error(`Workflow step not found: ${stepName}`);
   }
-  const runStart = workflow.indexOf('        run: |\n', stepStart);
+  const rest = workflow.slice(stepStart + 1);
+  const next = rest.search(/\n(?: {6}- name: | {2}\S)/u);
+  return workflow.slice(stepStart, next === -1 ? undefined : stepStart + 1 + next);
+};
+
+const extractRunScript = (workflow: string, stepName: string): string => {
+  const step = extractStep(workflow, stepName);
+  const runStart = step.indexOf('        run: |\n');
   if (runStart === -1) {
     throw new Error(`Workflow step has no run script: ${stepName}`);
   }
-  const lines = workflow
+  const lines = step
     .slice(runStart + '        run: |\n'.length)
     .split('\n');
   const scriptLines: Array<string> = [];
@@ -94,13 +101,11 @@ describe('production release boundary', () => {
   });
 
   it('moves main only to a digest the host reports as live', () => {
-    const moveMain = extractRunScript(
-      producer,
-      'Point the main tag at the released image',
-    );
+    const stepName = 'Point the main tag at the released image';
+    const moveMain = extractRunScript(producer, stepName);
 
-    expect(releaseJob).toContain(
-      "if: steps.release.outputs.result == 'released' || steps.release.outputs.result == 'unchanged'",
+    expect(extractStep(producer, stepName)).toContain(
+      "        if: steps.release.outputs.result == 'released' || steps.release.outputs.result == 'unchanged'\n",
     );
     expect(moveMain).toContain(
       'test "$(jq -er .postlude.digest <<<"$APPS_JSON")" = "$BUILD_DIGEST"',
