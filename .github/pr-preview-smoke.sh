@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# The pr-preview add-on's smoke hook, configured in .github/pr-preview.json.
-# It runs the image the way prod-2 does (personal-infra's
+# Runs the image the way prod-2 does (personal-infra's
 # infra/modules/pr-previews/default.nix): migrations and the sample-data seed
 # twice, because every redeploy runs them again, then the app under the
 # preview UID with a read-only root and the host's limits, until its health
 # check answers.
 set -euo pipefail
 
-: "${PR_PREVIEW_APP_IMAGE:?}" "${PR_PREVIEW_MIGRATION_IMAGE:?}" "${PR_PREVIEW_DATABASE_URL:?}" "${PR_PREVIEW_URL:?}"
+: "${PR_PREVIEW_APP_IMAGE:?}" "${PR_PREVIEW_DATABASE_URL:?}" "${PR_PREVIEW_URL:?}"
 
 # The host's first preview UID and GID. The host overrides the image's user,
 # so this also checks that every runtime file is readable by any UID.
@@ -19,8 +18,21 @@ memory=768m
 # Production runs the image's own user, so the image must keep declaring it.
 test "$(docker image inspect "$PR_PREVIEW_APP_IMAGE" --format '{{.Config.User}}')" = app
 
-# The host runs migrations and the seed offline against a socket; here they
-# reach the scratch database on the runner's loopback instead.
+# The host gives each preview an ordinary login role that owns its database
+# and can't create roles, and creates the NOLOGIN role the migrations grant
+# privileges to. The admin URL is used only to set that up.
+[[ "$PR_PREVIEW_DATABASE_URL" =~ ^postgresql://[^@/]+@([^/]+)/ ]]
+database_address=${BASH_REMATCH[1]}
+owner=pr_preview_0
+database_url="postgresql://$owner:$owner@$database_address/$owner"
+psql "$PR_PREVIEW_DATABASE_URL" --quiet --set ON_ERROR_STOP=1 <<SQL
+CREATE ROLE $owner LOGIN PASSWORD '$owner' CONNECTION LIMIT 8;
+CREATE DATABASE $owner OWNER $owner;
+CREATE ROLE postlude_agent NOLOGIN;
+SQL
+
+# Prod-2 migrates in the app image, offline against a socket; here the
+# container reaches the scratch database on the runner's loopback instead.
 run_in_image() {
   local seconds=$1
   shift
@@ -29,8 +41,8 @@ run_in_image() {
     --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
     --cap-drop ALL --security-opt no-new-privileges \
     --memory 384m --cpus 0.5 --pids-limit 128 --no-healthcheck \
-    --env HOME=/tmp --env DATABASE_URL="$PR_PREVIEW_DATABASE_URL" \
-    "$PR_PREVIEW_MIGRATION_IMAGE" "$@"
+    --env HOME=/tmp --env DATABASE_URL="$database_url" \
+    "$PR_PREVIEW_APP_IMAGE" "$@"
 }
 
 for _ in 1 2; do
@@ -43,12 +55,12 @@ done
 # The app runs on its own bridge network like a preview, which also lets it
 # take the host's IPv6 sysctl. The scratch database listens on every runner
 # interface, so the app reaches it through the bridge gateway.
-database_url=${PR_PREVIEW_DATABASE_URL/@127.0.0.1:/@host.docker.internal:}
+app_database_url=${database_url/@127.0.0.1:/@host.docker.internal:}
 env_file=$(mktemp)
 container=postlude-pr-preview-smoke
 trap 'docker rm --force "$container" >/dev/null 2>&1 || true; rm -f "$env_file"' EXIT
 cat >"$env_file" <<ENV
-DATABASE_URL=$database_url
+DATABASE_URL=$app_database_url
 BETTER_AUTH_SECRET=0000000000000000000000000000000000000000000000000000000000000000
 BETTER_AUTH_URL=$PR_PREVIEW_URL
 GITHUB_CLIENT_ID=preview-inert
