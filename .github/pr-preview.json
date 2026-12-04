@@ -15,5 +15,9 @@
   "label": "io.personal-infra.postlude-preview",
   "cache": "ghcr.io/davidvornholt/postlude:buildcache",
   "image": { "dockerfile": "Dockerfile", "context": "." },
-  "smoke": { "script": ".github/pr-preview-smoke.sh", "postgres": true }
+  "smoke": {
+    "script": ".github/pr-preview-smoke.sh",
+    "postgres": true,
+    "extraRoles": ["postlude_agent"]
+  }
 }
