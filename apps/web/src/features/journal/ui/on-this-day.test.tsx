@@ -93,6 +93,35 @@ it('folds each year to its opening and keeps a studied topic', async () => {
   expect(text).toContain('Open this day');
 });
 
+it('shows a year’s brief in place of its opening words, outside what opens the year', async () => {
+  const html = await renderInRouter(
+    <OnThisDay
+      anniversaries={[
+        {
+          date: '2025-11-07',
+          journalMarkdown: 'The opening words of that day.',
+          scriptureMarkdown: '',
+          yearsAgo: 1,
+          words: 6,
+          brief: { text: 'A day of rain and long reading.', lang: 'en' },
+        },
+      ]}
+      today="2026-11-07"
+    />,
+  );
+  const text = plainText(html);
+
+  // The year is still opened by its date alone, and the brief is read once.
+  expect(buttonTexts(html)).toEqual(['1 year ago · Friday, November 7, 2025']);
+  expect(text).toContain(
+    'In brief, written by an agentA day of rain and long reading.',
+  );
+  expect(text.split('A day of rain and long reading.')).toHaveLength(2);
+  expect(html).toContain('lang="en">A day of rain and long reading.');
+  // The opening words are left to the open year.
+  expect(text.split('The opening words of that day.')).toHaveLength(2);
+});
+
 it('says when no earlier year has this date', async () => {
   const html = await renderInRouter(
     <OnThisDay anniversaries={[]} today="2026-11-07" />,

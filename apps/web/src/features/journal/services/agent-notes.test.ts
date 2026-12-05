@@ -58,7 +58,13 @@ const notConfiguredNotes = AgentNotes.pipe(
 );
 
 const writing = (note: string) => () =>
-  Effect.succeed({ note, model: 'note-model' });
+  Effect.succeed({ note, brief: `In brief: ${note}`, model: 'note-model' });
+
+const steadyDay = {
+  note: 'A steady day.',
+  brief: 'A walk, then work.',
+  model: 'note-model',
+};
 
 describe('closing a day', () => {
   it('writes the note from the day, its ratings, /wrap, and the days before', async () => {
@@ -67,7 +73,7 @@ describe('closing a day', () => {
       Effect.gen(function* () {
         const notes = yield* notesWith((input) => {
           inputs.push(input);
-          return Effect.succeed({ note: 'A steady day.', model: 'note-model' });
+          return Effect.succeed(steadyDay);
         });
         const entry = yield* entries.save(draft(day, 'Long walk, then work.'));
         yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
@@ -87,6 +93,7 @@ describe('closing a day', () => {
     expect(outcome.closed.agentNote).toMatchObject({
       status: 'ready',
       note: 'A steady day.',
+      brief: 'A walk, then work.',
       model: 'note-model',
       basedOnRevision: outcome.entry.revision,
       entryRevision: outcome.entry.revision,
@@ -102,7 +109,7 @@ describe('closing a day', () => {
       Effect.gen(function* () {
         const notes = yield* notesWith((input) => {
           inputs.push(input);
-          return Effect.succeed({ note: 'A steady day.', model: 'note-model' });
+          return Effect.succeed(steadyDay);
         });
         for (const date of [earlier, day]) {
           yield* areas.putWrap(date, {
@@ -172,7 +179,7 @@ describe('closing a day', () => {
       Effect.gen(function* () {
         const notes = yield* notesWith(() => {
           calls += 1;
-          return Effect.succeed({ note: 'Once.', model: 'note-model' });
+          return writing('Once.')();
         });
         yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
         yield* notes.closeDay(day);
@@ -201,6 +208,7 @@ describe('a failed note', () => {
     expect(note.status).toBe('failed');
     expect(note.error).toBe('The model is busy.');
     expect(note.note).toBe('The first note.');
+    expect(note.brief).toBe('In brief: The first note.');
   });
 
   it('stores a generic message when the generator dies', async () => {
@@ -278,6 +286,7 @@ describe('regenerating', () => {
           version += 1;
           return Effect.succeed({
             note: `Note ${version}.`,
+            brief: `Brief ${version}.`,
             model: 'note-model',
           });
         });
@@ -292,8 +301,10 @@ describe('regenerating', () => {
     );
     expect(outcome.stale.status).toBe('stale');
     expect(outcome.stale.note).toBe('Note 1.');
+    expect(outcome.stale.brief).toBe('Brief 1.');
     expect(outcome.renewed.status).toBe('ready');
     expect(outcome.renewed.note).toBe('Note 2.');
+    expect(outcome.renewed.brief).toBe('Brief 2.');
     expect(outcome.renewed.basedOnRevision).toBe(outcome.renewed.entryRevision);
   });
 
@@ -316,6 +327,7 @@ describe('the note as the page shows it', () => {
   const stored: StoredAgentNote = {
     status: 'pending',
     note: null,
+    brief: null,
     model: null,
     basedOnRevision: null,
     error: null,

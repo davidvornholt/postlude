@@ -7,6 +7,7 @@ import {
   type JournalMonth,
   journalMonthOf,
 } from '../calendar.ts';
+import { type DayBrief, dayBriefFieldOf } from '../day-brief.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { decodeCalendarQuery } from '../schemas/calendar-query.ts';
 import type { EntryPreview } from '../schemas/entry-preview.ts';
@@ -22,6 +23,7 @@ export type CalendarDay = {
   readonly revision: number;
   readonly snippet: string;
   readonly words: number;
+  readonly brief?: DayBrief;
 };
 
 export type CalendarView = {
@@ -39,6 +41,7 @@ const calendarDayOf = (entry: EntryPreview): CalendarDay => ({
   revision: entry.revision,
   snippet: archiveSnippet(entry),
   words: entry.journalWordCount + entry.scriptureWordCount,
+  ...dayBriefFieldOf(entry),
 });
 
 export const readCalendarFn = createServerFn({ method: 'GET' })

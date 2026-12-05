@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
-import { agentNoteCharacterLimit } from './agent-note-prompt.ts';
-import { agentNoteTextOf } from './agent-note-text.ts';
+import {
+  agentNoteCharacterLimit,
+  agentNoteTextOf,
+  dayBriefCharacterLimit,
+  dayBriefTextOf,
+} from './agent-note-text.ts';
 
 describe('the note as stored', () => {
   it('keeps plain text as it is', () => {
@@ -64,5 +68,31 @@ describe('the note as stored', () => {
     expect(agentNoteTextOf('a'.repeat(agentNoteCharacterLimit + 1))).toBe(
       undefined,
     );
+  });
+});
+
+describe('the day in brief as stored', () => {
+  it('is one paragraph without Markdown marks', () => {
+    expect(
+      dayBriefTextOf(
+        '**Ein langer Tag** am Code.\n\n- Abends ein Spaziergang am Kanal.\nDanach früh ins Bett.',
+      ),
+    ).toBe(
+      'Ein langer Tag am Code. Abends ein Spaziergang am Kanal. Danach früh ins Bett.',
+    );
+  });
+
+  it('is cut at the last sentence that fits', () => {
+    const sentence = 'Ein Satz über den Tag. ';
+    const answer = sentence.repeat(
+      Math.ceil((dayBriefCharacterLimit * 2) / sentence.length),
+    );
+    const brief = dayBriefTextOf(answer);
+    expect(brief?.length).toBeLessThanOrEqual(dayBriefCharacterLimit);
+    expect(brief?.endsWith('Tag.')).toBe(true);
+  });
+
+  it('is no brief when nothing is left', () => {
+    expect(dayBriefTextOf(' \n\n ')).toBeUndefined();
   });
 });

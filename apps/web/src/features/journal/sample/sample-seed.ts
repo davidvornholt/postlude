@@ -169,6 +169,7 @@ const agentAreaOf = ({ date, wrap, note }: SampleDay) => {
     reportGeneratedAt: iso(wrap?.generatedAt ?? null),
     noteStatus: note?.status ?? null,
     note: note?.status === 'ready' ? note.note : null,
+    brief: note?.status === 'ready' ? note.brief : null,
     noteModel: note?.status === 'ready' ? agentNoteModel : null,
     noteRevision: note?.status === 'ready' ? note.basedOnRevision : null,
     noteError: note?.status === 'failed' ? note.error : null,
@@ -188,15 +189,15 @@ const insertAgentAreas = (
     insert into agent_area (
       entry_date, day_metrics, metrics_version, report_document, report_text,
       report_model,
-      report_generated_at, agent_note_status, agent_note, agent_note_model,
-      agent_note_revision, agent_note_error, agent_note_requested_at,
-      agent_note_generated_at
+      report_generated_at, agent_note_status, agent_note, agent_note_brief,
+      agent_note_model, agent_note_revision, agent_note_error,
+      agent_note_requested_at, agent_note_generated_at
     )
     select
       date, "dayMetrics", "metricsVersion", "reportDocument", "reportText",
       "reportModel",
-      "reportGeneratedAt", "noteStatus", note, "noteModel", "noteRevision",
-      "noteError", "noteRequestedAt", "noteGeneratedAt"
+      "reportGeneratedAt", "noteStatus", note, brief, "noteModel",
+      "noteRevision", "noteError", "noteRequestedAt", "noteGeneratedAt"
     from jsonb_to_recordset(${JSON.stringify(areas)}::jsonb)
       as area(
         date date,
@@ -208,6 +209,7 @@ const insertAgentAreas = (
         "reportGeneratedAt" timestamptz,
         "noteStatus" text,
         note text,
+        brief text,
         "noteModel" text,
         "noteRevision" integer,
         "noteError" text,

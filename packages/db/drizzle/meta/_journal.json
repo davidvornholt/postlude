@@ -113,6 +113,13 @@
       "when": 1794513434317,
       "tag": "0015_day_report_without_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796497486763,
+      "tag": "0016_day_brief",
+      "breakpoints": true
     }
   ]
 }

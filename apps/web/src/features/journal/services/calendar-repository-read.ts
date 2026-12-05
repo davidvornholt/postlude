@@ -59,8 +59,10 @@ const listCalendarEntriesBetween = (
       scripture_chapter,
       scripture_verse_start,
       scripture_verse_end,
-      scripture_topic
+      scripture_topic,
+      agent_note_brief
     from entry
+      left join agent_area using (entry_date)
     where entry_date between ${from} and ${to}
       and ${exportableStoredEntry(sql)}
     order by entry_date

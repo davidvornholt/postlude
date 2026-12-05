@@ -5,7 +5,9 @@
  * with it, and it comes last, after the writing and the close of the day, so
  * the past never stands between the writer and today's page. Each year is
  * folded to its date and its opening words: enough to tell whether it is
- * worth reading now, without a decade of entries spread across the page.
+ * worth reading now, without a decade of entries spread across the page. A
+ * year with a day in brief shows the brief instead, outside the button that
+ * opens the year, so the button's name stays the date.
  *
  * Opened, a year shows the morning and the evening as they were written, in
  * read-only Markdown, and a link to that day itself. The prose is not inside
@@ -37,6 +39,7 @@ import {
   scriptureReferenceUrl,
 } from '../scripture-reference.ts';
 import { journalSnippet } from '../snippet.ts';
+import { CompactDayBrief } from './day-brief.tsx';
 import { DayLink } from './day-link.tsx';
 import { ReadOnlyMarkdown } from './read-only-markdown.tsx';
 
@@ -137,11 +140,13 @@ const MemoryToggle = ({
             has no February 29.
           </span>
         ) : null}
-        <Collapsible as="span" open={!open}>
-          <span className="mt-1 line-clamp-2 text-ink-muted">
-            {openingOf(anniversary)}
-          </span>
-        </Collapsible>
+        {anniversary.brief === undefined ? (
+          <Collapsible as="span" open={!open}>
+            <span className="mt-1 line-clamp-2 text-ink-muted">
+              {openingOf(anniversary)}
+            </span>
+          </Collapsible>
+        ) : null}
       </span>
       <ChevronDown
         className={[
@@ -220,6 +225,9 @@ const Memory = ({
         onToggle={() => setOpen((current) => !current)}
         open={open}
       />
+      {anniversary.brief === undefined ? null : (
+        <CompactDayBrief brief={anniversary.brief} className="mb-4" />
+      )}
       <Collapsible id={bodyId} open={open}>
         <div className="pb-6">
           {morning ? (

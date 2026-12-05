@@ -24,7 +24,7 @@ const dataOf = (prompt: ReturnType<typeof agentNotePromptOf>) =>
   JSON.parse(prompt.data.replace(dataOpening, '').replace(dataClosing, ''));
 
 const everythingSent = (prompt: ReturnType<typeof agentNotePromptOf>) =>
-  [...prompt.system, prompt.data].join('\n');
+  [prompt.system, prompt.data].join('\n');
 
 describe('the day report as the model is given it', () => {
   it("gives the text of /wrap's report, without its link targets", () => {

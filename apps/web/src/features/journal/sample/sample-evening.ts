@@ -185,14 +185,21 @@ const extrasFor = (random: Random, targetWords: number): Extras => {
   };
 };
 
+export type SampleEvening = {
+  readonly markdown: string;
+  /** What it is about, in the words the day in brief uses, in its order. */
+  readonly topics: ReadonlyArray<string>;
+};
+
 /** About `targetWords` words of evening for `date`, in Markdown. */
 export const sampleEvening = (
   random: Random,
   date: string,
   targetWords: number,
-): string => {
+): SampleEvening => {
   const extras = extrasFor(random, targetWords);
   const blocks: Array<string> = [];
+  const topics: Array<string> = [];
   let words = 0;
   for (const topic of topicsFor(random, date)) {
     if (words >= targetWords) {
@@ -201,6 +208,7 @@ export const sampleEvening = (
     if (extras.headings) {
       blocks.push(`## ${topic.heading}`);
     }
+    topics.push(topic.inBrief);
     for (const paragraph of paragraphsOf(random, topic)) {
       if (words < targetWords) {
         blocks.push(paragraph);
@@ -212,5 +220,5 @@ export const sampleEvening = (
   if (chance(random, closingChance)) {
     blocks.push(fillTemplate(random, pick(random, closingSentences)));
   }
-  return blocks.join('\n\n');
+  return { markdown: blocks.join('\n\n'), topics };
 };

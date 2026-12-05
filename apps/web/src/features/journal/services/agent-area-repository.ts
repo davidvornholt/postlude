@@ -88,8 +88,9 @@ export type NoteRequest = string;
 /** What a finished note generation stores. */
 export type GeneratedNote = {
   readonly note: string;
+  readonly brief: string;
   readonly model: string;
-  /** The entry revision the note was written from. */
+  /** The entry revision the note and its brief were written from. */
   readonly basedOnRevision: number;
 };
 
@@ -204,6 +205,7 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
           select
             agent_area.agent_note_status,
             agent_area.agent_note,
+            agent_area.agent_note_brief,
             agent_area.agent_note_model,
             agent_area.agent_note_revision,
             agent_area.agent_note_error,
@@ -265,6 +267,7 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
           update agent_area set
             agent_note_status = 'ready',
             agent_note = ${generated.note},
+            agent_note_brief = ${generated.brief},
             agent_note_model = ${generated.model},
             agent_note_revision = ${generated.basedOnRevision},
             agent_note_error = null,

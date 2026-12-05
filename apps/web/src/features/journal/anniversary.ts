@@ -12,6 +12,7 @@
  * memory appears on two dates of one year.
  */
 
+import { type DayBrief, dayBriefFieldOf } from './day-brief.ts';
 import {
   formatJournalDate,
   isJournalDate,
@@ -31,6 +32,7 @@ export type Anniversary = {
   readonly leapDayOnFebruary28?: true;
   readonly yearsAgo: number;
   readonly words: number;
+  readonly brief?: DayBrief;
 };
 
 /**
@@ -82,4 +84,5 @@ export const anniversaryOf =
       : {}),
     yearsAgo: parseJournalDate(on).year - parseJournalDate(entry.date).year,
     words: entry.journalWordCount + entry.scriptureWordCount,
+    ...dayBriefFieldOf(entry),
   });
