@@ -36,9 +36,10 @@ describe('what the model is given', () => {
       ratingVersion: 1,
     });
     expect(data.metricsVersion).toBe(2);
-    expect(data.metrics.focusMinutes).toBe(180);
-    expect(data.metrics.shortStretchMinutes).toBe(120);
-    expect(data.metrics).not.toHaveProperty('scatteredMinutes');
+    expect(data.metrics.activeMinutes).toBe(300);
+    for (const focus of ['focusMinutes', 'scatteredMinutes']) {
+      expect(data.metrics).not.toHaveProperty(focus);
+    }
     expect(data.metrics.areas).toEqual([{ label: 'Coding', minutes: 150 }]);
     expect(data.journalText).toContain('Heute war ein langer, guter Tag.');
     expect(data.earlierDays.map((day: { date: string }) => day.date)).toEqual([
@@ -114,7 +115,7 @@ describe('what the model is given', () => {
       metrics: null,
     });
     expect(data.earlierDays[0].ratings.energy).toBe('okay');
-    expect(data.earlierDays[1].metrics.focusMinutes).toBe(180);
+    expect(data.earlierDays[1].metrics.activeMinutes).toBe(300);
   });
 
   it("compares earlier days by the latest one's metricsVersion when /wrap hasn't measured the day", () => {
@@ -159,12 +160,17 @@ describe('the instructions', () => {
     expect(prompt.data.startsWith('<day_data>\n{')).toBe(true);
   });
 
-  it('define the split of the screen time under the names the data gives it', () => {
+  it('define the screen time under the names the data gives it', () => {
     expect(instructions).toContain(
-      'focusMinutes is the part of it in blocks of at least 25 minutes on one area, and shortStretchMinutes is the rest.',
+      'activeMinutes is his active screen time, and areas splits it by what he worked on.',
     );
-    expect(instructions).toContain('areas splits the screen time');
     expect(instructions).not.toMatch(estimateWording);
+  });
+
+  it('tell the model that short stretches are how David works', () => {
+    expect(instructions).toContain(
+      'short stretches on one thing are how he works, not a lack of focus.',
+    );
   });
 
   it('trust the day report, and let the journal win where they disagree', () => {
@@ -174,12 +180,14 @@ describe('the instructions', () => {
     );
   });
 
-  it('ask for a judgement of the day, not a retelling', () => {
+  it('ask for an encouraging reading of the day, not a retelling', () => {
     expect(instructions).toContain(
       "don't retell the entry or the report; tell him what you make of it",
     );
-    expect(instructions).toContain('Judge the day.');
-    expect(instructions).toContain('criticize directly');
+    expect(instructions).toContain('let him close the day with a good feeling');
+    expect(instructions).toContain(
+      'Criticize or suggest a change only where something deserves it',
+    );
     expect(instructions).not.toContain('never give the day a score');
   });
 
