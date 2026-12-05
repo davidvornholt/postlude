@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test';
 import { Effect } from 'effect';
 
-import { runCliCommand } from '../cli/cli-program.ts';
 import type { WrapPut } from '../schemas/agent-area.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { ReportDocument } from '../schemas/day-report-blocks.ts';
@@ -129,31 +128,6 @@ it('refuses a document stored without its words, or one that is not an object', 
   expect(refusals.notAnObject.constraint).toBe(
     'agent_area_report_document_object',
   );
-});
-
-it('stores the metrics /wrap sends with focus figures, without them', async () => {
-  const stored = await withEvening(({ sql }) =>
-    Effect.gen(function* () {
-      const wrap = wrapFor(day);
-      const stdin = JSON.stringify({
-        ...wrap,
-        dayMetrics: {
-          ...wrap.dayMetrics,
-          focusMinutes: 190,
-          scatteredMinutes: 60,
-        },
-      });
-      yield* runCliCommand(
-        { kind: 'agent-area-put', date: day },
-        Effect.succeed(stdin),
-      );
-      const rows = yield* sql<{ readonly metrics: unknown }>`
-        select day_metrics as metrics from agent_area where entry_date = ${day}
-      `;
-      return rows[0]?.metrics;
-    }),
-  );
-  expect(stored).toEqual(metricsFor(day, 312));
 });
 
 it('reads metrics stored with focus figures, without them', async () => {

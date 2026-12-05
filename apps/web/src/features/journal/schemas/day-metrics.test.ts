@@ -132,22 +132,16 @@ describe('agent area input', () => {
     expect(putDecodes(put)).toBe(true);
   });
 
-  it('takes the focus figures /wrap still sends, and drops them', () => {
-    for (const focus of [
-      { focusMinutes: 190, scatteredMinutes: 60 },
-      { focusMinutes: null, scatteredMinutes: null },
+  it('refuses the focus figures like any other field it does not know', () => {
+    for (const unknown of [
+      { focusMinutes: 190 },
+      { scatteredMinutes: 60 },
+      { keystrokes: 4000 },
     ]) {
-      const decoded = decodePut({
-        ...put,
-        dayMetrics: { ...metrics, ...focus },
-      });
-      expect(decoded._tag === 'Success' && decoded.value.dayMetrics).toEqual(
-        metrics,
-      );
+      expect(
+        putDecodes({ ...put, dayMetrics: { ...metrics, ...unknown } }),
+      ).toBe(false);
     }
-    expect(
-      putDecodes({ ...put, dayMetrics: { ...metrics, keystrokes: 4000 } }),
-    ).toBe(false);
   });
 
   it('refuses a version that disagrees with the metrics', () => {

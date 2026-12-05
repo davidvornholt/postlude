@@ -54,20 +54,6 @@ describe('agent-area check', () => {
     });
   });
 
-  it('takes the focus figures /wrap still sends', async () => {
-    const withFocus = {
-      ...wrap,
-      dayMetrics: {
-        ...wrap.dayMetrics,
-        focusMinutes: 190,
-        scatteredMinutes: 60,
-      },
-    };
-    expect(await check(JSON.stringify(withFocus))).toMatchObject({
-      valid: true,
-    });
-  });
-
   it('names a block of a kind Postlude does not draw, and the kinds it does', async () => {
     const message = await refusal(
       withBlocks([
