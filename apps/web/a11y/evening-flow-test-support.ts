@@ -9,7 +9,10 @@ import type * as playwright from '@playwright/test';
 import { expect } from '@playwright/test';
 import { notConfiguredMessage } from '../src/features/journal/evening-messages.ts';
 import { sampleReportDocument } from '../src/features/journal/sample/sample-report.ts';
-import type { TimelineBlock } from '../src/features/journal/schemas/day-report-timeline.ts';
+import type {
+  TimelineBlock,
+  TimelineMark,
+} from '../src/features/journal/schemas/day-report-timeline.ts';
 import { sampleDayMetrics } from '../src/features/journal/testing/evening-view.ts';
 import { buildDayPageFixtures } from './day-page-fixture-build.ts';
 import type {
@@ -104,6 +107,36 @@ export const reportTimeline = (): TimelineBlock => {
   return timeline;
 };
 
+type Moment = Extract<TimelineMark, { kind: 'moment' }>;
+
+/** More moments at one time than a row of them has lanes. */
+const crowdedMomentCount = 4;
+
+/** A timeline whose first four moments all fall at the first one's time. */
+const crowdMoments = (block: TimelineBlock): TimelineBlock => ({
+  ...block,
+  groups: block.groups.map((group) => ({
+    ...group,
+    rows: group.rows.map((row) => {
+      const moments = row.marks
+        .filter((mark): mark is Moment => mark.kind === 'moment')
+        .slice(0, crowdedMomentCount);
+      const [first] = moments;
+      return first === undefined
+        ? row
+        : { ...row, marks: moments.map((mark) => ({ ...mark, at: first.at })) };
+    }),
+  })),
+});
+
+/** The crowded moments by their place in their row, the last of them drawn on the first. */
+export const crowdedMoments: ReadonlyArray<string> = (
+  crowdMoments(reportTimeline())
+    .groups.flatMap((group) => group.rows)
+    .find((row) => row.marks.some((mark) => mark.kind === 'moment'))?.marks ??
+  []
+).flatMap((mark) => (mark.kind === 'moment' ? [mark.label] : []));
+
 const withReport: FixtureEvening['wrap'] = {
   date: today,
   dayMetrics: reportMetrics,
@@ -131,6 +164,21 @@ const configs = {
   report: withEvening({
     rating: openRating,
     wrap: withReport,
+    agentNote: noNote,
+    settledNote: readyNote,
+  }),
+  /** The same report, with more moments at one time than lanes for them. */
+  crowdedMoments: withEvening({
+    rating: openRating,
+    wrap: {
+      ...withReport,
+      reportDocument: {
+        ...reportDocument,
+        blocks: reportDocument.blocks.map((block) =>
+          block.kind === 'timeline' ? crowdMoments(block) : block,
+        ),
+      },
+    },
     agentNote: noNote,
     settledNote: readyNote,
   }),

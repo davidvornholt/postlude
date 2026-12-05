@@ -158,10 +158,15 @@ const useDismissal = (
   }, [active, hide, inside]);
 };
 
-/** The moment whose label a pointer is on, as `row:mark`. */
-const labelledMarkOf = (target: Element): MarkAt | undefined => {
+/**
+ * The moment whose label or tick a pointer is on, as `row:mark`. A tick is
+ * found by itself, not by its nearness, because where more moments meet than
+ * a row has lanes, a tick may be drawn on another in its lane.
+ */
+const pointedMomentOf = (target: Element): MarkAt | undefined => {
   const id =
-    target.closest<HTMLElement>('[data-mark-label]')?.dataset.markLabel;
+    target.closest<HTMLElement>('[data-mark-label]')?.dataset.markLabel ??
+    target.closest<HTMLElement>('[data-lane-marks] [data-mark]')?.dataset.mark;
   const [row, mark] = (id ?? '').split(':').map(Number);
   return row === undefined ||
     mark === undefined ||
@@ -182,18 +187,18 @@ const laneMarksOf = (target: Element): ReadonlyArray<number> | undefined => {
 };
 
 /**
- * The mark nearest a pointer on a track, if one is within its reach, or the
- * moment whose label the pointer is on. In a row of moments, only the marks
- * of the lane the pointer is in are near it.
+ * The moment whose label or tick a pointer is on, or else the mark nearest
+ * the pointer on a track, if one is within its reach. In a row of moments,
+ * only the marks of the lane the pointer is in are near it.
  */
 const markAtPointerOf = (
   places: ReadonlyArray<ReadonlyArray<MarkPlace>>,
   event: PointerEvent,
 ): MarkAt | undefined => {
   const target = event.target as Element;
-  const labelled = labelledMarkOf(target);
-  if (labelled !== undefined) {
-    return labelled;
+  const pointed = pointedMomentOf(target);
+  if (pointed !== undefined) {
+    return pointed;
   }
   const track = target.closest<HTMLElement>('[data-track]');
   const row = Number(track?.dataset.track);

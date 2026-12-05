@@ -9,6 +9,7 @@ import {
   markAt,
   markCard,
   middleOf,
+  momentLabelsOf,
   openReport,
   rows,
   scrollsSideways,
@@ -194,105 +195,6 @@ test("a mark's card shows for a pointer or a tap, and goes again", {
   await openReport(page);
   await (hasTouch ? tapMarks(page) : pointAtMarks(page));
   await expect(markCard(page)).toBeHidden();
-});
-
-/** The row of moments, and its first moment in time. */
-const momentRow = rows.findIndex((row) =>
-  row.marks.some((mark) => mark.kind === 'moment'),
-);
-const firstMoment = walkedMark(momentRow);
-
-/**
- * Whether the moments' labels show, and those that run into another label or
- * a tick, or off their track.
- */
-const momentLabelsOf = (page: playwright.Page) =>
-  drawingOf(page).evaluate((drawing) => {
-    const boxOf = (element: Element) => element.getBoundingClientRect();
-    const labels = [...drawing.querySelectorAll('[data-mark-label]')];
-    const track = labels[0]?.closest('[data-track]');
-    const ticks = [...(track?.querySelectorAll('[data-mark]') ?? [])];
-    const meet = (a: DOMRect, b: DOMRect) =>
-      a.left < b.right &&
-      b.left < a.right &&
-      a.top < b.bottom &&
-      b.top < a.bottom;
-    const edges =
-      track === null || track === undefined ? undefined : boxOf(track);
-    return {
-      shown: labels.length > 0,
-      crossing: labels.flatMap((label, index) =>
-        [...labels.slice(index + 1), ...ticks]
-          .filter((other) => meet(boxOf(label), boxOf(other)))
-          .map(
-            (other) =>
-              `${label.textContent} and ${other.textContent || 'a tick'}`,
-          ),
-      ),
-      offTrack: labels.flatMap((label) =>
-        edges !== undefined &&
-        (boxOf(label).left < edges.left - 0.5 ||
-          boxOf(label).right > edges.right + 0.5)
-          ? [label.textContent]
-          : [],
-      ),
-    };
-  });
-
-test("a moment's label shows on its row, and pointing at it shows the moment's card", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await mountEvening(page, 'report');
-  await openReport(page);
-  if (firstMoment.kind !== 'moment') {
-    throw new Error('The report has no moment.');
-  }
-  const label = page.locator('[data-mark-label]', {
-    hasText: firstMoment.label,
-  });
-  await label.scrollIntoViewIfNeeded();
-  await expect(label).toBeVisible();
-  expect(await momentLabelsOf(page)).toEqual({
-    shown: true,
-    crossing: [],
-    offTrack: [],
-  });
-
-  const { x, y } = await middleOf(label);
-  await page.mouse.move(x, y);
-  await expect(markCard(page)).toBeVisible();
-  await expect(markCard(page)).toContainText(firstMoment.label);
-  // A pointer's card is not read out: the keyboard reaches the same moment.
-  await expect(liveRegion(page)).toHaveText('');
-});
-
-/** Two moments at one time, which the timeline draws in two lanes. */
-const twinMoments = (rows[momentRow]?.marks ?? []).flatMap(
-  (mark, index, marks) =>
-    mark.kind === 'moment' &&
-    marks.some(
-      (other, otherIndex) =>
-        otherIndex !== index && other.kind === 'moment' && other.at === mark.at,
-    )
-      ? [{ index, label: mark.label }]
-      : [],
-);
-
-test('each of two moments at one time shows its own card, for a pointer or a tap', {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await mountEvening(page, 'report');
-  await openReport(page);
-  expect(twinMoments).toHaveLength(2);
-  for (const { index, label } of twinMoments) {
-    const tick = markAt(page, momentRow, index);
-    await tick.scrollIntoViewIfNeeded();
-    const { x, y } = await middleOf(tick);
-    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
-    await expect(markCard(page)).toContainText(label);
-  }
 });
 
 /** The first stretch of screen time, whose card is the widest a timeline shows. */
