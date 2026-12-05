@@ -79,15 +79,15 @@ const failureOf = <A, E>(exit: Exit.Exit<A, E>) => {
 };
 
 describe('the request', () => {
-  it('asks Opus 5.5 for medium effort under a token cap, with the default fallback', async () => {
+  it('asks Opus 5.5 for high effort under a token cap, with the default fallback', async () => {
     const model = fakeModel(answer('Ein ruhiger Tag.'));
     await generateWith(model.createMessage);
     const [request] = model.requests;
     expect(request).toMatchObject({
       model: 'claude-opus-5-5',
-      max_tokens: 16_000,
+      max_tokens: 32_000,
       thinking: { type: 'adaptive' },
-      output_config: { effort: 'medium' },
+      output_config: { effort: 'high' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
     });
@@ -305,10 +305,10 @@ describe('a failed request', () => {
     expect(model.requests).toHaveLength(2);
   });
 
-  it('gives up on an attempt after four minutes and aborts it', async () => {
+  it('gives up on an attempt after nine minutes and aborts it', async () => {
     const model = silentModel();
     const failure = failureOf(
-      await generateWith(model.createMessage, '10 minutes'),
+      await generateWith(model.createMessage, '20 minutes'),
     );
     expect(failure.message).toBe(requestFailedMessage);
     expect(failure.cause).toEqual({

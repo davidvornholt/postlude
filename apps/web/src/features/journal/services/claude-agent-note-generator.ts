@@ -48,18 +48,25 @@ const modelNames = new Map([
 const modelNameOf = (model: string) => modelNames.get(model) ?? model;
 
 /**
- * Room for the thinking medium effort does and for both texts, which at their
+ * High effort, because the note judges the day and looks for patterns across
+ * the earlier days, which is where more thinking pays.
+ */
+const effort = 'high';
+
+/**
+ * Room for the thinking high effort does and for both texts, which at their
  * character limits take about 3,000 tokens in German. It also caps what one
  * note can cost.
  */
-const outputTokens = 16_000;
+const outputTokens = 32_000;
 
 /**
- * How long one attempt may take. Thinking at medium effort and writing both
- * texts can take a few minutes, and two attempts with the wait between them
- * still finish inside `agentNoteTimeout`.
+ * How long one attempt may take. Thinking at high effort and writing both
+ * texts can take several minutes. The request isn't streamed, so an attempt
+ * stays under the ten minutes the API allows a request that isn't, and two
+ * attempts with the wait between them still finish inside `agentNoteTimeout`.
  */
-const attemptMinutes = 4;
+const attemptMinutes = 9;
 const attemptTimeout = Duration.minutes(attemptMinutes);
 
 const retrySchedule = Schedule.max([
@@ -181,7 +188,7 @@ const requestOf = (input: AgentNoteInput): MessageRequest => {
     model: requestedModel,
     max_tokens: outputTokens,
     thinking: { type: 'adaptive' },
-    output_config: { effort: 'medium', format: answerFormat },
+    output_config: { effort, format: answerFormat },
     system: prompt.system,
     messages: [
       { role: 'user', content: [{ type: 'text', text: prompt.data }] },
