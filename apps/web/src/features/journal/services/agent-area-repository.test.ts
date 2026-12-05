@@ -87,13 +87,15 @@ it('stores the /wrap columns with the database clock, and replaces them', async 
 });
 
 it("stores the report's words beside it, without its links' addresses", async () => {
-  const text = await withEvening(({ areas }) =>
+  const rows = await withEvening(({ areas, sql }) =>
     Effect.gen(function* () {
       yield* areas.putWrap(day, wrapFor(day, 100));
-      return yield* areas.readReportText(day);
+      return yield* sql<{
+        readonly text: string;
+      }>`select report_text as text from agent_area where entry_date = ${day}`;
     }),
   );
-  expect(text).toBe('Summary 100 minutes, one PR.');
+  expect(rows.map((row) => row.text)).toEqual(['Summary 100 minutes, one PR.']);
 });
 
 it('refuses a document stored without its words, or one that is not an object', async () => {
