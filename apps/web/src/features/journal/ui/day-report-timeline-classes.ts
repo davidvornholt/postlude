@@ -81,16 +81,19 @@ const areaLineClass: ReadonlyArray<string> = [
   'border-timeline-area-8',
 ];
 
-/** A point in an area's color keeps a ring of the page, so it shows on its run. */
-const ringClass = 'ring-2 ring-background';
+/**
+ * A prompt drawn in the color of its run, an area's or the neutral ink, keeps
+ * a ring of the page, so it shows on the run.
+ */
+const ringOf = (kind: MarkKind): string =>
+  kind === 'prompt' || kind === 'phonePrompt' ? ' ring-2 ring-background' : '';
 
 /** An area's fill, as its marks, its legend swatch and its group's heading show it. */
 export const areaFillOf = (area: number): string =>
   `${areaFillClass[area] ?? 'bg-ink'} forced-colors:bg-[CanvasText]`;
 
 const areaColorClass = (kind: MarkKind, area: number): string => {
-  const ring =
-    kind === 'prompt' || kind === 'phonePrompt' ? ` ${ringClass}` : '';
+  const ring = ringOf(kind);
   if (outlined.has(kind)) {
     return `${areaLineClass[area] ?? 'border-ink'}${ring}`;
   }
@@ -107,9 +110,10 @@ const colorClass = (kind: MarkKind, paint: MarkPaint): string => {
     return 'border border-ink-muted forced-colors:border-[CanvasText]';
   }
   if (paint === 'shape') {
-    return outlined.has(kind)
+    const ink = outlined.has(kind)
       ? 'border-ink-muted'
       : 'bg-ink-muted forced-colors:bg-[CanvasText]';
+    return `${ink}${ringOf(kind)}`;
   }
   return areaColorClass(kind, paint.area);
 };
