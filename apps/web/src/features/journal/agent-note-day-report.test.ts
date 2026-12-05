@@ -71,6 +71,11 @@ describe('the day report as the model is given it', () => {
     ['192.168.1.1/reset?token=SECRET', '[link]'],
     ['localhost:3000/reset?token=SECRET', '[link]'],
     ['//localhost:3000/reset?token=SECRET', '[link]'],
+    ['secret.test?token=SECRET-TOKEN', '[link]'],
+    ['secret.test#access_token=SECRET-TOKEN', '[link]'],
+    ['secret.test#/reset?token=SECRET-TOKEN', '[link]'],
+    ['example.test:3000?token=SECRET', '[link]'],
+    ['localhost:3000?token=SECRET', '[link]'],
     ['[the reset page](/reset?token=SECRET-TOKEN)', '[the reset page]'],
     [
       '[the reset page](/reset?token=SECRET "Reset")',
@@ -108,9 +113,9 @@ describe('the day report as the model is given it', () => {
     expect(everythingSent(prompt)).not.toContain('kim.doe');
   });
 
-  it('keeps file names, paths, ratios, times and package versions', () => {
+  it('keeps file names, paths, ratios, times, package versions and prose', () => {
     const dayReport =
-      '09:00–10:00 Edited apps/web/src/main.ts, apps/web/src/widget.test/helpers.ts, /etc/conf.d/server and vite.config.ts; rated 3.5/5; moved 12:30/13:00; pinned react@18.3.1.';
+      '09:00–10:00 Edited apps/web/src/main.ts, apps/web/src/widget.test/helpers.ts, /etc/conf.d/server and vite.config.ts; rated 3.5/5; moved 12:30/13:00; pinned react@18.3.1; compared Node.js/Bun and/or Deno; asked whether it runs on example.test? It does.';
     const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
     expect(dataOf(prompt).dayReport).toBe(dayReport);
   });

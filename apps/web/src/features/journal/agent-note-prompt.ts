@@ -134,6 +134,23 @@ const earlierDayOf = (day: DayOverview, version: number | null) => {
 };
 
 const bareAddress = /\b(?:[a-z][\d+.a-z-]*:\/\/|www\.)\S+/giu;
+/**
+ * A domain name or an IPv4 address, with or without a port, or a bare name
+ * with one, such as `localhost:3000`. A name that ends in a file type no
+ * top-level domain uses, such as `Node.js`, is no host, so `Node.js/Bun` stays.
+ */
+const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.(?!(?:[cm]?js|jsx|tsx?|json)\b)[a-z][\da-z-]*|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
+/**
+ * An address without a scheme: `//host…`, or a host followed by a path, a
+ * query or a fragment, such as `host/…` or `host?token=…`, that doesn't
+ * continue a path, so `/etc/conf.d/` stays. A question mark or hash sign
+ * must be followed by a query or a route, so a question that ends in a host
+ * stays.
+ */
+const schemelessAddress = new RegExp(
+  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?:\/|[?#](?=[\w%/=&-]))\S*`,
+  'giu',
+);
 const storedImageAddress = new RegExp(`${imageRoute}\\S*`, 'giu');
 const htmlLineBreak = /^<br\s*\/?>$/iu;
 const lineBreak = '\n';
@@ -237,22 +254,45 @@ const leaveOut: ContentReader = () => '';
 const readOnce: ContentReader = (markdown) =>
   blocksTextOf(Lexer.lex(markdown, { gfm: false }), paragraphBreak, leaveOut);
 
+const addressReadAhead = 2000;
+const lastWord = /(?:^|\s)\S*$/u;
+
+/**
+ * The part of a text the patterns that hide addresses read. They slow down
+ * sharply on long text, so they read it only a little past the limit: far
+ * enough to hide an address the cut splits. Where that read ends inside the
+ * text, it stops before the word it would split, because the patterns can't
+ * tell part of an address from a word.
+ */
+const addressReadOf = (text: string, limit: number) => {
+  const ahead = text.slice(0, limit + addressReadAhead);
+  return ahead.length < text.length ? ahead.replace(lastWord, '') : ahead;
+};
+
 /**
  * The journal text as the model reads it. Image addresses point at Postlude's
  * own storage and link targets can carry tokens; neither helps the note. The
  * Markdown is read with the grammar the editor uses, so a destination with
  * brackets, parentheses or a reference definition is still recognized. An
  * image address written as text, such as a definition that can't interrupt a
- * paragraph, goes too.
+ * paragraph, goes too, and so does an address written without a scheme.
  */
 const journalTextOf = (markdown: string) => {
-  const text = blocksTextOf(Lexer.lex(markdown), paragraphBreak, readOnce)
+  const text = blocksTextOf(
+    Lexer.lex(markdown),
+    paragraphBreak,
+    readOnce,
+  ).trim();
+  const read = addressReadOf(text, journalTextLimit);
+  const shown = read
     .replace(bareAddress, '[link]')
-    .replace(storedImageAddress, '[image]')
-    .trim();
-  return text.length > journalTextLimit
-    ? { journalText: text.slice(0, journalTextLimit), journalTextCut: true }
-    : { journalText: text, journalTextCut: false };
+    .replace(schemelessAddress, '[link]')
+    .replace(storedImageAddress, '[image]');
+  return {
+    journalText: shown.slice(0, journalTextLimit),
+    journalTextCut:
+      read.length < text.length || shown.length > journalTextLimit,
+  };
 };
 
 /**
@@ -261,45 +301,27 @@ const journalTextOf = (markdown: string) => {
  * can't end it early.
  */
 const linkTarget = /\]\((?:<[^>\n]*>\)?|\S*)/gu;
-/**
- * A domain name or an IPv4 address, with or without a port, or a bare name
- * with one, such as `localhost:3000`.
- */
-const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]*|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
-/**
- * An address without a scheme: `//host…`, or `host/…` that doesn't continue a
- * path, so `/etc/conf.d/` stays.
- */
-const schemelessAddress = new RegExp(
-  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})\/\S*`,
-  'giu',
-);
 const emailAddress =
   /(?<![\w%+.-])[\w%+.-]+@[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]*/giu;
-const addressReadAhead = 2000;
-const lastWord = /(?:^|\s)\S*$/u;
 const unfinishedTarget = /\]\(<[^>\n]*$/u;
 
 /**
  * /wrap's report as the model reads it. A report built from window titles
  * writes link targets, which can carry tokens, in more forms than the journal
  * does, and it can name the people David wrote to by their email addresses.
- * The patterns that hide them slow down sharply on long text, so they read the
- * report only a little past the limit: far enough to hide an address the cut
- * splits. Where that read ends inside the report, it stops before the word and
- * any angle-bracket link target it would split, because the patterns can't
- * tell part of an address from a word.
+ * Where the read ends inside the report, it also stops before any
+ * angle-bracket link target it would split.
  */
 const dayReportOf = (dayReport: string | null) => {
   const text = dayReport?.trim() ?? '';
   if (text === '') {
     return { dayReport: null, dayReportCut: false };
   }
-  const ahead = text.slice(0, dayReportLimit + addressReadAhead);
+  const addressRead = addressReadOf(text, dayReportLimit);
   const read =
-    ahead.length < text.length
-      ? ahead.replace(lastWord, '').replace(unfinishedTarget, ']')
-      : ahead;
+    addressRead.length < text.length
+      ? addressRead.replace(unfinishedTarget, ']')
+      : addressRead;
   const shown = read
     .replace(linkTarget, ']')
     .replace(bareAddress, '[link]')
