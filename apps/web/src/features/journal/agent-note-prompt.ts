@@ -4,11 +4,12 @@
  * text, without its layout. The report is built from window titles, and anyone
  * who can name a window can put text in it, so it goes in as data, marked as
  * the agent's, with its links hidden, to a model that has no tools and only
- * writes the two texts. Mailbox names, the closing time and the report's author
- * are personal and don't help either text. The scripture and word counts stay
- * out because both texts are about the day, not about David's writing. The
- * focus figures stay out because David runs agents in parallel, so short
- * stretches are how he works, and a model given them judges him by them.
+ * writes the two texts. Mailbox, account and host names, the closing time and
+ * the report's author are personal and don't help either text. The scripture
+ * and word counts stay out because both texts are about the day, not about
+ * David's writing. The focus figures stay out because David runs agents in
+ * parallel, so short stretches are how he works, and a model given them judges
+ * him by them.
  */
 
 import { Lexer, type Token, type Tokens } from 'marked';
@@ -96,6 +97,32 @@ const sentMailTotal = (sentMails: DayMetrics['sentMails']) => {
   return total;
 };
 
+/**
+ * The coverage rows by their kind of source, without what follows the colon:
+ * /wrap names a source such as `mail:<address>`, `calendar:<account>` or
+ * `activity:<host>`. A kind with several rows numbers them, such as `mail 1`
+ * and `mail 2`, so the model can still tell which part was incomplete.
+ */
+const coverageOf = (coverage: DayMetrics['coverage']) => {
+  const rows = coverage.map(({ source, status }) => ({
+    kind: source.split(':', 1)[0] ?? source,
+    status,
+  }));
+  const totals = new Map<string, number>();
+  for (const { kind } of rows) {
+    totals.set(kind, (totals.get(kind) ?? 0) + 1);
+  }
+  const numbered = new Map<string, number>();
+  return rows.map(({ kind, status }) => {
+    if (totals.get(kind) === 1) {
+      return { source: kind, status };
+    }
+    const number = (numbered.get(kind) ?? 0) + 1;
+    numbered.set(kind, number);
+    return { source: `${kind} ${number}`, status };
+  });
+};
+
 const metricsOf = (metrics: DayMetrics) => ({
   activeMinutes: metrics.activeMinutes,
   firstActivityAt: metrics.firstActivityAt,
@@ -109,7 +136,7 @@ const metricsOf = (metrics: DayMetrics) => ({
   appointmentOffScreenMinutes: metrics.appointmentOffScreenMinutes,
   landedPrs: metrics.landedPrs,
   sentMails: sentMailTotal(metrics.sentMails),
-  coverage: metrics.coverage.map(({ source, status }) => ({ source, status })),
+  coverage: coverageOf(metrics.coverage),
 });
 
 /**
