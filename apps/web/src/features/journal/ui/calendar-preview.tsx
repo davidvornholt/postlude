@@ -50,7 +50,6 @@ const PreviewWords = ({
       <p className="text-ink-muted">{unwrittenWording(selected, today)}</p>
     );
   }
-  // A brief says what the day was better than its opening words do.
   if (day.brief !== undefined) {
     return <CompactDayBrief brief={day.brief} />;
   }

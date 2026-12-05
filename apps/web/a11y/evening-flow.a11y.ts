@@ -112,7 +112,6 @@ for (const colorScheme of colorSchemes) {
       page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(readyNoteText)).toHaveAttribute('lang', 'en');
-    // The brief is written with the note and opens the day above everything.
     await expect(
       page.getByText(`In brief, written by an agent, ${noteModel}`),
     ).toBeVisible();

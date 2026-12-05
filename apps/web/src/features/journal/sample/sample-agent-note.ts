@@ -116,7 +116,6 @@ const briefEnergy = {
   fresh: 'Energie war reichlich da.',
 } as const;
 
-/** A switch rather than an object, because `a_lot` is no property name. */
 const briefProgress = (progress: Progress): string => {
   switch (progress) {
     case 'little':
