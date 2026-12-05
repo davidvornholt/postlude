@@ -140,7 +140,11 @@ const ScreenMarkSchema = Schema.Struct({
   focus: Schema.optionalKey(ScreenFocusSchema),
 }).check(endsAfterStart);
 
-/** A focus block in one area, found as a screen mark's is. */
+/**
+ * A focus block in one area, found as a screen mark's is. Only reports from
+ * the days /wrap measured focus hold these marks and a screen mark's `focus`.
+ * Both stay in the schema so those stored reports still draw.
+ */
 const FocusMarkSchema = Schema.Struct({
   kind: Schema.Literal('focus'),
   ...timeRangeFields,

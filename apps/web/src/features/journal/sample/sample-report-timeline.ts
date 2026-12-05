@@ -1,6 +1,6 @@
 /**
  * The timeline of a sample day's report, as /wrap draws one: the day in
- * parts, its moments, its screen time colored by area and its focus, the
+ * parts, its moments, its screen time colored by area, the
  * appointments, pull requests and mail, and the lines of work agents ran on,
  * grouped by area, all made up within the day's first and last activity.
  * Every name in it is made up too, the moments, mail subjects and window
@@ -17,7 +17,7 @@ import type {
   TimelineRow,
 } from '../schemas/day-report-timeline.ts';
 import { type Random, type Span, within } from './sample-random.ts';
-import { type SampleArea, screenRowsOf } from './sample-report-screen.ts';
+import { type SampleArea, screenRowOf } from './sample-report-screen.ts';
 
 const minuteMs = 60_000;
 const minutesPerHour = 60;
@@ -311,12 +311,11 @@ export const sampleTimelineOf = (
         })),
       },
       momentsRow(span),
-      ...screenRowsOf(
+      screenRowOf(
         span,
         spent,
         metrics.activeMinutes ??
           spent.reduce((sum, { minutes }) => sum + minutes, 0),
-        metrics.focusMinutes !== null,
       ),
     ],
   };

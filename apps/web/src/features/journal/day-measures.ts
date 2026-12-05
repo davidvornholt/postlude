@@ -18,8 +18,6 @@ import type { DayMetrics } from './schemas/day-metrics.ts';
 export type DayMeasures = {
   readonly metricsVersion: number;
   readonly activeMinutes: number | null;
-  readonly focusMinutes: number | null;
-  readonly scatteredMinutes: number | null;
   readonly offComputerMinutes: number | null;
   readonly appointmentMinutes: number | null;
   readonly appointmentOffScreenMinutes: number | null;
@@ -35,7 +33,6 @@ export const measuresAnything = (
   metrics.some((day) =>
     [
       day.activeMinutes,
-      day.focusMinutes,
       day.offComputerMinutes,
       day.appointmentMinutes,
       day.landedPrs,
@@ -159,46 +156,12 @@ export const sentMailCount = (metrics: DayMetrics): number | null => {
 export const measuresOf = (metrics: DayMetrics): DayMeasures => ({
   metricsVersion: metrics.metricsVersion,
   activeMinutes: metrics.activeMinutes,
-  focusMinutes: metrics.focusMinutes,
-  scatteredMinutes: metrics.scatteredMinutes,
   offComputerMinutes: metrics.offComputerMinutes,
   appointmentMinutes: metrics.appointmentMinutes,
   appointmentOffScreenMinutes: metrics.appointmentOffScreenMinutes,
   landedPrs: metrics.landedPrs,
   sentMail: sentMailCount(metrics),
 });
-
-export type ScreenTimeSplit = {
-  readonly focus: number;
-  /** Screen time outside focus blocks, stored as scattered minutes. */
-  readonly shortStretches: number;
-  /** Screen time counted as neither focused nor in short stretches. */
-  readonly rest: number;
-};
-
-/**
- * A day's screen time divided into its parts, or undefined when a part was not
- * measured or the parts come to more than the screen time. Nothing in the
- * metrics makes the parts add up, so the screen time stays the total either way.
- */
-export const screenTimeSplit = (
-  metrics: DayMeasures,
-): ScreenTimeSplit | undefined => {
-  const {
-    activeMinutes: active,
-    focusMinutes: focus,
-    scatteredMinutes: shortStretches,
-  } = metrics;
-  if (
-    active === null ||
-    focus === null ||
-    shortStretches === null ||
-    focus + shortStretches > active
-  ) {
-    return;
-  }
-  return { focus, shortStretches, rest: active - focus - shortStretches };
-};
 
 export type CategoryTotal = {
   readonly id: string;

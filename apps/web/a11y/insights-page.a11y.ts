@@ -166,9 +166,7 @@ test('the week charts read each day out from the keyboard', async ({
   await screenTime.focus();
   await screenTime.press('ArrowLeft');
   await expect(
-    page.getByText(
-      'Thursday, October 29, 2026 · 8 h 25 min at the screen · focus not measured',
-    ),
+    page.getByText('Thursday, October 29, 2026 · 8 h 25 min at the screen'),
   ).toBeVisible();
   await screenTime.press('ArrowLeft');
   await expect(

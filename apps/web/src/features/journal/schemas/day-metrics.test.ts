@@ -10,8 +10,6 @@ const metrics: DayMetrics = {
   activeMinutes: 312,
   firstActivityAt: '2026-10-30T07:12:00+01:00',
   lastActivityAt: '2026-10-30T22:40:05.120Z',
-  focusMinutes: 190,
-  scatteredMinutes: 60,
   categories: [{ id: 'code', label: 'Code', minutes: 150 }],
   offComputerMinutes: 95,
   appointmentMinutes: 45,
@@ -26,10 +24,12 @@ const decodes = (value: unknown) =>
     onExcessProperty: 'error',
   })._tag === 'Success';
 
-const putDecodes = (value: unknown) =>
+const decodePut = (value: unknown) =>
   Schema.decodeUnknownExit(WrapPutSchema)(value, {
     onExcessProperty: 'error',
-  })._tag === 'Success';
+  });
+
+const putDecodes = (value: unknown) => decodePut(value)._tag === 'Success';
 
 describe('day metrics', () => {
   it('accepts a complete day', () => {
@@ -43,8 +43,6 @@ describe('day metrics', () => {
         activeMinutes: null,
         firstActivityAt: null,
         lastActivityAt: null,
-        focusMinutes: null,
-        scatteredMinutes: null,
         categories: [{ id: 'code', label: 'Code', minutes: null }],
         offComputerMinutes: null,
         appointmentMinutes: null,
@@ -64,7 +62,7 @@ describe('day metrics', () => {
 
   it('refuses minutes that are negative or fractional', () => {
     expect(decodes({ ...metrics, activeMinutes: -1 })).toBe(false);
-    expect(decodes({ ...metrics, focusMinutes: 12.5 })).toBe(false);
+    expect(decodes({ ...metrics, offComputerMinutes: 12.5 })).toBe(false);
     expect(
       decodes({
         ...metrics,
@@ -132,6 +130,24 @@ describe('agent area input', () => {
 
   it('accepts a report with its metrics', () => {
     expect(putDecodes(put)).toBe(true);
+  });
+
+  it('takes the focus figures /wrap still sends, and drops them', () => {
+    for (const focus of [
+      { focusMinutes: 190, scatteredMinutes: 60 },
+      { focusMinutes: null, scatteredMinutes: null },
+    ]) {
+      const decoded = decodePut({
+        ...put,
+        dayMetrics: { ...metrics, ...focus },
+      });
+      expect(decoded._tag === 'Success' && decoded.value.dayMetrics).toEqual(
+        metrics,
+      );
+    }
+    expect(
+      putDecodes({ ...put, dayMetrics: { ...metrics, keystrokes: 4000 } }),
+    ).toBe(false);
   });
 
   it('refuses a version that disagrees with the metrics', () => {

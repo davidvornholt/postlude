@@ -88,8 +88,6 @@ const unwrittenMonth = await render(
         report: {
           ...sampleDayMetrics('2026-10-06'),
           activeMinutes: null,
-          focusMinutes: null,
-          scatteredMinutes: null,
           appointmentMinutes: 90,
         },
       },

@@ -59,20 +59,6 @@ const metricColumns: ReadonlyArray<{
         : durationLabel(metrics.activeMinutes),
   },
   {
-    name: 'Focused',
-    value: (metrics) =>
-      metrics.focusMinutes === null
-        ? null
-        : durationLabel(metrics.focusMinutes),
-  },
-  {
-    name: 'Short stretches',
-    value: (metrics) =>
-      metrics.scatteredMinutes === null
-        ? null
-        : durationLabel(metrics.scatteredMinutes),
-  },
-  {
     name: 'Off-computer work',
     value: (metrics) =>
       metrics.offComputerMinutes === null

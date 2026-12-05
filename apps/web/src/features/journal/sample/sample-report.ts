@@ -136,7 +136,6 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
     kind: 'tiles',
     tiles: [
       { label: 'Active', value: minutes(metrics.activeMinutes) },
-      { label: 'Focus', value: minutes(metrics.focusMinutes) },
       {
         label: 'Agent time',
         value: { minutes: agents.wallMinutes },
@@ -234,15 +233,11 @@ const factsSection: ReportBlock = {
       items: [
         {
           term: 'Output',
-          details: [['One change from start to finish, and a few small ones.']],
-        },
-        {
-          term: 'Focus',
           details: [
             [
-              'The long stretch held; the afternoon was ',
-              { emphasis: 'scattered' },
-              '.',
+              'One change ',
+              { emphasis: 'from start to finish' },
+              ', and a few small ones.',
             ],
           ],
         },

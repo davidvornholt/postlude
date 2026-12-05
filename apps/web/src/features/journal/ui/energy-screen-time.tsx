@@ -32,11 +32,8 @@ export const EnergyScreenTimeTable = ({
         <th className="py-2 pr-4 text-right font-normal" scope="col">
           Days
         </th>
-        <th className="py-2 pr-4 text-right font-normal" scope="col">
-          At the screen
-        </th>
         <th className="py-2 text-right font-normal" scope="col">
-          Focused
+          At the screen
         </th>
       </tr>
     </thead>
@@ -52,13 +49,8 @@ export const EnergyScreenTimeTable = ({
           <td className="py-2 pr-4 text-right text-ink-muted tabular-nums">
             {journalNumberLabel(row.days)}
           </td>
-          <td className="py-2 pr-4 text-right text-ink tabular-nums">
+          <td className="py-2 text-right text-ink tabular-nums">
             {durationLabel(row.activeMinutes)}
-          </td>
-          <td className="py-2 text-right text-ink-muted tabular-nums">
-            {row.focusMinutes === undefined
-              ? 'Not measured'
-              : durationLabel(row.focusMinutes)}
           </td>
         </tr>
       ))}

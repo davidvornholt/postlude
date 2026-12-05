@@ -130,7 +130,6 @@ export type EnergyScreenTime = {
   /** Comparable days rated at this energy whose screen time was measured. */
   readonly days: number;
   readonly activeMinutes: number;
-  readonly focusMinutes: number | undefined;
 };
 
 /**
@@ -157,18 +156,8 @@ export const energyScreenTime = (
     if (active === undefined) {
       return [];
     }
-    const focus = average(
-      measured.flatMap((metrics) =>
-        metrics.focusMinutes === null ? [] : [metrics.focusMinutes],
-      ),
-    );
     return [
-      {
-        energy,
-        days: measured.length,
-        activeMinutes: Math.round(active),
-        focusMinutes: focus === undefined ? undefined : Math.round(focus),
-      },
+      { energy, days: measured.length, activeMinutes: Math.round(active) },
     ];
   });
 };

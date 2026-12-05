@@ -98,8 +98,6 @@ const metricsOf = (metrics: DayMetrics) => ({
   activeMinutes: metrics.activeMinutes,
   firstActivityAt: metrics.firstActivityAt,
   lastActivityAt: metrics.lastActivityAt,
-  focusMinutes: metrics.focusMinutes,
-  shortStretchMinutes: metrics.scatteredMinutes,
   areas: metrics.categories.map(({ label, minutes }) => ({
     label,
     minutes,

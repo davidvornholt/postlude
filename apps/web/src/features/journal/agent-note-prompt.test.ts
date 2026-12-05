@@ -36,9 +36,10 @@ describe('what the model is given', () => {
       ratingVersion: 1,
     });
     expect(data.metricsVersion).toBe(2);
-    expect(data.metrics.focusMinutes).toBe(180);
-    expect(data.metrics.shortStretchMinutes).toBe(120);
-    expect(data.metrics).not.toHaveProperty('scatteredMinutes');
+    expect(data.metrics.activeMinutes).toBe(300);
+    for (const focus of ['focusMinutes', 'scatteredMinutes']) {
+      expect(data.metrics).not.toHaveProperty(focus);
+    }
     expect(data.metrics.areas).toEqual([{ label: 'Coding', minutes: 150 }]);
     expect(data.journalText).toContain('Heute war ein langer, guter Tag.');
     expect(data.earlierDays.map((day: { date: string }) => day.date)).toEqual([
@@ -58,6 +59,17 @@ describe('what the model is given', () => {
     expect(sent).not.toContain('2026-10-09T21:00');
     expect(sent).not.toContain('2026-10-01T20:00');
     expect(sent).not.toContain('2026-10-09T20:00');
+  });
+
+  it('gives no focus figures, for the day or the days before', () => {
+    const { data } = agentNotePromptOf(agentNoteInput());
+    for (const key of [
+      'focusMinutes',
+      'shortStretchMinutes',
+      'scatteredMinutes',
+    ]) {
+      expect(data).not.toContain(key);
+    }
   });
 
   it('gives sent mails as one total, and no total unless every mailbox was counted', () => {
@@ -100,7 +112,7 @@ describe('what the model is given', () => {
       metrics: null,
     });
     expect(data.earlierDays[0].ratings.energy).toBe('okay');
-    expect(data.earlierDays[1].metrics.focusMinutes).toBe(180);
+    expect(data.earlierDays[1].metrics.activeMinutes).toBe(300);
   });
 
   it("compares earlier days by the latest one's metricsVersion when /wrap hasn't measured the day", () => {

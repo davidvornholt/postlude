@@ -3,8 +3,7 @@
  * `DayMetricsSchema` holds them to, and the sample report that shows them.
  *
  * Version 1 is an older way of measuring the same day that didn't split time
- * into categories or count short stretches, so the review pages have a
- * change of version to show.
+ * into categories, so the review pages have a change of version to show.
  */
 
 import { minutesBetween } from '../day-report-format.ts';
@@ -55,16 +54,9 @@ const weekend: Ranges = {
   prs: { low: 0, high: 1 },
   mails: { low: 0, high: 3 },
 };
-/** Shares of the active minutes, in percent. */
-const focusShare: Span = { low: 35, high: 60 };
-const scatteredShare: Span = { low: 10, high: 30 };
 const offComputer: Span = { low: 60, high: 260 };
 const appointments: Span = { low: 0, high: 150 };
-const percent = 100;
 const lastMinute = 59;
-
-const shareOf = (random: Random, total: number, share: Span) =>
-  Math.round((total * within(random, share)) / percent);
 
 const categoriesOf = (random: Random, activeMinutes: number) =>
   categoryShares.map(({ id, label, share }) => ({
@@ -130,11 +122,6 @@ export const sampleDayMetrics = ({
     activeMinutes,
     firstActivityAt,
     lastActivityAt,
-    focusMinutes: shareOf(random, activeMinutes, focusShare),
-    scatteredMinutes:
-      metricsVersion === 1
-        ? null
-        : shareOf(random, activeMinutes, scatteredShare),
     categories: metricsVersion === 1 ? [] : categoriesOf(random, activeMinutes),
     offComputerMinutes: within(random, offComputer),
     appointmentMinutes,
