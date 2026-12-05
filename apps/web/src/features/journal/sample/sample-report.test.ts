@@ -37,20 +37,31 @@ describe('the sample report', () => {
   });
 
   it('draws as much screen time as the day was active', () => {
-    const mismatches = Array.from({ length: days }, (_, index) => {
-      const metrics = metricsOf(index);
-      const timeline = sampleReportDocument(metrics).blocks.find(
-        (block): block is TimelineBlock => block.kind === 'timeline',
-      );
-      const screen = timeline?.groups
-        .flatMap((group) => group.rows)
-        .find((row) => row.label === 'Screen');
-      return {
-        day: metrics.day,
-        active: metrics.activeMinutes,
-        screen: screen?.total?.minutes,
-      };
-    }).filter(({ active, screen }) => active !== screen);
+    // Seed 30053 once drew a day more active than from its first activity to its last.
+    const tight = sampleDayMetrics({
+      random: seededRandom(30_053),
+      date: firstDay,
+      timeZone: 'Europe/Berlin',
+      metricsVersion: 2,
+    });
+    const sampled = Array.from({ length: days }, (_, index) =>
+      metricsOf(index),
+    );
+    const mismatches = [...sampled, tight]
+      .map((metrics) => {
+        const timeline = sampleReportDocument(metrics).blocks.find(
+          (block): block is TimelineBlock => block.kind === 'timeline',
+        );
+        const screen = timeline?.groups
+          .flatMap((group) => group.rows)
+          .find((row) => row.label === 'Screen');
+        return {
+          day: metrics.day,
+          active: metrics.activeMinutes,
+          screen: screen?.total?.minutes,
+        };
+      })
+      .filter(({ active, screen }) => active !== screen);
     expect(mismatches).toEqual([]);
   });
 
