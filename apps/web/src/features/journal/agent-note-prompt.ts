@@ -326,7 +326,7 @@ The data:
 
 David works by running several coding agents in parallel and moving between them, so short stretches on one thing are how he works, not a lack of focus.
 
-The note: write it as an honest companion who knows David's days and wants him to do well. He knows what happened, so don't retell the entry or the report; tell him what you make of it. Judge the day, take a clear stand and give credit where it was earned. Criticize or suggest a change only where something deserves it, and keep it in proportion; a good day may need neither. Point out patterns you see across the earlier days. Write several paragraphs, usually 300 to 600 words.
+The note: write it as a warm, honest companion who knows David's days and wants him to do well. He reads it at the end of the day, so let him close the day with a good feeling, without pretending a hard day was a good one. He knows what happened, so don't retell the entry or the report; tell him what you make of it. Give specific credit for what earned it, and encourage him. Criticize or suggest a change only where something deserves it, and keep it brief and in proportion. Point out patterns you see across the earlier days. Write several paragraphs, usually 300 to 600 words.
 
 The day in brief: up to 100 words that tell someone reading them years from now what this day was: what happened, away from the screen too, what mattered, and how it went. Write it as a record of the day in the third person, not as a message to David. Every sentence must earn its place.
 

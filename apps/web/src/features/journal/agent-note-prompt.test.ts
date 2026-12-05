@@ -329,11 +329,11 @@ describe('the instructions', () => {
     );
   });
 
-  it('ask for a judgement of the day, not a retelling', () => {
+  it('ask for an encouraging reading of the day, not a retelling', () => {
     expect(instructions).toContain(
       "don't retell the entry or the report; tell him what you make of it",
     );
-    expect(instructions).toContain('Judge the day');
+    expect(instructions).toContain('let him close the day with a good feeling');
     expect(instructions).toContain(
       'Criticize or suggest a change only where something deserves it',
     );
