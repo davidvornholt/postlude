@@ -244,8 +244,11 @@ export const dayRating = pgTable(
  * Two writers own separate columns. /wrap writes the day's metrics and its
  * report through the CLI, as the `postlude_agent` role, whose grants reach only
  * those columns; re-running /wrap replaces them together. The Postlude server
- * alone writes the agent note. `agent_note_revision` is the entry revision the
- * note was written from, so a newer entry revision makes the note stale.
+ * alone writes the agent note and the day in brief, which come from the same
+ * answer. `agent_note_revision` is the entry revision both were written from,
+ * so a newer entry revision makes them stale. Notes written before briefs
+ * existed have none, so a note may come without a brief, but a brief never
+ * comes without its note.
  *
  * The report is a document of blocks that Postlude draws (`report_document`).
  *
@@ -266,6 +269,11 @@ export const agentArea = pgTable(
       withTimezone: true,
     }),
     agentNote: text('agent_note'),
+    /**
+     * A short account of the day for reading it again years later, written in
+     * the same answer as the note and replaced with it.
+     */
+    agentNoteBrief: text('agent_note_brief'),
     agentNoteModel: text('agent_note_model'),
     agentNoteRevision: integer('agent_note_revision'),
     agentNoteStatus: text('agent_note_status'),
@@ -324,7 +332,11 @@ export const agentArea = pgTable(
     ),
     check(
       'agent_area_note_without_status',
-      sql`${table.agentNoteStatus} is not null or num_nonnulls(${table.agentNote}, ${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteError}, ${table.agentNoteRequestedAt}, ${table.agentNoteGeneratedAt}) = 0`,
+      sql`${table.agentNoteStatus} is not null or num_nonnulls(${table.agentNote}, ${table.agentNoteBrief}, ${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteError}, ${table.agentNoteRequestedAt}, ${table.agentNoteGeneratedAt}) = 0`,
+    ),
+    check(
+      'agent_area_brief_with_note',
+      sql`${table.agentNoteBrief} is null or ${table.agentNote} is not null`,
     ),
     check(
       'agent_area_note_pending',

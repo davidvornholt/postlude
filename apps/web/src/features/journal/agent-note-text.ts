@@ -1,4 +1,14 @@
-import { agentNoteCharacterLimit } from './agent-note-prompt.ts';
+/**
+ * The most characters a note may have: about 800 German words, well above the
+ * 300 to 600 the prompt asks for, so only a runaway answer is cut.
+ */
+export const agentNoteCharacterLimit = 6000;
+
+/**
+ * The most characters the day in brief may have: about 130 German words, a
+ * little above the 100 the prompt allows.
+ */
+export const dayBriefCharacterLimit = 1000;
 
 /** Control characters other than the line feed, which separates paragraphs. */
 const controlCharacters = /[^\P{Cc}\n]/gu;
@@ -21,24 +31,20 @@ const plainLineOf = (line: string) =>
  * Sentence ends are found in the whole text, so a cut through `3.14` at the
  * limit isn't mistaken for one.
  */
-const cutAtSentenceEnd = (text: string) => {
+const cutAtSentenceEnd = (text: string, limit: number) => {
   const end = [...text.matchAll(sentenceEnd)]
     .map((match) => match.index + match[0].length)
-    .filter((matchEnd) => matchEnd <= agentNoteCharacterLimit)
+    .filter((matchEnd) => matchEnd <= limit)
     .at(-1);
   if (end === undefined) {
     return;
   }
-  return end >= agentNoteCharacterLimit / 2 ? text.slice(0, end) : undefined;
+  return end >= limit / 2 ? text.slice(0, end) : undefined;
 };
 
-/**
- * The answer as the note Postlude stores: plain text within
- * `agentNoteCharacterLimit`, whatever the model sent back. It is undefined when
- * the answer can't be a note.
- */
-export const agentNoteTextOf = (answer: string): string | undefined => {
-  const text = answer
+/** An answer as plain text, whatever the model sent back. */
+const plainTextOf = (answer: string): string =>
+  answer
     .replace(/\r\n?/gu, '\n')
     .replace(controlCharacters, ' ')
     .replace(markdownImage, '')
@@ -50,8 +56,26 @@ export const agentNoteTextOf = (answer: string): string | undefined => {
     .join('\n')
     .replace(/\n{3,}/gu, '\n\n')
     .trim();
+
+/** The text if it fits within `limit` or can be cut to, else undefined. */
+const withinLimit = (text: string, limit: number): string | undefined => {
   if (text === '') {
     return;
   }
-  return text.length <= agentNoteCharacterLimit ? text : cutAtSentenceEnd(text);
+  return text.length <= limit ? text : cutAtSentenceEnd(text, limit);
 };
+
+/** The answer as the note Postlude stores, or undefined if it can't be one. */
+export const agentNoteTextOf = (answer: string): string | undefined =>
+  withinLimit(plainTextOf(answer), agentNoteCharacterLimit);
+
+/**
+ * The answer as the day in brief Postlude stores, or undefined if it can't be
+ * one. It is one paragraph, because the places that show it have room for no
+ * more.
+ */
+export const dayBriefTextOf = (answer: string): string | undefined =>
+  withinLimit(
+    plainTextOf(answer).replace(/\s*\n\s*/gu, ' '),
+    dayBriefCharacterLimit,
+  );

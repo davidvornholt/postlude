@@ -57,6 +57,29 @@ it('selects a day in the URL-backed month and previews its writing', async () =>
   expect(html).toContain('href="/day/2026-08-19"');
 });
 
+it('previews a day by its brief, marked as an agent’s, in place of its opening words', async () => {
+  const html = await renderInRouter(
+    <CalendarPage
+      requestedDay="2026-08-19"
+      view={{
+        ...view,
+        days: view.days.map((day) =>
+          day.date === '2026-08-19'
+            ? { ...day, brief: { text: 'A day in the garden.', lang: 'en' } }
+            : day,
+        ),
+      }}
+    />,
+  );
+
+  expect(plainText(html)).toContain(
+    'In brief, written by an agentA day in the garden.',
+  );
+  expect(html).toContain('lang="en">A day in the garden.');
+  expect(plainText(html)).not.toContain('A quiet kind of progress.');
+  expect(html).toContain('href="/day/2026-08-19"');
+});
+
 it('previews a stored future day and keeps it linked to its writing page', async () => {
   const html = await renderInRouter(
     <CalendarPage requestedDay="2026-08-27" view={view} />,

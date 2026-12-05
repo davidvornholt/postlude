@@ -8,6 +8,7 @@ import type { EveningActions, EveningView } from '../services/evening-fns.ts';
 export const noAgentNote = (entryRevision = 0): AgentNoteView => ({
   status: 'none',
   note: null,
+  brief: null,
   model: null,
   basedOnRevision: null,
   entryRevision,

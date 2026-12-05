@@ -114,6 +114,7 @@ const makeAgentNotes = (launch: Launch) =>
           .pipe(Effect.timeout(agentNoteTimeout));
         yield* areas.recordNote(date, request, {
           note: draft.note,
+          brief: draft.brief,
           model: draft.model,
           basedOnRevision: input.entry.revision,
         });

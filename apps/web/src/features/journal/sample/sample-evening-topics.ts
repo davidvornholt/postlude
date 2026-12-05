@@ -15,6 +15,8 @@ export const inSeason = ({ from, to }: Season, month: number): boolean =>
 
 export type EveningTopic = {
   readonly heading: string;
+  /** What the topic was about, as the day in brief names it after `um`. */
+  readonly inBrief: string;
   readonly season?: Season;
   readonly workdaysOnly?: boolean;
   readonly sentences: ReadonlyArray<string>;
@@ -28,6 +30,7 @@ const autumn: Season = { from: 9, to: 11 };
 export const eveningTopics: ReadonlyArray<EveningTopic> = [
   {
     heading: 'Garten',
+    inBrief: 'die Arbeit im Garten',
     season: gardening,
     sentences: [
       'Nach der Arbeit war ich noch {eine Stunde|kurz|bis zur Dämmerung} im Garten.',
@@ -42,6 +45,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Küche',
+    inBrief: 'das Backen',
     sentences: [
       'Heute Abend habe ich {ein Roggenbrot|ein Dinkelbrot|Brötchen für das Wochenende|eine Focaccia} gebacken.',
       'Der Sauerteig war {träge|sehr lebendig|fast vergessen im Kühlschrank} und brauchte {zwei Fütterungen|eine Nacht im Warmen|einfach etwas Geduld}.',
@@ -54,6 +58,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Unterwegs',
+    inBrief: 'Bewegung an der frischen Luft',
     sentences: [
       'Ich bin {mit dem Rad zur Arbeit gefahren|eine Runde am Kanal entlang geradelt|früh laufen gewesen|nach Feierabend schwimmen gewesen}.',
       'Die Strecke über {die Felder|den Deich|den Stadtwald} war {voller Pfützen|herrlich leer|windiger als erwartet}.',
@@ -65,6 +70,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Arbeit',
+    inBrief: 'die Arbeit im Büro',
     workdaysOnly: true,
     sentences: [
       'Im Büro ging es fast den ganzen Tag um {das neue Abrechnungsmodul|die Umstellung der Server|den Quartalsbericht|die Planung für das Frühjahr}.',
@@ -78,6 +84,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Familie',
+    inBrief: 'die Familie',
     sentences: [
       'Am Abend haben wir mit {Oma Hilde|meinen Eltern|Lena und Jonas} telefoniert.',
       '{Clara|Ben} hat {uns zum Essen eingeladen|beim Umzug Hilfe gebraucht|von der Reise nach Lissabon erzählt}.',
@@ -89,6 +96,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Lesen',
+    inBrief: 'ein Buch am Abend',
     sentences: [
       'Vor dem Schlafen habe ich {zwanzig Seiten|ein ganzes Kapitel|eine halbe Stunde} in {dem Buch über Leuchttürme|dem Roman, den Clara mir empfohlen hat|der Geschichte der Kartografie} gelesen.',
       'Ich lese gerade langsamer, aber {aufmerksamer|mit mehr Freude|mit dem Bleistift in der Hand}.',
@@ -99,6 +107,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Musik',
+    inBrief: 'das Üben am Instrument',
     sentences: [
       'Ich habe {eine halbe Stunde Klavier geübt|endlich wieder Gitarre gespielt|mit Lea Flöte geübt}.',
       '{Die linke Hand|Der Rhythmus im Mittelteil|Der Übergang zur zweiten Strophe} sitzt noch nicht, aber es wird.',
@@ -108,6 +117,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Wetter',
+    inBrief: 'das Wetter',
     sentences: [
       'Den ganzen Tag {Nieselregen|Sonne|grauer Himmel|stürmischer Wind|Nebel bis zum Mittag}.',
       'Abends {klarte es auf|hat es kräftig geregnet|wurde es empfindlich kühl}, und ich habe {die Jacke|den Schirm|einen Pullover} gebraucht.',
@@ -116,6 +126,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Sommer',
+    inBrief: 'die Hitze und einen Abend am Wasser',
     season: summer,
     sentences: [
       'Es war {drückend heiß|der wärmste Tag des Jahres|schwül bis in die Nacht}, und im Büro lief der Ventilator ohne Pause.',
@@ -126,6 +137,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Winter',
+    inBrief: 'den Winter',
     season: winter,
     sentences: [
       'Heute Morgen lag {eine dünne Schneeschicht|Raureif|Frost} auf den Autoscheiben.',
@@ -136,6 +148,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Herbst',
+    inBrief: 'den Herbst draußen',
     season: autumn,
     sentences: [
       'Wir haben {Äpfel geerntet und eingekocht|Kastanien gesammelt|Laub gerecht, bis die Hände kalt waren}.',
@@ -145,6 +158,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Zuhause',
+    inBrief: 'Liegengebliebenes zu Hause',
     sentences: [
       'Ich habe {die Steuerunterlagen sortiert|den Keller aufgeräumt|die Fenster geputzt|die tropfende Spüle repariert|den Wocheneinkauf erledigt}.',
       'Die Liste für das Wochenende wird {länger statt kürzer|langsam überschaubar|schon wieder unübersichtlich}.',
@@ -154,6 +168,7 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
   },
   {
     heading: 'Ausflug',
+    inBrief: 'einen Ausflug',
     sentences: [
       'Wir sind {an den See|in die Altstadt|zum Wochenmarkt|auf den Hausberg} {gefahren|gewandert|spaziert}.',
       'Im {kleinen Café am Markt|Gasthaus am Waldrand|Hofladen an der Landstraße} gab es {Apfelkuchen|Flammkuchen|Kaiserschmarrn}.',

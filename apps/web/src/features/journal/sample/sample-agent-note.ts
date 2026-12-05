@@ -1,11 +1,13 @@
 /**
- * A made-up agent note for a rated day. Real notes are written in the
- * journal's language and speak to David directly, so these are German and say
- * "du". They go through `agentNoteTextOf` like a model's answer does, so a
- * sample note is stored exactly as a real one would be.
+ * A made-up agent note and day in brief for a rated day. Real ones are written
+ * in the journal's language, so these are German: the note speaks to David
+ * directly and says "du", and the brief records the day for a later reader.
+ * They go through `agentNoteTextOf` and `dayBriefTextOf` like a model's answer
+ * does, so they are stored exactly as real ones would be.
  */
 
-import { agentNoteTextOf } from '../agent-note-text.ts';
+import { agentNoteTextOf, dayBriefTextOf } from '../agent-note-text.ts';
+import { journalDateWeekday } from '../journal-day.ts';
 import type { DayRating, Progress } from '../schemas/day-rating.ts';
 import { pick, type Random } from './sample-random.ts';
 import { fillTemplate } from './sample-text.ts';
@@ -96,4 +98,76 @@ export const sampleAgentNote = (random: Random, rating: Rated): string => {
     throw new TypeError('A sample note must be one Postlude can store.');
   }
   return note;
+};
+
+const weekdays = [
+  'Sonntag',
+  'Montag',
+  'Dienstag',
+  'Mittwoch',
+  'Donnerstag',
+  'Freitag',
+  'Samstag',
+] as const;
+
+const briefEnergy = {
+  drained: 'Die Kraft war früh aufgebraucht.',
+  okay: 'Die Kraft reichte für einen gleichmäßigen Tag.',
+  fresh: 'Energie war reichlich da.',
+} as const;
+
+/** A switch rather than an object, because `a_lot` is no property name. */
+const briefProgress = (progress: Progress): string => {
+  switch (progress) {
+    case 'little':
+      return 'Vorangekommen ist an diesem Tag wenig.';
+    case 'solid':
+      return 'Die Arbeit kam ordentlich voran.';
+    case 'a_lot':
+      return 'Es ist viel fertig geworden.';
+    default:
+      return progress satisfies never;
+  }
+};
+
+const briefRepeat = {
+  yes: 'Ein Tag, der gern wiederkommen darf.',
+  partly: 'Manches davon wäre eine Wiederholung wert, anderes nicht.',
+  no: 'Ein Tag, der sich nicht wiederholen muss.',
+} as const;
+
+/** `a`, `a und b`, or `a, b und c`. */
+const listOf = (items: ReadonlyArray<string>) =>
+  items.length < 2
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} und ${items.at(-1)}`;
+
+/** How many of the evening's topics the brief names. */
+const briefTopics = 3;
+
+/**
+ * A short record of the day from what the evening was about and how it was
+ * rated. It draws nothing at random, so it leaves the rest of the sample as it
+ * was.
+ */
+export const sampleDayBrief = (
+  date: string,
+  rating: Rated,
+  topics: ReadonlyArray<string>,
+): string => {
+  const weekday = weekdays[journalDateWeekday(date)];
+  const named = topics.slice(0, briefTopics);
+  const lines = [
+    named.length === 0
+      ? `Ein ${weekday}, über den abends nichts geschrieben wurde.`
+      : `Ein ${weekday}, an dem es vor allem um ${listOf(named)} ging.`,
+    rating.energy === null ? undefined : briefEnergy[rating.energy],
+    rating.progress === null ? undefined : briefProgress(rating.progress),
+    rating.repeatDay === null ? undefined : briefRepeat[rating.repeatDay],
+  ].filter((line) => line !== undefined);
+  const brief = dayBriefTextOf(lines.join(' '));
+  if (brief === undefined) {
+    throw new TypeError('A sample brief must be one Postlude can store.');
+  }
+  return brief;
 };

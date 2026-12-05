@@ -7,6 +7,7 @@ import {
   holdEveningCalls,
   mountEvening,
   noteModel,
+  readyBriefText,
   readyNoteText,
   releaseEveningCalls,
   reloadDay,
@@ -108,9 +109,14 @@ for (const colorScheme of colorSchemes) {
     // The page looks again on its own and shows the note once it is written.
     await expect(page.getByText(readyNoteText)).toBeVisible({ timeout: 8000 });
     await expect(
-      page.getByText(`Written by an agent, ${noteModel}`),
+      page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(readyNoteText)).toHaveAttribute('lang', 'en');
+    // The brief is written with the note and opens the day above everything.
+    await expect(
+      page.getByText(`In brief, written by an agent, ${noteModel}`),
+    ).toBeVisible();
+    await expect(page.getByText(readyBriefText)).toHaveAttribute('lang', 'en');
     expect(await eveningCalls(page)).toBe(
       [
         'rate:energy=okay rate:progress=solid',

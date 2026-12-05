@@ -25,10 +25,12 @@ const entryRevision = 1;
 
 export const noteModel = 'Synthetic Model 2';
 export const readyNoteText = 'A synthetic note about a synthetic day.';
+export const readyBriefText = 'A synthetic brief of a synthetic day.';
 
 const noNote: FixtureAgentNote = {
   status: 'none',
   note: null,
+  brief: null,
   model: null,
   basedOnRevision: null,
   entryRevision,
@@ -41,6 +43,7 @@ const readyNote: FixtureAgentNote = {
   ...noNote,
   status: 'ready',
   note: readyNoteText,
+  brief: readyBriefText,
   model: noteModel,
   basedOnRevision: entryRevision,
   generatedAt: closedAt,

@@ -8,6 +8,7 @@ import { largestRetreat, layoutRoundingTolerance } from './fold-motion.ts';
 
 const colorSchemes = ['light', 'dark'] as const;
 const lastYearToggle = /^1 year ago/u;
+const rememberedBrief = 'A synthetic brief of a day spent packing for a trip.';
 
 const rememberedConfig: DayPageFixtureConfig = {
   ...fixtureConfig(['stored'], ''),
@@ -26,6 +27,14 @@ const rememberedConfig: DayPageFixtureConfig = {
       scriptureTopic: 'Patience',
       yearsAgo: 2,
       words: 7,
+    },
+    {
+      date: '2023-08-26',
+      journalMarkdown: 'Packed for the trip and called home.',
+      scriptureMarkdown: '',
+      yearsAgo: 3,
+      words: 7,
+      brief: { text: rememberedBrief, lang: 'en' },
     },
   ],
 };
@@ -51,6 +60,19 @@ for (const colorScheme of colorSchemes) {
     await expect(
       region.getByRole('link', { name: 'Open this day' }),
     ).toHaveCount(0);
+    // A year with a brief shows it instead, and is still opened by its date.
+    const threeYears = region.getByRole('listitem').filter({
+      hasText: '3 years ago',
+    });
+    await expect(threeYears.getByText(rememberedBrief)).toBeVisible();
+    await expect(threeYears.getByText(rememberedBrief)).toHaveAttribute(
+      'lang',
+      'en',
+    );
+    await expect(threeYears.getByRole('button')).toHaveAccessibleName(
+      '3 years ago · Saturday, August 26, 2023',
+    );
+    await expect(threeYears.getByText('Packed for the trip')).toBeHidden();
     await scan(page);
 
     await lastYear.getByText('1 year ago').click();

@@ -7,6 +7,7 @@ import type { JournalDate } from '../journal-day.ts';
 import { journalCountLabel } from '../journal-labels.ts';
 import { journalLanguage } from '../journal-language.ts';
 import type { CalendarDay } from '../services/calendar-fns.ts';
+import { CompactDayBrief } from './day-brief.tsx';
 import { DayLink } from './day-link.tsx';
 
 /**
@@ -48,6 +49,10 @@ const PreviewWords = ({
     return (
       <p className="text-ink-muted">{unwrittenWording(selected, today)}</p>
     );
+  }
+  // A brief says what the day was better than its opening words do.
+  if (day.brief !== undefined) {
+    return <CompactDayBrief brief={day.brief} />;
   }
   if (day.snippet === '') {
     return (

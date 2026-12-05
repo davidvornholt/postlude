@@ -20,6 +20,8 @@ export type EntryPreview = {
   readonly scriptureReference?: ScriptureReference;
   readonly scriptureTopic?: string;
   readonly scriptureWordCount: number;
+  /** The day in brief an agent wrote with the day's note, if there is one. */
+  readonly brief?: string;
 };
 
 const EntryPreviewRow = Schema.Struct({
@@ -31,6 +33,7 @@ const EntryPreviewRow = Schema.Struct({
   scriptureWordCount: WordCountSchema,
   ...scriptureReferenceRowFields,
   scriptureTopic: Schema.NullOr(Schema.String),
+  brief: Schema.NullOr(Schema.String),
 })
   .pipe(
     Schema.encodeKeys({
@@ -42,6 +45,7 @@ const EntryPreviewRow = Schema.Struct({
       scriptureWordCount: 'scripture_word_count',
       ...scriptureReferenceRowKeys,
       scriptureTopic: 'scripture_topic',
+      brief: 'agent_note_brief',
     }),
   )
   .check(
@@ -62,6 +66,7 @@ const EntryPreviewSchema: Schema.Codec<EntryPreview> = Schema.Struct({
   scriptureReference: Schema.optionalKey(ScriptureReferenceSchema),
   scriptureTopic: Schema.optionalKey(Schema.String),
   scriptureWordCount: Schema.Number,
+  brief: Schema.optionalKey(Schema.String),
 });
 
 /** Decode-only: nothing writes a preview back through this shape. */
@@ -80,6 +85,7 @@ export const EntryPreviewFromRow = EntryPreviewRow.pipe(
           ? {}
           : { scriptureTopic: row.scriptureTopic }),
         scriptureWordCount: row.scriptureWordCount,
+        ...(row.brief === null ? {} : { brief: row.brief }),
       };
     }),
     encode: SchemaGetter.forbiddenEncoding,

@@ -1,6 +1,7 @@
 /**
  * What agents add to a journal day: the /wrap columns, which /wrap writes
- * through the CLI, and the agent note, which only the Postlude server writes.
+ * through the CLI, and the agent note with its day in brief, which only the
+ * Postlude server writes.
  *
  * The two are separate shapes because they have separate readers. The CLI
  * reads and writes the /wrap columns only, and its database role can't read
@@ -100,10 +101,14 @@ export const StoredNoteStatusSchema = Schema.Literals([
   'failed',
 ]);
 
-/** The agent note columns as stored, with the entry revision beside them. */
+/**
+ * The agent note columns as stored, with the entry revision beside them. A
+ * note written before briefs existed has no brief.
+ */
 export const StoredAgentNoteFromRow = Schema.Struct({
   status: Schema.NullOr(StoredNoteStatusSchema),
   note: Schema.NullOr(Schema.String),
+  brief: Schema.NullOr(Schema.String),
   model: Schema.NullOr(Schema.String),
   basedOnRevision: Schema.NullOr(RevisionSchema),
   error: Schema.NullOr(Schema.String),
@@ -114,6 +119,7 @@ export const StoredAgentNoteFromRow = Schema.Struct({
   Schema.encodeKeys({
     status: 'agent_note_status',
     note: 'agent_note',
+    brief: 'agent_note_brief',
     model: 'agent_note_model',
     basedOnRevision: 'agent_note_revision',
     error: 'agent_note_error',
@@ -151,11 +157,13 @@ export const abandonedNoteMessage =
  * - `failed`: the last attempt failed; `error` says why, for the page to show.
  *
  * A pending, stale, or failed note still carries the last note it had, if any,
- * with the model and revision it was written from.
+ * with its brief and the model and revision both were written from. The brief
+ * shares the note's status.
  */
 export const AgentNoteViewSchema = Schema.Struct({
   status: Schema.Literals(['none', 'pending', 'ready', 'stale', 'failed']),
   note: Schema.NullOr(Schema.String),
+  brief: Schema.NullOr(Schema.String),
   model: Schema.NullOr(Schema.String),
   basedOnRevision: Schema.NullOr(RevisionSchema),
   entryRevision: RevisionSchema,
@@ -196,6 +204,7 @@ export const agentNoteViewOf = (
   return {
     status,
     note: stored.note,
+    brief: stored.brief,
     model: stored.model,
     basedOnRevision: stored.basedOnRevision,
     entryRevision: stored.entryRevision,

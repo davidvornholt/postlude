@@ -60,30 +60,36 @@ const recentEntry = (context: DayContext, parts: EntryParts): SampleEntry => {
     parts.evening === undefined
       ? null
       : at(context, eveningHour, eveningMinute);
+  const evening =
+    parts.evening === undefined
+      ? undefined
+      : sampleEvening(random, context.date, parts.evening);
   return {
-    journalMarkdown:
-      parts.evening === undefined
-        ? ''
-        : sampleEvening(random, context.date, parts.evening),
+    journalMarkdown: evening?.markdown ?? '',
     scriptureMarkdown: notes,
     scriptureReference: reference,
     journalFirstUsedAt,
     scriptureFirstUsedAt,
     updatedAt: latest(journalFirstUsedAt, scriptureFirstUsedAt),
+    topics: evening?.topics ?? [],
   };
 };
 
-const today = (input: RecentDaysInput, context: DayContext): SampleDay => ({
-  date: context.date,
-  entry: {
-    journalMarkdown: sampleEvening(input.random, context.date, todayDraftWords),
-    scriptureMarkdown: sampleMorningNotes(input.random),
-    scriptureReference: sampleReference(input.random),
-    journalFirstUsedAt: input.now,
-    scriptureFirstUsedAt: input.now,
-    updatedAt: input.now,
-  },
-});
+const today = (input: RecentDaysInput, context: DayContext): SampleDay => {
+  const evening = sampleEvening(input.random, context.date, todayDraftWords);
+  return {
+    date: context.date,
+    entry: {
+      journalMarkdown: evening.markdown,
+      scriptureMarkdown: sampleMorningNotes(input.random),
+      scriptureReference: sampleReference(input.random),
+      journalFirstUsedAt: input.now,
+      scriptureFirstUsedAt: input.now,
+      updatedAt: input.now,
+      topics: evening.topics,
+    },
+  };
+};
 
 const closedWithNote = (context: DayContext): SampleDay => {
   const closedAt = at(context, closingHour, closingMinute);
@@ -92,16 +98,17 @@ const closedWithNote = (context: DayContext): SampleDay => {
     closedAt,
     true,
   );
+  const entry = recentEntry(context, {
+    evening: longEvening,
+    reference: true,
+    notes: true,
+  });
   return {
     date: context.date,
-    entry: recentEntry(context, {
-      evening: longEvening,
-      reference: true,
-      notes: true,
-    }),
+    entry,
     rating,
     wrap: wrapFor(context, 2),
-    note: readyNote(context.random, rating, closedAt, 1),
+    note: readyNote(context, rating, closedAt, entry),
   };
 };
 
@@ -135,7 +142,7 @@ const staleNote = (context: DayContext): SampleDay => {
     },
     rating: { ...rating, updatedAt: reopenedAt, closedAt: null },
     wrap: wrapFor(context, 2),
-    note: readyNote(context.random, rating, closedAt, 1),
+    note: readyNote(context, rating, closedAt, entry),
   };
 };
 
@@ -186,12 +193,16 @@ const calendarOutOfReach = (context: DayContext): SampleDay => {
     closedAt,
     true,
   );
+  const entry = recentEntry(context, {
+    evening: middleEvening,
+    reference: true,
+  });
   return {
     date: context.date,
-    entry: recentEntry(context, { evening: middleEvening, reference: true }),
+    entry,
     rating,
     wrap: wrapFor(context, 2, ['calendar', 'mail']),
-    note: readyNote(context.random, rating, closedAt, 1),
+    note: readyNote(context, rating, closedAt, entry),
   };
 };
 

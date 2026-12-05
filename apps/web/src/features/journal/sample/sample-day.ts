@@ -10,7 +10,7 @@
 import type { JournalDate } from '../journal-day.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { Energy, Progress, RepeatDay } from '../schemas/day-rating.ts';
-import { sampleAgentNote } from './sample-agent-note.ts';
+import { sampleAgentNote, sampleDayBrief } from './sample-agent-note.ts';
 import { instantAt } from './sample-clock.ts';
 import { type Random, weighted } from './sample-random.ts';
 import { type MetricsSource, sampleDayMetrics } from './sample-wrap.ts';
@@ -26,6 +26,8 @@ export type SampleEntry = {
   readonly updatedAt: Date;
   /** The evening as it was changed later, after its note was written. */
   readonly laterJournalMarkdown?: string;
+  /** What the evening is about, for the day in brief (`SampleEvening`). */
+  readonly topics: ReadonlyArray<string>;
 };
 
 export type SampleRating = {
@@ -45,6 +47,7 @@ export type SampleNote =
   | {
       readonly status: 'ready';
       readonly note: string;
+      readonly brief: string;
       readonly basedOnRevision: number;
       readonly requestedAt: Date;
       readonly generatedAt: Date;
@@ -132,18 +135,20 @@ export const wrapFor = (
 });
 
 /**
- * The note closing the day asked for, written a minute later from the entry's
- * revision then, which is 0 when nothing was written.
+ * The note and the day in brief closing the day asked for, written a minute
+ * later from the entry as it was then: its first revision, or revision 0 when
+ * nothing was written.
  */
 export const readyNote = (
-  random: Random,
+  context: DayContext,
   rating: SampleRating,
   requestedAt: Date,
-  basedOnRevision: number,
+  entry: SampleEntry | undefined,
 ): SampleNote => ({
   status: 'ready',
-  note: sampleAgentNote(random, rating),
-  basedOnRevision,
+  note: sampleAgentNote(context.random, rating),
+  brief: sampleDayBrief(context.date, rating, entry?.topics ?? []),
+  basedOnRevision: entry === undefined ? 0 : 1,
   requestedAt,
   generatedAt: minutesAfter(requestedAt, noteMinutes),
 });

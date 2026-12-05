@@ -169,6 +169,18 @@ describe('a seeded journal', () => {
     ]);
   });
 
+  it('reads each day’s brief back for the day page, the calendar and earlier years', () => {
+    expect(read.ready?.brief).toEqual(expect.any(String));
+    expect(read.calendar.entries.some(({ brief }) => brief !== undefined)).toBe(
+      true,
+    );
+    expect(read.anniversaries.map(({ brief }) => brief)).toEqual([
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    ]);
+  });
+
   it('has closed and partly rated days', () => {
     expect(read.closed.closedAt).not.toBeNull();
     expect(read.partly).toMatchObject({

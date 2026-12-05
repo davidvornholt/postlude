@@ -1,8 +1,10 @@
 /**
  * The years before the last few days: which days were written comes from
  * `sampleJournal`, and this decides what else each one holds. Most written
- * days are rated and closed. /wrap has only been measuring the last couple of
- * months, and agent notes came with it, so older days have neither.
+ * days are rated and closed, and every closed day has its agent note and day
+ * in brief, so the calendar and the memories of earlier years show briefs.
+ * /wrap has only been measuring the last couple of months, so older days have
+ * no report.
  */
 
 import type { ActivityDay } from '../activity.ts';
@@ -66,13 +68,15 @@ const historyEntry = (
   const journalFirstUsedAt = chance(random, writtenLaterChance)
     ? writtenLater(context)
     : at(context, eveningHour, between(random, 0, eveningMinutes));
+  const evening = sampleEvening(random, context.date, activity.journalWords);
   return {
-    journalMarkdown: sampleEvening(random, context.date, activity.journalWords),
+    journalMarkdown: evening.markdown,
     scriptureMarkdown: notes,
     scriptureReference: reference,
     journalFirstUsedAt,
     scriptureFirstUsedAt,
     updatedAt: latest(journalFirstUsedAt, scriptureFirstUsedAt),
+    topics: evening.topics,
   };
 };
 
@@ -109,13 +113,8 @@ export const sampleHistoryDay = (
     ? wrapFor(context, daysAgo > firstVersionBefore ? 1 : 2)
     : undefined;
   const note =
-    measured && rating !== undefined && rating.closedAt !== null
-      ? readyNote(
-          context.random,
-          rating,
-          rating.closedAt,
-          entry === undefined ? 0 : 1,
-        )
+    rating !== undefined && rating.closedAt !== null
+      ? readyNote(context, rating, rating.closedAt, entry)
       : undefined;
   return {
     date: context.date,

@@ -16,7 +16,7 @@
 import { Button } from '#/shared/ui/action.tsx';
 import { eyebrowClass } from '#/shared/ui/design-classes.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
-import { interfaceLanguage, journalLanguage } from '../journal-language.ts';
+import { agentTextLanguage } from '../journal-language.ts';
 import type { AgentNoteView } from '../schemas/agent-area.ts';
 
 type AgentNoteProps = {
@@ -127,7 +127,7 @@ export const AgentNote = ({
       {note.note === null ? null : (
         <NoteText
           earlier={!current}
-          lang={journalIsEmpty ? interfaceLanguage : journalLanguage}
+          lang={agentTextLanguage(journalIsEmpty)}
           model={note.model}
           text={note.note}
         />
