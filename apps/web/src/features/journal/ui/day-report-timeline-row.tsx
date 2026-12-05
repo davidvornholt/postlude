@@ -6,7 +6,7 @@
  * (`day-report-timeline-moments.ts`).
  */
 
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 
 import { minutesText } from '../day-report-format.ts';
 import {
@@ -59,28 +59,21 @@ const Mark = ({
   </span>
 );
 
-/** A moment's tick in its lane, and its label beside it where there is room. */
+/** A moment's tick, and its label beside it where there is room. */
 const Moment = ({
   label,
   left,
-  lane,
   side,
   room,
   id,
 }: {
   readonly label: string;
   readonly left: number;
-  readonly lane: number;
   readonly side?: 'after' | 'before';
   readonly room: number;
   readonly id: string;
 }) => (
-  // A lane spans the track, so it lets the pointer through to the track and to the labels in it.
-  <span
-    className="pointer-events-none absolute inset-x-0"
-    // biome-ignore lint/nursery/noInlineStyles: a lane's place in its row is data.
-    style={{ top: lane * momentLanePx, height: momentLanePx }}
-  >
+  <>
     <span
       className={`absolute ${markClass('moment', 'own', false)}`}
       data-mark={id}
@@ -89,7 +82,7 @@ const Moment = ({
     />
     {side === undefined ? null : (
       <span
-        className={`pointer-events-auto absolute top-0 truncate text-[11px] text-ink leading-[18px] ${side === 'before' ? 'text-right' : ''}`}
+        className={`absolute top-0 truncate text-[11px] text-ink leading-[18px] ${side === 'before' ? 'text-right' : ''}`}
         data-mark-label={id}
         // biome-ignore lint/nursery/noInlineStyles: a label's place beside its moment is data.
         style={{
@@ -104,6 +97,30 @@ const Moment = ({
         {label}
       </span>
     )}
+  </>
+);
+
+/**
+ * A lane of moments across the track. It names the marks in it, so a
+ * pointer in the lane finds only those, and two moments at one time in two
+ * lanes are each found in their own.
+ */
+const Lane = ({
+  lane,
+  marks,
+  children,
+}: {
+  readonly lane: number;
+  readonly marks: ReadonlyArray<number>;
+  readonly children: ReactNode;
+}) => (
+  <span
+    className="absolute inset-x-0"
+    data-lane-marks={marks.join(' ')}
+    // biome-ignore lint/nursery/noInlineStyles: a lane's place in its row is data.
+    style={{ top: lane * momentLanePx, height: momentLanePx }}
+  >
+    {children}
   </span>
 );
 
@@ -129,6 +146,28 @@ const momentsOf = (
     : momentLayoutOf(moments, trackPx ?? 0);
 };
 
+/**
+ * The marks in each lane of a row of moments; the row's other marks, drawn
+ * in its first lane's place, count as in it.
+ */
+const lanesOf = (
+  row: TimelineRow,
+  moments: MomentLayout | undefined,
+): ReadonlyArray<ReadonlyArray<number>> => {
+  if (moments === undefined) {
+    return [];
+  }
+  const others = row.marks.flatMap((mark, markIndex) =>
+    mark.kind === 'moment' ? [] : [markIndex],
+  );
+  return Array.from({ length: moments.lanes }, (_, lane) => [
+    ...(lane === 0 ? others : []),
+    ...moments.places.flatMap((place) =>
+      place.lane === lane ? [place.mark] : [],
+    ),
+  ]);
+};
+
 export const Row = memo(function TrackRow({
   row,
   index,
@@ -146,7 +185,7 @@ export const Row = memo(function TrackRow({
   readonly trackPx: number | undefined;
 }) {
   const moments = momentsOf(row, axis, trackPx);
-  const lanes = new Map(
+  const places = new Map(
     (moments?.places ?? []).map((place) => [place.mark, place]),
   );
   return (
@@ -180,32 +219,37 @@ export const Row = memo(function TrackRow({
             style={{ left: percentText(left) }}
           />
         ))}
-        {row.marks.map((mark, markIndex) => {
-          const id = `${index}:${markIndex}`;
-          const place = placeOf(mark, axis);
-          const lane = lanes.get(markIndex);
-          return mark.kind === 'moment' ? (
-            <Moment
-              id={id}
-              // biome-ignore lint/suspicious/noArrayIndexKey: a stored row's marks never move.
-              key={markIndex}
-              label={mark.label}
-              lane={lane?.lane ?? 0}
-              left={place.left}
-              room={lane?.room ?? 0}
-              side={lane?.side}
-            />
-          ) : (
+        {row.marks.map((mark, markIndex) =>
+          mark.kind === 'moment' ? null : (
             <Mark
-              id={id}
+              id={`${index}:${markIndex}`}
               // biome-ignore lint/suspicious/noArrayIndexKey: a stored row's marks never move.
               key={markIndex}
               mark={mark}
               paint={paintOf(areas, row, mark)}
-              place={place}
+              place={placeOf(mark, axis)}
             />
-          );
-        })}
+          ),
+        )}
+        {lanesOf(row, moments).map((marks, lane) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a lane is its place in the row.
+          <Lane key={lane} lane={lane} marks={marks}>
+            {marks.map((markIndex) => {
+              const mark = row.marks[markIndex];
+              const place = places.get(markIndex);
+              return mark?.kind === 'moment' ? (
+                <Moment
+                  id={`${index}:${markIndex}`}
+                  key={markIndex}
+                  label={mark.label}
+                  left={placeOf(mark, axis).left}
+                  room={place?.room ?? 0}
+                  side={place?.side}
+                />
+              ) : null;
+            })}
+          </Lane>
+        ))}
       </span>
     </div>
   );

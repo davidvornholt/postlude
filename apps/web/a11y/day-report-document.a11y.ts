@@ -267,6 +267,34 @@ test("a moment's label shows on its row, and pointing at it shows the moment's c
   await expect(liveRegion(page)).toHaveText('');
 });
 
+/** Two moments at one time, which the timeline draws in two lanes. */
+const twinMoments = (rows[momentRow]?.marks ?? []).flatMap(
+  (mark, index, marks) =>
+    mark.kind === 'moment' &&
+    marks.some(
+      (other, otherIndex) =>
+        otherIndex !== index && other.kind === 'moment' && other.at === mark.at,
+    )
+      ? [{ index, label: mark.label }]
+      : [],
+);
+
+test('each of two moments at one time shows its own card, for a pointer or a tap', {
+  tag: mobileDeviceTag,
+}, async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountEvening(page, 'report');
+  await openReport(page);
+  expect(twinMoments).toHaveLength(2);
+  for (const { index, label } of twinMoments) {
+    const tick = markAt(page, momentRow, index);
+    await tick.scrollIntoViewIfNeeded();
+    const { x, y } = await middleOf(tick);
+    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+    await expect(markCard(page)).toContainText(label);
+  }
+});
+
 /** The first stretch of screen time, whose card is the widest a timeline shows. */
 const screenRow = rows.findIndex((row) =>
   row.marks.some((mark) => mark.kind === 'screen'),

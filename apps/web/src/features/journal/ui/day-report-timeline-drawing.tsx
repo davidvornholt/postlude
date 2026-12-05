@@ -67,7 +67,11 @@ const Axis = ({
 const cardGapPx = 6;
 const ringPx = 3;
 
-/** Puts the card under the mark it is for, kept inside the drawing, and the ring around the mark. */
+/**
+ * Puts the card under the row of the mark it is for, kept inside the drawing,
+ * and the ring around the mark. Under the row rather than the mark, so the
+ * card of a moment never covers the moments in the lanes below it.
+ */
 const usePlacedCard = (
   drawing: HTMLDivElement | null,
   card: HTMLDivElement | null,
@@ -90,7 +94,8 @@ const usePlacedCard = (
       Math.max(0, frame.width - card.offsetWidth),
     );
     card.style.left = `${left}px`;
-    card.style.top = `${box.bottom - frame.top + cardGapPx}px`;
+    const track = mark.closest('[data-track]') ?? mark;
+    card.style.top = `${track.getBoundingClientRect().bottom - frame.top + cardGapPx}px`;
     ring.style.left = `${box.left - frame.left - ringPx}px`;
     ring.style.top = `${box.top - frame.top - ringPx}px`;
     ring.style.width = `${box.width + 2 * ringPx}px`;

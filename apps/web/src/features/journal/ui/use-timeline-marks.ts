@@ -3,11 +3,12 @@
  * by pointing at it, by tapping it, or with the arrow keys once the drawing
  * has focus.
  *
- * A pointer shows the card of the mark nearest it, or of the moment whose
- * label it is on, and the card stays while the pointer moves onto it, so it
- * can be read and its words selected; it goes a moment after the pointer
- * leaves both. A tap shows a mark's card and a
- * second tap, or one anywhere else, hides it, and so does scrolling. A mouse
+ * A pointer shows the card of the mark nearest it, in a row of moments the
+ * nearest in its lane, or of the moment whose label it is on, and the card
+ * stays while the pointer moves onto it, so it can be read and its words
+ * selected; it goes a moment after the pointer leaves both. A tap shows a
+ * mark's card and a second tap, or one anywhere else, hides it, and so does
+ * scrolling. A mouse
  * press never keeps a card: it stays only while the pointer does. From the
  * keyboard, which shows a card only on focus that `:focus-visible` matches,
  * Left and Right walk a row by time, Up and Down move to the nearest mark in
@@ -170,30 +171,52 @@ const labelledMarkOf = (target: Element): MarkAt | undefined => {
     : { row, mark };
 };
 
+/** The marks of the lane of moments a pointer is in, or nothing outside one. */
+const laneMarksOf = (target: Element): ReadonlyArray<number> | undefined => {
+  const marks =
+    target.closest<HTMLElement>('[data-lane-marks]')?.dataset.laneMarks;
+  return marks
+    ?.split(' ')
+    .filter((mark) => mark !== '')
+    .map(Number);
+};
+
 /**
  * The mark nearest a pointer on a track, if one is within its reach, or the
- * moment whose label the pointer is on.
+ * moment whose label the pointer is on. In a row of moments, only the marks
+ * of the lane the pointer is in are near it.
  */
 const markAtPointerOf = (
   places: ReadonlyArray<ReadonlyArray<MarkPlace>>,
   event: PointerEvent,
 ): MarkAt | undefined => {
-  const labelled = labelledMarkOf(event.target as Element);
+  const target = event.target as Element;
+  const labelled = labelledMarkOf(target);
   if (labelled !== undefined) {
     return labelled;
   }
-  const track = (event.target as Element).closest<HTMLElement>('[data-track]');
+  const track = target.closest<HTMLElement>('[data-track]');
   const row = Number(track?.dataset.track);
   const rect = track?.getBoundingClientRect();
   if (rect === undefined || rect.width === 0 || !Number.isInteger(row)) {
     return;
   }
+  const rowPlaces = places[row] ?? [];
+  const candidates = (
+    laneMarksOf(target) ?? rowPlaces.map((_, index) => index)
+  ).flatMap((candidate) => {
+    const candidatePlace = rowPlaces[candidate];
+    return candidatePlace === undefined
+      ? []
+      : [{ mark: candidate, place: candidatePlace }];
+  });
   const at = ((event.clientX - rect.left) / rect.width) * percent;
-  const mark = nearestMarkOf(
-    places[row] ?? [],
+  const nearest = nearestMarkOf(
+    candidates.map(({ place }) => place),
     at,
     (pointerReachPx / rect.width) * percent,
   );
+  const mark = nearest === undefined ? undefined : candidates[nearest]?.mark;
   return mark === undefined ? undefined : { row, mark };
 };
 
