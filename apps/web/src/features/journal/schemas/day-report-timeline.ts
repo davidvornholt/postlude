@@ -10,13 +10,11 @@
  * label of a moment the wrapping agent picked, but never a word of a prompt or
  * a conversation. The report's text and search leave them out.
  *
- * A block may name the areas of the user's activity summary in `areas`, the
- * same areas in the same order every day, and Postlude colors each area by
- * its place in that list, so an area keeps its color from day to day. A
- * screen or focus mark names its own area, and a row may name one for the
- * marks in it that don't. Every area a row or a mark names has to be in the
- * block's list. A block without the list is drawn in the colors of its kinds
- * of mark, as reports were before areas had colors.
+ * A block may list its areas in `areas`, and Postlude colors each area by its
+ * place in that list. A screen or focus mark names its own area, and a row
+ * may name one for the marks in it that don't. Every area a row or a mark
+ * names has to be in the block's list. A block without the list is drawn in
+ * the colors of its kinds of mark, as reports were before areas had colors.
  */
 
 import { Schema } from 'effect';
@@ -43,9 +41,9 @@ const rowsPerGroup = 80;
 const groupsPerTimeline = 24;
 const notesPerTimeline = 8;
 /**
- * The areas a block can color apart. Eight is as many colors as stay told
- * apart from each other in any pair, as stretches of one row are, for every
- * common kind of color vision (`theme-audit.ts`).
+ * The areas a block can color apart: the theme's eight area colors, each
+ * pair of them audited to stay apart, as two stretches of one row must, for
+ * every common kind of color vision (`theme-audit.ts`).
  */
 const areasPerTimeline = 8;
 
