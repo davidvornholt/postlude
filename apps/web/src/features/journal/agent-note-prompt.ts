@@ -149,12 +149,12 @@ const pathLikeName = String.raw`\.(?:[cm]?js|jsx|tsx?|json)(?::\d+)?|\.[a-z]`;
  * An address without a scheme: `//host…`, or a host followed by a path, a
  * query or a fragment, such as `host/…` or `host?token=…`, that doesn't
  * continue a path, so `/etc/conf.d/` stays. Without the slashes, a path-like
- * name is no host, so `Node.js/Bun` and `conf.d/server` stay. A question mark
- * or hash sign must be followed by a query or a route, so a question that ends
- * in a host stays.
+ * name is no host unless a query, a route or `=` follows in the same word, so
+ * `Node.js/Bun?` and `conf.d/server` stay. A question mark or hash sign must be followed by a
+ * query or a route, so a question that ends in a host stays.
  */
 const schemelessAddress = new RegExp(
-  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?=\/|\?[\w%/=&-]|#[\w%/=&!-])(?<!${pathLikeName})\S+`,
+  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?=\/|\?[\w%/=&-]|#[\w%/=&!-])(?:(?<!${pathLikeName})|(?=\S*(?:[?#][\w%/=&!-]|=)))\S+`,
   'giu',
 );
 const storedImageAddress = new RegExp(`${imageRoute}\\S*`, 'giu');

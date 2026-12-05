@@ -175,6 +175,17 @@ const addressCases = [
     journalText: 'Gelesen: [link] heute.',
   },
   {
+    name: 'an address whose host ends in one letter, with a token',
+    markdown:
+      'Gelesen: ci.x/reset?token=SECRET-TOKEN und ci.x?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] und [link] heute.',
+  },
+  {
+    name: 'an address whose host ends like a file name, with a token',
+    markdown: 'Gelesen: build.js/reset?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] heute.',
+  },
+  {
     name: 'a local address with a port',
     markdown: 'Gelesen: localhost:3000/reset?token=SECRET-TOKEN heute.',
     journalText: 'Gelesen: [link] heute.',
@@ -210,7 +221,7 @@ describe('the journal text as the model reads it', () => {
 
   it('keeps prose and paths that only look like addresses', () => {
     const journalMarkdown =
-      'Node.js/Bun oder Next.js/React, and/or, 1.5/2 und 3.5/5, um 12:30/13:00; apps/web/src/main.ts, ./scripts/serve.ts, ~/dev/postlude, /etc/conf.d/server und conf.d/server. Kennst du example.test? Oder Node.js?';
+      'Node.js/Bun oder Next.js/React, and/or, 1.5/2 und 3.5/5, um 12:30/13:00; apps/web/src/main.ts, ./scripts/serve.ts, ~/dev/postlude, /etc/conf.d/server und conf.d/server. Kennst du example.test? Oder Node.js? Oder Node.js/Bun?';
     const prompt = agentNotePromptOf(
       agentNoteInput({
         entry: { ...emptyJournalEntry(noteDay), journalMarkdown },
