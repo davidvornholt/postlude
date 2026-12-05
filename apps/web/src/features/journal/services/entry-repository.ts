@@ -107,6 +107,7 @@ const anniversaryColumns = (sql: SqlClient.SqlClient) =>
       'scripture_verse_start',
       'scripture_verse_end',
       'scripture_topic',
+      'agent_note_brief',
     ].join(', '),
   );
 const ExportAvailabilityRow = Schema.Struct({
@@ -433,7 +434,8 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
        * rows, because February 28 can also read a leap day from the same year.
        * Only days with a visible section come back. A passage reference is part
        * of the morning record even when it has no notes. The upper bound is
-       * exclusive, so the day being read is never its own memory.
+       * exclusive, so the day being read is never its own memory. Each comes
+       * with the day in brief an agent wrote for it, if there is one.
        */
       const readAnniversaries = (
         monthDays: ReadonlyArray<string>,
@@ -449,6 +451,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
                 order by extract(year from entry_date) desc
               ) as year_rank
             from entry
+              left join agent_area using (entry_date)
             where to_char(entry_date, 'MM-DD') in ${sql.in(monthDays)}
               and entry_date < ${before}
               and (

@@ -24,6 +24,7 @@ import type { JournalDate } from '../journal-day.ts';
 import type { EntryDraft, JournalEntry } from '../schemas/entry.ts';
 import { scriptureLineOf } from '../scripture-reference.ts';
 import type { EveningActions, EveningView } from '../services/evening-fns.ts';
+import { DayBriefLead } from './day-brief.tsx';
 import { DayHeader } from './day-header.tsx';
 import type { ReadWrittenDays } from './day-picker.tsx';
 import { EntryCounts } from './entry-counts.tsx';
@@ -96,6 +97,7 @@ const DayBody = ({
     eveningActions,
     autosave.draft.baseRevision,
   );
+  const journalIsEmpty = autosave.draft.journalMarkdown.trim() === '';
 
   return (
     <article>
@@ -108,6 +110,13 @@ const DayBody = ({
         readWrittenDays={readWrittenDays}
         today={today}
       />
+
+      {evening === undefined ? null : (
+        <DayBriefLead
+          journalIsEmpty={journalIsEmpty}
+          note={evening.agentNote}
+        />
+      )}
 
       <ScriptureRegister
         initialMarkdown={autosave.draft.scriptureMarkdown}
@@ -163,10 +172,7 @@ const DayBody = ({
       </WritingSection>
 
       {evening === undefined ? null : (
-        <EveningClosing
-          evening={evening}
-          journalIsEmpty={autosave.draft.journalMarkdown.trim() === ''}
-        />
+        <EveningClosing evening={evening} journalIsEmpty={journalIsEmpty} />
       )}
 
       <OnThisDay anniversaries={anniversaries} today={today} />

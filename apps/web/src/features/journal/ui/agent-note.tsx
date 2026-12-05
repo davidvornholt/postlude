@@ -16,7 +16,7 @@
 import { Button } from '#/shared/ui/action.tsx';
 import { eyebrowClass } from '#/shared/ui/design-classes.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
-import { interfaceLanguage, journalLanguage } from '../journal-language.ts';
+import { agentTextLanguage } from '../journal-language.ts';
 import type { AgentNoteView } from '../schemas/agent-area.ts';
 
 type AgentNoteProps = {
@@ -101,11 +101,14 @@ export const AgentNote = ({
   onRegenerate,
 }: AgentNoteProps) => {
   const line = stateLine(note, closed);
+  // A ready note without a brief was written before briefs existed, and a new
+  // note is the only way that day gets one.
   const offersNewNote =
     closed &&
     (note.status === 'none' ||
       note.status === 'stale' ||
-      note.status === 'failed');
+      note.status === 'failed' ||
+      (note.status === 'ready' && note.brief === null));
   const current = note.status === 'ready' || note.status === 'stale';
 
   return (
@@ -127,7 +130,7 @@ export const AgentNote = ({
       {note.note === null ? null : (
         <NoteText
           earlier={!current}
-          lang={journalIsEmpty ? interfaceLanguage : journalLanguage}
+          lang={agentTextLanguage(journalIsEmpty)}
           model={note.model}
           text={note.note}
         />

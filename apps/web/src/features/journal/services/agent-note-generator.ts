@@ -1,5 +1,5 @@
 /**
- * The seam where the agent note is written.
+ * The seam where the agent note and the day in brief are written.
  *
  * Postlude decides when a note is needed and stores what comes back.
  * `AgentNotes` asks for a note when a day is closed and when David asks for a
@@ -10,7 +10,8 @@
  * An implementation:
  *
  * - provides a layer for `AgentNoteGenerator`;
- * - returns the note as plain text and names the model that wrote it;
+ * - returns the note and the brief as plain text and names the model that
+ *   wrote them;
  * - fails with `AgentNoteGenerationError`, whose message is shown to David, so
  *   it says what went wrong without credentials, prompts, or journal text;
  * - finishes within `agentNoteTimeout`, after which the request is recorded as
@@ -51,10 +52,13 @@ export type AgentNoteInput = {
   readonly history: ReadonlyArray<DayOverview>;
 };
 
+/** Plain text: the page shows both as written, without rendering markup. */
 export type AgentNoteDraft = {
-  /** Plain text: the page shows it as written, without rendering markup. */
+  /** What the agent has to say to David about the day. */
   readonly note: string;
-  /** The model that wrote it, as the page should name it. */
+  /** A short account of the day, for reading it again years later. */
+  readonly brief: string;
+  /** The model that wrote both, as the page should name it. */
   readonly model: string;
 };
 

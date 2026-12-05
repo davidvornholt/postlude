@@ -11,6 +11,7 @@ import {
   answer,
   apiError,
   echoedText,
+  quietBrief,
   reply,
   testKey,
   text,
@@ -78,17 +79,31 @@ const failureOf = <A, E>(exit: Exit.Exit<A, E>) => {
 };
 
 describe('the request', () => {
-  it('asks Sonnet 5.5 for low effort under a token cap, with the default fallback', async () => {
+  it('asks Opus 5.5 for high effort under a token cap, with the default fallback', async () => {
     const model = fakeModel(answer('Ein ruhiger Tag.'));
     await generateWith(model.createMessage);
     const [request] = model.requests;
     expect(request).toMatchObject({
-      model: 'claude-sonnet-5-5',
-      max_tokens: 8192,
+      model: 'claude-opus-5-5',
+      max_tokens: 32_000,
       thinking: { type: 'adaptive' },
-      output_config: { effort: 'low' },
+      output_config: { effort: 'high' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
+    });
+  });
+
+  it('asks for the note and the brief as JSON with nothing else', async () => {
+    const model = fakeModel(answer('Ein ruhiger Tag.'));
+    await generateWith(model.createMessage);
+    expect(model.requests[0]?.output_config?.format).toEqual({
+      type: 'json_schema',
+      schema: {
+        type: 'object',
+        properties: { note: { type: 'string' }, brief: { type: 'string' } },
+        required: ['note', 'brief'],
+        additionalProperties: false,
+      },
     });
   });
 
@@ -96,7 +111,7 @@ describe('the request', () => {
     const model = fakeModel(answer('Ein ruhiger Tag.'));
     await generateWith(model.createMessage);
     const [request] = model.requests;
-    expect(request?.system).toHaveLength(2);
+    expect(typeof request?.system).toBe('string');
     expect(request?.messages).toHaveLength(1);
     const message = request?.messages[0];
     expect(message?.role).toBe('user');
@@ -114,54 +129,91 @@ describe('the request', () => {
   });
 });
 
+const answerText = (texts: { note: string; brief: string }) =>
+  text(JSON.stringify(texts));
+
 describe('a finished answer', () => {
-  it('becomes a plain-text note named for the model', async () => {
-    const model = fakeModel(answer('**Energie** war niedrig, Fokus hoch.'));
+  it('becomes a plain-text note and brief named for the model', async () => {
+    const model = fakeModel(
+      answer(
+        '**Energie** war niedrig, Fokus hoch.\n\n- Morgen früher anfangen.',
+        'Ein langer Tag am Code.\n\nAbends ein Spaziergang am **Kanal**.',
+      ),
+    );
     const exit = await generateWith(model.createMessage);
     expect(exit).toEqual(
       Exit.succeed({
-        note: 'Energie war niedrig, Fokus hoch.',
-        model: 'Claude Sonnet 5.5',
+        note: 'Energie war niedrig, Fokus hoch.\n\nMorgen früher anfangen.',
+        brief: 'Ein langer Tag am Code. Abends ein Spaziergang am Kanal.',
+        model: 'Claude Opus 5.5',
       }),
     );
   });
 
-  it('is named for the fallback model when that model wrote it', async () => {
-    const fallback = {
-      type: 'fallback',
-      from: { model: 'claude-sonnet-5-5' },
-      to: { model: 'claude-sonnet-5' },
-    };
-    const model = fakeModel(
-      reply({
-        content: [fallback, text('Ein ruhiger Tag.')],
-        model: 'claude-sonnet-5',
-      }),
-    );
-    const exit = await generateWith(model.createMessage);
-    expect(exit).toEqual(
-      Exit.succeed({ note: 'Ein ruhiger Tag.', model: 'Claude Sonnet 5' }),
-    );
-  });
+  it.each([
+    ['claude-opus-5', 'Claude Opus 5'],
+    ['claude-opus-4-8', 'Claude Opus 4.8'],
+  ])(
+    'is named for the fallback model %s when that model wrote it',
+    async (answering, name) => {
+      const fallback = {
+        type: 'fallback',
+        from: { model: 'claude-opus-5-5' },
+        to: { model: answering },
+      };
+      const model = fakeModel(
+        reply({
+          content: [
+            fallback,
+            answerText({ note: 'Ein ruhiger Tag.', brief: quietBrief }),
+          ],
+          model: answering,
+        }),
+      );
+      const exit = await generateWith(model.createMessage);
+      expect(exit).toEqual(
+        Exit.succeed({
+          note: 'Ein ruhiger Tag.',
+          brief: quietBrief,
+          model: name,
+        }),
+      );
+    },
+  );
 
   it('leaves out thinking', async () => {
     const thinking = { type: 'thinking', thinking: '', signature: 'sig' };
     const model = fakeModel(
-      reply({ content: [thinking, text('Ein ruhiger Tag.')] }),
+      reply({
+        content: [
+          thinking,
+          answerText({ note: 'Ein ruhiger Tag.', brief: quietBrief }),
+        ],
+      }),
     );
     const exit = await generateWith(model.createMessage);
     expect(exit).toEqual(
-      Exit.succeed({ note: 'Ein ruhiger Tag.', model: 'Claude Sonnet 5.5' }),
+      Exit.succeed({
+        note: 'Ein ruhiger Tag.',
+        brief: quietBrief,
+        model: 'Claude Opus 5.5',
+      }),
     );
   });
 
   it.each([
     [
       'cut off by the token cap',
-      reply({ content: [text('Ein halber')], stopReason: 'max_tokens' }),
+      reply({ content: [text('{"note":"Ein hal')], stopReason: 'max_tokens' }),
     ],
     ['refused', reply({ content: [], stopReason: 'refusal' })],
-    ['empty', answer('  ')],
+    ['an empty note', answer('  ')],
+    ['an empty brief', answer('Ein ruhiger Tag.', '**  **')],
+    ['not JSON', reply({ content: [text('Ein ruhiger Tag.')] })],
+    [
+      'JSON without a brief',
+      reply({ content: [text(JSON.stringify({ note: 'Ein ruhiger Tag.' }))] }),
+    ],
   ])('fails as unusable when it is %s', async (_case, message) => {
     const exit = await generateWith(fakeModel(message).createMessage);
     const failure = failureOf(exit);
@@ -224,14 +276,14 @@ describe('a failed request', () => {
     ['failing on the server', apiError(500, 'api_error')],
     ['unreachable', new Anthropic.APIConnectionError({ message: echoedText })],
     ['timed out in the SDK', new Anthropic.APIConnectionTimeoutError()],
-  ])('is tried twice more when %s, then fails', async (_case, error) => {
+  ])('is tried once more when %s, then fails', async (_case, error) => {
     const model = fakeModel(error);
     const failure = failureOf(
       await generateWith(model.createMessage, '1 minute'),
     );
     expect(failure.message).toBe(requestFailedMessage);
     expect(failure.cause).toMatchObject({ name: error.name });
-    expect(model.requests).toHaveLength(3);
+    expect(model.requests).toHaveLength(2);
   });
 
   it('is not tried again after an error of its own that is not a lost connection', async () => {
@@ -253,10 +305,10 @@ describe('a failed request', () => {
     expect(model.requests).toHaveLength(2);
   });
 
-  it('gives up on an attempt after two minutes and aborts it', async () => {
+  it('gives up on an attempt after nine minutes and aborts it', async () => {
     const model = silentModel();
     const failure = failureOf(
-      await generateWith(model.createMessage, '10 minutes'),
+      await generateWith(model.createMessage, '20 minutes'),
     );
     expect(failure.message).toBe(requestFailedMessage);
     expect(failure.cause).toEqual({
@@ -264,7 +316,7 @@ describe('a failed request', () => {
       status: null,
       requestId: null,
     });
-    expect(model.signals).toHaveLength(3);
+    expect(model.signals).toHaveLength(2);
     expect(model.signals.every((signal) => signal.aborted)).toBe(true);
   });
 });

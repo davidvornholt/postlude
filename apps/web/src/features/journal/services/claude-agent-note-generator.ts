@@ -1,5 +1,6 @@
 /**
- * Writes the agent note with Claude Sonnet 5.5 through the Claude API.
+ * Writes the agent note and the day in brief with Claude Opus 5.5 through the
+ * Claude API, both in one answer.
  *
  * The endpoint is fixed here rather than taken from the environment, so a
  * stray `ANTHROPIC_BASE_URL` can't send the journal text anywhere else.
@@ -9,10 +10,19 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { Data, Duration, Effect, Layer, Redacted, Schedule } from 'effect';
+import {
+  Data,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schedule,
+  Schema,
+} from 'effect';
 
 import { agentNotePromptOf } from '../agent-note-prompt.ts';
-import { agentNoteTextOf } from '../agent-note-text.ts';
+import { agentNoteTextOf, dayBriefTextOf } from '../agent-note-text.ts';
 import { AgentNoteGenerationError } from '../errors/journal-errors.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
 import {
@@ -20,36 +30,66 @@ import {
   type AgentNoteInput,
 } from './agent-note-generator.ts';
 
-const requestedModel = 'claude-sonnet-5-5';
+const requestedModel = 'claude-opus-5-5';
 
 /**
  * Lets the API retry a policy decline on the fallback model it picks for
- * Sonnet 5.5, so the note doesn't fail on a false refusal.
+ * Opus 5.5, so the note doesn't fail on a false refusal.
  */
 const serverSideFallbackBeta = 'server-side-fallback-2026-07-01';
 
-/** Display names for the requested model and its default fallback. */
+/** Display names for the requested model and its default fallbacks. */
 const modelNames = new Map([
-  [requestedModel, 'Claude Sonnet 5.5'],
-  ['claude-sonnet-5', 'Claude Sonnet 5'],
+  [requestedModel, 'Claude Opus 5.5'],
+  ['claude-opus-5', 'Claude Opus 5'],
+  ['claude-opus-4-8', 'Claude Opus 4.8'],
 ]);
 
 const modelNameOf = (model: string) => modelNames.get(model) ?? model;
 
 /**
- * Room for the thinking low effort does and for a note at
- * `agentNoteCharacterLimit`, which in German is under 2,000 tokens. It also
- * caps what one note can cost.
+ * High effort, because the note judges the day and looks for patterns across
+ * the earlier days, which is where more thinking pays.
  */
-const outputTokens = 8192;
+const effort = 'high';
 
-/** One attempt; with the retries this stays inside `agentNoteTimeout`. */
-const attemptTimeout = Duration.minutes(2);
+/**
+ * Room for the thinking high effort does and for both texts, which at their
+ * character limits take about 3,000 tokens in German. It also caps what one
+ * note can cost.
+ */
+const outputTokens = 32_000;
+
+/**
+ * How long one attempt may take. Thinking at high effort and writing both
+ * texts can take several minutes. The request isn't streamed, so an attempt
+ * stays under the ten minutes the API allows a request that isn't, and two
+ * attempts with the wait between them still finish inside `agentNoteTimeout`.
+ */
+const attemptMinutes = 9;
+const attemptTimeout = Duration.minutes(attemptMinutes);
 
 const retrySchedule = Schedule.max([
   Schedule.exponential(Duration.seconds(2)),
-  Schedule.recurs(2),
+  Schedule.recurs(1),
 ]);
+
+/** The answer's shape, which the API holds the model to. */
+const answerFormat = {
+  type: 'json_schema',
+  schema: {
+    type: 'object',
+    properties: { note: { type: 'string' }, brief: { type: 'string' } },
+    required: ['note', 'brief'],
+    additionalProperties: false,
+  },
+} as const;
+
+const decodeAnswer = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({ note: Schema.String, brief: Schema.String }),
+  ),
+);
 
 export const accessDeniedMessage =
   'The model service refused access, so no note was written. Its spending limit may have been reached, or its credentials need attention.';
@@ -148,8 +188,8 @@ const requestOf = (input: AgentNoteInput): MessageRequest => {
     model: requestedModel,
     max_tokens: outputTokens,
     thinking: { type: 'adaptive' },
-    output_config: { effort: 'low' },
-    system: prompt.system.map((text) => ({ type: 'text', text })),
+    output_config: { effort, format: answerFormat },
+    system: prompt.system,
     messages: [
       { role: 'user', content: [{ type: 'text', text: prompt.data }] },
     ],
@@ -159,23 +199,34 @@ const requestOf = (input: AgentNoteInput): MessageRequest => {
 };
 
 /**
- * Only a finished turn makes a note; a refusal, which the fallback model
- * declined too, or an answer cut off by the token cap does not.
+ * The note and the brief of a finished turn, each usable as Postlude stores
+ * it. A refusal, which the fallback model declined too, or an answer cut off by
+ * the token cap gives neither. A fallback that took over mid-answer leaves no
+ * part of the declined answer in a response that isn't streamed, so every text
+ * block is the answering model's.
  */
-const noteOf = (response: Anthropic.Beta.BetaMessage) => {
+const textsOf = (response: Anthropic.Beta.BetaMessage) => {
+  if (response.stop_reason !== 'end_turn') {
+    return;
+  }
   const answer = response.content
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('');
-  const note =
-    response.stop_reason === 'end_turn' ? agentNoteTextOf(answer) : undefined;
-  return note === undefined
+  return Option.getOrUndefined(decodeAnswer(answer));
+};
+
+const draftOf = (response: Anthropic.Beta.BetaMessage) => {
+  const texts = textsOf(response);
+  const note = texts === undefined ? undefined : agentNoteTextOf(texts.note);
+  const brief = texts === undefined ? undefined : dayBriefTextOf(texts.brief);
+  return note === undefined || brief === undefined
     ? Effect.fail(
         new AgentNoteGenerationError({
           message: unusableAnswerMessage,
           cause: { stopReason: response.stop_reason },
         }),
       )
-    : Effect.succeed({ note, model: modelNameOf(response.model) });
+    : Effect.succeed({ note, brief, model: modelNameOf(response.model) });
 };
 
 export const claudeAgentNoteGenerator = (createMessage: CreateMessage) =>
@@ -194,7 +245,7 @@ export const claudeAgentNoteGenerator = (createMessage: CreateMessage) =>
           while: (failure) => failure.kind === 'transient',
         }),
         Effect.mapError(generationErrorOf),
-        Effect.flatMap(noteOf),
+        Effect.flatMap(draftOf),
       ),
   });
 

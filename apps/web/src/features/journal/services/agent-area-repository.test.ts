@@ -143,6 +143,7 @@ it('leaves the agent note alone when /wrap runs again', async () => {
       const requestedAt = yield* areas.markNotePending(day);
       yield* areas.recordNote(day, requestedAt, {
         note: 'A full day.',
+        brief: 'A full day, in brief.',
         model: 'note-model',
         basedOnRevision: 0,
       });
@@ -152,6 +153,7 @@ it('leaves the agent note alone when /wrap runs again', async () => {
   );
   expect(note.status).toBe('ready');
   expect(note.note).toBe('A full day.');
+  expect(note.brief).toBe('A full day, in brief.');
 });
 
 it('lists every day of a range, written or not', async () => {
@@ -273,6 +275,7 @@ it('keeps the previous note while a new one is pending, and drops a superseded r
       const first = yield* areas.markNotePending(day);
       yield* areas.recordNote(day, first, {
         note: 'The first note.',
+        brief: 'The first brief.',
         model: 'note-model',
         basedOnRevision: 0,
       });
@@ -281,6 +284,7 @@ it('keeps the previous note while a new one is pending, and drops a superseded r
       const third = yield* areas.markNotePending(day);
       const lateSecond = yield* areas.recordNote(day, second, {
         note: 'A late note.',
+        brief: 'A late brief.',
         model: 'note-model',
         basedOnRevision: 0,
       });
@@ -332,6 +336,10 @@ it('lets the database refuse an incoherent agent area', async () => {
         sql,
         sql`insert into agent_area (entry_date, agent_note) values (${day}, 'orphan')`,
       ),
+      refusalOf(
+        sql,
+        sql`insert into agent_area (entry_date, agent_note_status, agent_note_brief, agent_note_error) values (${day}, 'failed', 'A brief alone.', 'It broke.')`,
+      ),
     ]),
   );
   expect(refusals.map(({ constraint }) => constraint)).toEqual([
@@ -341,5 +349,6 @@ it('lets the database refuse an incoherent agent area', async () => {
     'agent_area_note_ready',
     'agent_area_note_failed',
     'agent_area_note_without_status',
+    'agent_area_brief_with_note',
   ]);
 });

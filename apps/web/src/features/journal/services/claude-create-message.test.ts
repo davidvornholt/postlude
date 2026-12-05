@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { env, listen } from 'bun';
 import { Cause, Effect, Exit, Redacted } from 'effect';
 import { agentNoteInput } from '../testing/agent-note-input.ts';
-import { answer, testKey } from '../testing/claude-message.ts';
+import { answer, quietBrief, testKey } from '../testing/claude-message.ts';
 import {
   accessDeniedMessage,
   claudeAgentNoteGenerator,
@@ -118,7 +118,11 @@ describe('the API client', () => {
           ),
       );
       expect(exit).toEqual(
-        Exit.succeed({ note: 'Ein ruhiger Tag.', model: 'Claude Sonnet 5.5' }),
+        Exit.succeed({
+          note: 'Ein ruhiger Tag.',
+          brief: quietBrief,
+          model: 'Claude Opus 5.5',
+        }),
       );
       expect(debug).not.toHaveBeenCalled();
       expect(info).not.toHaveBeenCalled();
@@ -137,8 +141,8 @@ describe('the API client', () => {
       'server-side-fallback-2026-07-01',
     );
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({
-      model: 'claude-sonnet-5-5',
-      max_tokens: 8192,
+      model: 'claude-opus-5-5',
+      max_tokens: 32_000,
       fallbacks: 'default',
     });
   });
@@ -153,7 +157,7 @@ describe('the API client', () => {
       http.fetch,
     );
     const request: MessageRequest = {
-      model: 'claude-sonnet-5-5',
+      model: 'claude-opus-5-5',
       max_tokens: 16,
       messages: [{ role: 'user', content: 'Hallo' }],
     };
@@ -179,7 +183,8 @@ describe('the API client', () => {
       expect(exit).toEqual(
         Exit.succeed({
           note: 'Ein ruhiger Tag.',
-          model: 'Claude Sonnet 5.5',
+          brief: quietBrief,
+          model: 'Claude Opus 5.5',
         }),
       );
       expect(server.connections()).toBe(2);

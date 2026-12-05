@@ -9,3 +9,10 @@ export const journalLanguage = 'de';
 
 /** The page's language, for the interface text that sits inside the writing. */
 export const interfaceLanguage = 'en';
+
+/**
+ * The language an agent writes a day's note and brief in: the journal's, or
+ * English when the day's journal text is empty.
+ */
+export const agentTextLanguage = (journalIsEmpty: boolean): string =>
+  journalIsEmpty ? interfaceLanguage : journalLanguage;

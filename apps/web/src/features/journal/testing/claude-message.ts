@@ -21,7 +21,7 @@ export const text = (value: string): Block => ({
 export const reply = ({
   content,
   stopReason = 'end_turn',
-  model = 'claude-sonnet-5-5',
+  model = 'claude-opus-5-5',
 }: {
   readonly content: ReadonlyArray<Block>;
   readonly stopReason?: Anthropic.Beta.BetaStopReason;
@@ -39,7 +39,12 @@ export const reply = ({
     usage: { input_tokens: 1, output_tokens: 1 },
   }) as unknown as Anthropic.Beta.BetaMessage;
 
-export const answer = (value: string) => reply({ content: [text(value)] });
+/** The brief `answer` gives unless a test needs another. */
+export const quietBrief = 'Ein ruhiger Tag ohne Termine.';
+
+/** A finished answer with the note and the brief as the requested JSON. */
+export const answer = (note: string, brief = quietBrief) =>
+  reply({ content: [text(JSON.stringify({ note, brief }))] });
 
 /** The error the SDK throws for this status, as the API would send it. */
 export const apiError = (status: number, type: string) =>

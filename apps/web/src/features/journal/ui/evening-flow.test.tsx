@@ -72,6 +72,7 @@ const buttonAttributes = (html: string, label: string): string =>
 const disabledAttribute = /\sdisabled=""/u;
 const germanNote = /<p[^>]*lang="de"[^>]*>Ein &lt;b&gt;/u;
 const englishNote = /<p[^>]*lang="en"[^>]*>A quiet day/u;
+const germanBrief = /<p[^>]*lang="de"[^>]*>Ein Tag im Garten\./u;
 
 const isDisabled = (attributes: string): boolean =>
   disabledAttribute.test(attributes);
@@ -203,6 +204,7 @@ it('marks the note as an agent’s, names the model and keeps it plain text in t
       agentNote: {
         status: 'ready',
         note: 'Ein <b>ruhiger</b> Tag.',
+        brief: 'Ein ruhiger Tag.',
         model: 'Synthetic Model 2',
         basedOnRevision: 2,
         generatedAt: closedAt,
@@ -232,6 +234,69 @@ it('writes the note of an empty entry in English', async () => {
   );
 
   expect(html).toMatch(englishNote);
+});
+
+it('opens the day with the brief, marked as an agent’s and in the entry’s language', async () => {
+  const html = await renderEvening(
+    eveningWith({
+      rating: { energy: 'okay', progress: 'little', closedAt },
+      agentNote: {
+        status: 'ready',
+        note: 'Ein ruhiger Tag.',
+        brief: 'Ein Tag im Garten.',
+        model: 'Synthetic Model 2',
+        basedOnRevision: 2,
+      },
+    }),
+    'Im Garten gearbeitet.',
+  );
+  const text = plainText(html);
+
+  expect(text).toContain(
+    'In brief, written by an agent, Synthetic Model 2Ein Tag im Garten.',
+  );
+  expect(text.indexOf('Ein Tag im Garten.')).toBeLessThan(
+    text.indexOf('Rate the day'),
+  );
+  expect(html).toMatch(germanBrief);
+});
+
+it('sets the brief back as an earlier one while a new note is written', async () => {
+  const html = await renderEvening(
+    eveningWith({
+      rating: { energy: 'okay', progress: 'little', closedAt },
+      agentNote: {
+        status: 'pending',
+        note: 'An earlier note.',
+        brief: 'An earlier brief.',
+        model: 'Synthetic Model 2',
+        basedOnRevision: 1,
+        requestedAt: closedAt,
+      },
+    }),
+  );
+
+  expect(plainText(html)).toContain(
+    'Earlier brief, written by an agent, Synthetic Model 2An earlier brief.',
+  );
+});
+
+it('opens the day without a brief when its note was written before briefs', async () => {
+  const html = await renderEvening(
+    eveningWith({
+      rating: { energy: 'okay', progress: 'little', closedAt },
+      agentNote: {
+        status: 'ready',
+        note: 'A note from before briefs.',
+        model: 'Synthetic Model 2',
+        basedOnRevision: 2,
+      },
+    }),
+  );
+
+  expect(plainText(html)).toContain('A note from before briefs.');
+  expect(plainText(html)).not.toContain('In brief');
+  expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
 });
 
 it('says when the writing moved past the note and offers a new one', async () => {
