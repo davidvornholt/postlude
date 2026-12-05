@@ -73,20 +73,21 @@ export const samplePartsOf = (span: SampleSpan): ReadonlyArray<SamplePart> =>
   }));
 
 /**
- * The lines of work agents ran on, the area each belongs to where the day
- * has it, and how many threads, each a run of its own, went into it.
+ * The lines of work agents ran on, the area of the day's metrics each belongs
+ * to, and how many threads, each a run of its own, went into it. A day
+ * without the area has none of its lines.
  */
 const linesOfWork = [
   { label: 'Draw the report natively', area: 'code', threads: 2 },
-  { label: 'Tidy the sample data', area: 'code', threads: 1 },
+  { label: 'Write up the release notes', area: 'writing', threads: 2 },
   { label: 'Read up on the axis', area: 'reading', threads: 1 },
 ] as const;
 
 /** Notable moments of the day, as shares of it. */
 const moments = [
   { share: 0.03, label: 'Coffee and a plan for the day' },
-  { share: 0.29, label: 'Chose to color the timeline by area' },
-  { share: 0.33, label: 'Found why the axis jumped' },
+  { share: 0.3, label: 'Chose to color the timeline by area' },
+  { share: 0.3, label: 'Found why the axis jumped' },
   { share: 0.5, label: 'A walk in the sun' },
   { share: 0.97, label: 'Called it a day' },
 ] as const;
@@ -172,7 +173,7 @@ const runMarks = (
   ];
 };
 
-/** A row for each line of work, in its area, or in the day's first area where the day lacks its own. */
+/** A row for each line of work in an area the day has. */
 const lineRows = (
   span: SampleSpan,
   areas: ReadonlyArray<SampleArea>,
@@ -180,21 +181,22 @@ const lineRows = (
 ): ReadonlyArray<TimelineRow> => {
   let run = 0;
   return linesOfWork.flatMap((line) => {
-    const area = areas.find(({ id }) => id === line.area) ?? areas[0];
+    const area = areas.find(({ id }) => id === line.area);
+    if (area === undefined) {
+      return [];
+    }
     const marks = Array.from({ length: line.threads }, () => {
       run += 1;
       return runMarks(span, run - 1, landed);
     }).flat();
-    return area === undefined
-      ? []
-      : [
-          {
-            label: line.label,
-            note: line.threads === 1 ? '1 thread' : `${line.threads} threads`,
-            area: area.label,
-            marks,
-          },
-        ];
+    return [
+      {
+        label: line.label,
+        note: line.threads === 1 ? '1 thread' : `${line.threads} threads`,
+        area: area.label,
+        marks,
+      },
+    ];
   });
 };
 
@@ -294,7 +296,7 @@ export const sampleTimelineOf = (
 ): TimelineBlock => {
   const areas = areasOf(metrics);
   const spent = areas.filter(({ minutes }) => minutes > 0);
-  const lines = lineRows(span, spent, landed);
+  const lines = lineRows(span, areas, landed);
   const day: TimelineGroup = {
     title: 'Day',
     rows: [
@@ -309,7 +311,13 @@ export const sampleTimelineOf = (
         })),
       },
       momentsRow(span),
-      ...screenRowsOf(span, spent, metrics.focusMinutes !== null),
+      ...screenRowsOf(
+        span,
+        spent,
+        metrics.activeMinutes ??
+          spent.reduce((sum, { minutes }) => sum + minutes, 0),
+        metrics.focusMinutes !== null,
+      ),
     ],
   };
   const byArea = areas.flatMap(({ label }) => {

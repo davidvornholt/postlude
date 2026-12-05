@@ -60,6 +60,8 @@ const noAreaStretches = [
   { after: 2, minutes: 6 },
   { after: 6, minutes: 12 },
 ] as const;
+/** A day with less screen time than this has none in no area. */
+const leastMinutesForNoArea = 60;
 /** The summary's focus rule: a block needs this much time at the computer. */
 const focusNeedsMinutes = 25;
 /** The project a made-up coding stretch went to. */
@@ -87,24 +89,65 @@ type Stretch = {
   readonly apps: ReadonlyArray<readonly [string, string]>;
 };
 
-/** The areas' stretches taken in turns, a few in no area among them. */
+/** Each area's whole minutes of `minutes`, by its share; the largest takes what rounding down leaves. */
+const minutesByArea = (
+  areas: ReadonlyArray<SampleArea>,
+  minutes: number,
+): ReadonlyArray<number> => {
+  const spent = areas.reduce((sum, area) => sum + area.minutes, 0);
+  const shares = areas.map((area) =>
+    Math.floor((minutes * area.minutes) / Math.max(1, spent)),
+  );
+  const largest = areas.reduce(
+    (best, area, index) =>
+      area.minutes > (areas[best]?.minutes ?? 0) ? index : best,
+    0,
+  );
+  const left = minutes - shares.reduce((sum, share) => sum + share, 0);
+  return shares.map((share, index) =>
+    index === largest ? share + left : share,
+  );
+};
+
+/** `minutes` in `count` stretches at most, none shorter than a minute, the first taking what rounding down leaves. */
+const splitOf = (minutes: number, count: number): ReadonlyArray<number> => {
+  const parts = Math.min(count, minutes);
+  const each = Math.floor(minutes / Math.max(1, parts));
+  return Array.from({ length: parts }, (_, index) =>
+    index === 0 ? minutes - each * (parts - 1) : each,
+  );
+};
+
+/**
+ * The areas' stretches taken in turns, with two short ones in no area among
+ * them on a day with enough screen time, that add up to the day's minutes on
+ * screen exactly.
+ */
 const stretchesOf = (
   areas: ReadonlyArray<SampleArea>,
+  screenMinutes: number,
 ): ReadonlyArray<Stretch> => {
+  const noArea =
+    screenMinutes >= leastMinutesForNoArea
+      ? noAreaStretches.reduce((sum, { minutes }) => sum + minutes, 0)
+      : 0;
+  const splits = minutesByArea(areas, screenMinutes - noArea).map((minutes) =>
+    splitOf(minutes, stretchesPerArea),
+  );
   const inTurns = Array.from({ length: stretchesPerArea }, (_, turn) =>
-    areas.map((area) => {
+    areas.flatMap((area, index) => {
+      const minutes = splits[index]?.[turn];
       const apps = appsByArea[area.id] ?? noAreaApps;
-      return {
-        area,
-        minutes: Math.max(1, Math.round(area.minutes / stretchesPerArea)),
-        apps: apps.slice(0, 1 + (turn % apps.length)),
-      };
+      return minutes === undefined
+        ? []
+        : [{ area, minutes, apps: apps.slice(0, 1 + (turn % apps.length)) }];
     }),
   ).flat();
+  const last = inTurns.length - 1;
   return inTurns.flatMap((stretch, index) => [
     stretch,
-    ...noAreaStretches
-      .filter(({ after }) => after === index)
+    ...(noArea === 0 ? [] : noAreaStretches)
+      .filter(({ after }) => Math.min(after, last) === index)
       .map(({ minutes }) => ({ area: undefined, minutes, apps: noAreaApps })),
   ]);
 };
@@ -160,16 +203,19 @@ const minutesOf = (marks: ReadonlyArray<TimelineMark>): number =>
   );
 
 /**
- * The day's screen time in one row, its stretches one after another with
- * gaps of a varied length between them, and its focus blocks in a row of
- * their own where focus was measured.
+ * The day's minutes on screen in one row, its stretches one after another
+ * with gaps of a varied length between them, and its focus blocks in a row
+ * of their own where focus was measured and some stretch counted. The focus
+ * row gives no total, since the day's focus minutes come from the metrics,
+ * not from these made-up stretches.
  */
 export const screenRowsOf = (
   span: SampleSpan,
   areas: ReadonlyArray<SampleArea>,
+  screenMinutes: number,
   focusMeasured: boolean,
 ): ReadonlyArray<TimelineRow> => {
-  const stretches = stretchesOf(areas);
+  const stretches = stretchesOf(areas, screenMinutes);
   const onScreen = stretches.reduce((sum, { minutes }) => sum + minutes, 0);
   const dayMinutes = Math.floor((span.end - span.start) / minuteMs);
   const scale = Math.min(1, dayMinutes / Math.max(1, onScreen));
@@ -200,8 +246,6 @@ export const screenRowsOf = (
   );
   return [
     { label: 'Screen', total: { minutes: minutesOf(screen) }, marks: screen },
-    ...(focusMeasured
-      ? [{ label: 'Focus', total: { minutes: minutesOf(focus) }, marks: focus }]
-      : []),
+    ...(focus.length === 0 ? [] : [{ label: 'Focus', marks: focus }]),
   ];
 };
