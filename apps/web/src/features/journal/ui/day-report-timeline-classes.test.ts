@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 
 import { markClass } from './day-report-timeline-classes.ts';
 
-const ring = 'ring-2 ring-background';
+const ring =
+  'ring-2 ring-background forced-colors:outline-2 forced-colors:outline-[color:Canvas]';
 
 describe('the classes of a mark', () => {
   it('rings a prompt drawn in the color of its run, so it shows on the run', () => {

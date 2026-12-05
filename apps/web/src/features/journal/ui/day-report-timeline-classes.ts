@@ -83,10 +83,14 @@ const areaLineClass: ReadonlyArray<string> = [
 
 /**
  * A prompt drawn in the color of its run, an area's or the neutral ink, keeps
- * a ring of the page, so it shows on the run.
+ * a ring of the page, so it shows on the run. With forced colors, which fill
+ * both in one color and drop the ring's shadow, an outline of the page's
+ * color does the ring's work.
  */
 const ringOf = (kind: MarkKind): string =>
-  kind === 'prompt' || kind === 'phonePrompt' ? ' ring-2 ring-background' : '';
+  kind === 'prompt' || kind === 'phonePrompt'
+    ? ' ring-2 ring-background forced-colors:outline-2 forced-colors:outline-[color:Canvas]'
+    : '';
 
 /** An area's fill, as its marks, its legend swatch and its group's heading show it. */
 export const areaFillOf = (area: number): string =>
