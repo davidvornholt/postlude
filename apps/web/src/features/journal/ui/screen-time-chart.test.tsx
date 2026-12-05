@@ -56,32 +56,13 @@ const renderDay = (changes: Partial<DayMetrics>) => {
 
 describe('ScreenTimeChart', () => {
   it('draws every bar as tall as the day’s screen time', () => {
-    // 412 minutes at the screen, 236 of them focused and 88 in short stretches.
-    const underSplit = renderDay({});
-    expect(underSplit.extentInMinutes).toBeCloseTo(412);
-    expect(underSplit.parts).toEqual([
-      'fill-primary',
-      'fill-heat-q1',
-      'fill-none stroke-primary',
-    ]);
-    expect(underSplit.html).toContain('1 h 28 min not split');
+    const day = renderDay({});
+    expect(day.extentInMinutes).toBeCloseTo(412);
+    expect(day.parts).toEqual(['fill-primary']);
+    expect(day.html).toContain('6 h 52 min at the screen');
 
-    const overSplit = renderDay({ scatteredMinutes: 300 });
-    expect(overSplit.extentInMinutes).toBeCloseTo(412);
-    expect(overSplit.parts).toEqual(['fill-none stroke-primary']);
-
-    // A part shorter than the gap between parts is still painted.
-    const wholeDay = renderDay({
-      activeMinutes: 1440,
-      focusMinutes: 700,
-      scatteredMinutes: 720,
-    });
+    const wholeDay = renderDay({ activeMinutes: 1440 });
     expect(wholeDay.extentInMinutes).toBeCloseTo(1440);
-    expect(wholeDay.parts).toEqual([
-      'fill-primary',
-      'fill-heat-q1',
-      'fill-none stroke-primary',
-    ]);
-    expect(wholeDay.html).toContain('20 min not split');
+    expect(wholeDay.parts).toEqual(['fill-primary']);
   });
 });

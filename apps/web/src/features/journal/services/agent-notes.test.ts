@@ -66,15 +66,19 @@ const steadyDay = {
   model: 'note-model',
 };
 
+/** `AgentNotes` that writes `steadyDay` and keeps each input it is given. */
+const recordingNotes = (inputs: Array<AgentNoteInput>) =>
+  notesWith((input) => {
+    inputs.push(input);
+    return Effect.succeed(steadyDay);
+  });
+
 describe('closing a day', () => {
   it('writes the note from the day, its ratings, /wrap, and the days before', async () => {
     const inputs: Array<AgentNoteInput> = [];
     const outcome = await withEvening(({ entries, ratings }) =>
       Effect.gen(function* () {
-        const notes = yield* notesWith((input) => {
-          inputs.push(input);
-          return Effect.succeed(steadyDay);
-        });
+        const notes = yield* recordingNotes(inputs);
         const entry = yield* entries.save(draft(day, 'Long walk, then work.'));
         yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
         const closed = yield* notes.closeDay(day);
@@ -99,53 +103,6 @@ describe('closing a day', () => {
       entryRevision: outcome.entry.revision,
       error: null,
     });
-  });
-
-  it("gives the model the text of the day's report, and no earlier day's", async () => {
-    const marker = 'Dayreportmarker';
-    const earlier = shiftJournalDate(day, -1);
-    const inputs: Array<AgentNoteInput> = [];
-    await withEvening(({ entries, ratings, areas }) =>
-      Effect.gen(function* () {
-        const notes = yield* notesWith((input) => {
-          inputs.push(input);
-          return Effect.succeed(steadyDay);
-        });
-        for (const date of [earlier, day]) {
-          yield* areas.putWrap(date, {
-            dayMetrics: dayMetricsFor(date),
-            metricsVersion: 2,
-            reportDocument: {
-              version: 1,
-              blocks: [
-                {
-                  kind: 'section',
-                  heading: 'Day report',
-                  blocks: [
-                    {
-                      kind: 'paragraph',
-                      text: [`09:00–10:00 ${marker} on ${date}.`],
-                    },
-                  ],
-                },
-              ],
-            },
-            reportModel: 'wrap-model',
-          });
-        }
-        yield* entries.save(draft(day, 'Long walk, then work.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
-        yield* notes.closeDay(day);
-      }),
-    );
-    expect(inputs).toHaveLength(1);
-    const [given] = inputs;
-    expect(given?.dayReport).toBe(
-      `Day report 09:00–10:00 ${marker} on ${day}.`,
-    );
-    expect(given?.wrap.dayMetrics?.day).toBe(day);
-    expect(given?.history.at(-1)?.dayMetrics?.day).toBe(earlier);
-    expect(JSON.stringify(inputs)).not.toContain(`${marker} on ${earlier}`);
   });
 
   it('writes a note for a day with no entry from revision 0', async () => {
@@ -187,6 +144,100 @@ describe('closing a day', () => {
       }),
     );
     expect(calls).toBe(1);
+  });
+});
+
+describe("the day's report as the model is given it", () => {
+  it("gives the model the text of the day's report, and no earlier day's", async () => {
+    const marker = 'Dayreportmarker';
+    const earlier = shiftJournalDate(day, -1);
+    const inputs: Array<AgentNoteInput> = [];
+    await withEvening(({ entries, ratings, areas }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        for (const date of [earlier, day]) {
+          yield* areas.putWrap(date, {
+            dayMetrics: dayMetricsFor(date),
+            metricsVersion: 2,
+            reportDocument: {
+              version: 1,
+              blocks: [
+                {
+                  kind: 'section',
+                  heading: 'Day report',
+                  blocks: [
+                    {
+                      kind: 'paragraph',
+                      text: [`09:00–10:00 ${marker} on ${date}.`],
+                    },
+                  ],
+                },
+              ],
+            },
+            reportModel: 'wrap-model',
+          });
+        }
+        yield* entries.save(draft(day, 'Long walk, then work.'));
+        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* notes.closeDay(day);
+      }),
+    );
+    expect(inputs).toHaveLength(1);
+    const [given] = inputs;
+    expect(given?.dayReport).toBe(
+      `Day report 09:00–10:00 ${marker} on ${day}.`,
+    );
+    expect(given?.wrap.dayMetrics?.day).toBe(day);
+    expect(given?.history.at(-1)?.dayMetrics?.day).toBe(earlier);
+    expect(JSON.stringify(inputs)).not.toContain(`${marker} on ${earlier}`);
+  });
+
+  it('gives the model no Focus tile or Focus fact from a stored report', async () => {
+    const inputs: Array<AgentNoteInput> = [];
+    await withEvening(({ ratings, areas }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        yield* areas.putWrap(day, {
+          dayMetrics: dayMetricsFor(day),
+          metricsVersion: 2,
+          reportDocument: {
+            version: 1,
+            blocks: [
+              {
+                kind: 'tiles',
+                tiles: [
+                  { label: 'Screen time', value: { minutes: 380 } },
+                  {
+                    label: 'Focus',
+                    value: { minutes: 180 },
+                    note: ['Short stretches: 1 h 10 min'],
+                  },
+                ],
+              },
+              {
+                kind: 'section',
+                heading: 'Day report',
+                blocks: [
+                  {
+                    kind: 'facts',
+                    items: [
+                      { term: 'Output', details: [['Two pull requests.']] },
+                      { term: 'Focus', details: [['Three long blocks.']] },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          reportModel: 'wrap-model',
+        });
+        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* notes.closeDay(day);
+      }),
+    );
+    expect(inputs[0]?.dayReport).toBe(
+      'Screen time 6 h 20 min Day report Output Two pull requests.',
+    );
   });
 });
 

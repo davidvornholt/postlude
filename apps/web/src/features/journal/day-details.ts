@@ -4,7 +4,7 @@
  * screen reader hears and what anyone reads when a bar is too small to judge.
  */
 
-import { metricsStateOf, screenTimeSplit } from './day-measures.ts';
+import { metricsStateOf } from './day-measures.ts';
 import {
   energyOptions,
   progressOptions,
@@ -79,26 +79,8 @@ export const screenTimeDetails = (
   if (metrics === null) {
     return 'No report';
   }
-  const {
-    activeMinutes: active,
-    focusMinutes: focus,
-    scatteredMinutes: shortStretches,
-  } = metrics;
-  if (active === null) {
+  if (metrics.activeMinutes === null) {
     return 'Screen time not measured';
   }
-  const total = `${durationLabel(active)} at the screen`;
-  if (focus === null || shortStretches === null) {
-    return `${total} · focus not measured`;
-  }
-  const split = screenTimeSplit(metrics);
-  if (split === undefined) {
-    return `${total} · ${durationLabel(focus)} focused and ${durationLabel(shortStretches)} in short stretches, more than the screen time`;
-  }
-  return [
-    total,
-    `${durationLabel(focus)} focused`,
-    `${durationLabel(shortStretches)} in short stretches`,
-    ...(split.rest === 0 ? [] : [`${durationLabel(split.rest)} not split`]),
-  ].join(' · ');
+  return `${durationLabel(metrics.activeMinutes)} at the screen`;
 };

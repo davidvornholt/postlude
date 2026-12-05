@@ -4,8 +4,6 @@ import { durationLabel } from '../insights-labels.ts';
 import { journalCountLabel, journalNumberLabel } from '../journal-labels.ts';
 import { Figure } from './figure.tsx';
 
-const percent = 100;
-
 const coverage = (counted: Tally): string =>
   counted.missing === 0
     ? `over ${journalCountLabel(counted.measured, 'day')}`
@@ -42,20 +40,6 @@ export const ScreenTimeTotals = ({
   readonly metrics: ReadonlyArray<DayMeasures>;
 }) => {
   const active = tally(metrics, (day) => day.activeMinutes);
-  const focus = tally(metrics, (day) => day.focusMinutes);
-  // The share is read only from days that measured both, so a day missing one
-  // of them cannot tilt it.
-  const split = metrics.filter(
-    (day) => day.focusMinutes !== null && day.activeMinutes !== null,
-  );
-  const splitActive = tally(split, (day) => day.activeMinutes);
-  const share =
-    splitActive.total === 0
-      ? undefined
-      : Math.round(
-          (tally(split, (day) => day.focusMinutes).total / splitActive.total) *
-            percent,
-        );
   const appointments = tally(metrics, (day) => day.appointmentMinutes);
   const awayInAppointments = tally(
     metrics,
@@ -72,12 +56,6 @@ export const ScreenTimeTotals = ({
             ? null
             : `, ${durationLabel(Math.round(active.total / active.measured))} a day`
         }
-        value={durationLabel}
-      />
-      <CountedFigure
-        counted={focus}
-        label="Focused"
-        note={share === undefined ? null : `, ${share}% of the screen time`}
         value={durationLabel}
       />
       <CountedFigure

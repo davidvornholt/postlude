@@ -9,7 +9,11 @@
  */
 
 import { Schema } from 'effect';
-import { DayMetricsSchema, MetricsVersionSchema } from './day-metrics.ts';
+import {
+  DayMetricsSchema,
+  MetricsVersionSchema,
+  WrapDayMetricsSchema,
+} from './day-metrics.ts';
 import { ReportDocumentSchema } from './day-report-blocks.ts';
 import { JournalDateSchema, RevisionSchema } from './entry.ts';
 
@@ -42,7 +46,7 @@ const ModelName = Schema.String.check(
  * to metrics it wasn't written for.
  */
 export const WrapPutSchema = Schema.Struct({
-  dayMetrics: DayMetricsSchema,
+  dayMetrics: WrapDayMetricsSchema,
   metricsVersion: MetricsVersionSchema,
   reportDocument: ReportDocument,
   reportModel: ModelName,

@@ -17,6 +17,7 @@
 import { Cause, Clock, Context, Effect, Layer } from 'effect';
 import { SqlClient } from 'effect/sql';
 
+import { dayReportForNote } from '../day-report-for-note.ts';
 import {
   AgentNoteGenerationError,
   JournalValidationError,
@@ -87,13 +88,18 @@ const makeAgentNotes = (launch: Launch) =>
             .pipe(Effect.map((entry) => entry ?? emptyJournalEntry(date))),
           rating: ratings.read(date),
           wrap: areas.readWrap(date),
-          dayReport: areas.readReportText(date),
           history: areas.listDays(
             shiftJournalDate(date, -agentNoteHistoryDays),
             shiftJournalDate(date, -1),
           ),
         }),
-      ).pipe(Effect.map((parts) => ({ date, ...parts })));
+      ).pipe(
+        Effect.map((parts) => ({
+          date,
+          ...parts,
+          dayReport: dayReportForNote(parts.wrap.reportDocument),
+        })),
+      );
 
     const recordFailure = (
       date: string,

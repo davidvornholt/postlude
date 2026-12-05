@@ -92,12 +92,10 @@ export const unknownBlockText = 'A block from a later version of Postlude.';
 
 /**
  * The document /wrap composed for the report's day: it lands pull requests, so
- * the timeline has marks of every kind, and leaves focus unmeasured instead.
+ * the timeline has marks of every kind except focus, which only older reports
+ * hold.
  */
-export const reportDocument = sampleReportDocument({
-  ...sampleDayMetrics(today),
-  focusMinutes: null,
-});
+export const reportDocument = sampleReportDocument(sampleDayMetrics(today));
 
 /** The document's timeline, which the tests walk mark by mark. */
 export const reportTimeline = (): TimelineBlock => {

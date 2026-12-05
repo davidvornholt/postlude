@@ -255,7 +255,7 @@ for (const width of [320, 390]) {
     });
     expect(await scrollsSideways(page)).toBe(false);
 
-    // So does the widest card, a stretch of screen time with its focus line.
+    // So does the widest card, a stretch of screen time.
     const card = await widestCardOf(page, hasTouch);
     expect(card.left).toBeGreaterThanOrEqual(0);
     expect(card.right).toBeLessThanOrEqual(width);

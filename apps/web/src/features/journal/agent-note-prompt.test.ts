@@ -61,6 +61,17 @@ describe('what the model is given', () => {
     expect(sent).not.toContain('2026-10-09T20:00');
   });
 
+  it('gives no focus figures, for the day or the days before', () => {
+    const { data } = agentNotePromptOf(agentNoteInput());
+    for (const key of [
+      'focusMinutes',
+      'shortStretchMinutes',
+      'scatteredMinutes',
+    ]) {
+      expect(data).not.toContain(key);
+    }
+  });
+
   it('gives sent mails as one total, and no total unless every mailbox was counted', () => {
     const counted = dataOf(agentNotePromptOf(agentNoteInput()));
     expect(counted.metrics.sentMails).toBe(7);

@@ -8,7 +8,8 @@
  * block's words as plain text. The rest of the report is shown as usual.
  *
  * `reportPlainText` is the report's words, which Postlude stores beside the
- * document for search and gives the agent note as /wrap's account of the day.
+ * document for search and, without focus (`day-report-for-note.ts`), gives the
+ * agent note as /wrap's account of the day.
  */
 
 import { Option, Schema } from 'effect';
@@ -169,9 +170,9 @@ const blockWords = (block: ReadBlock): ReadonlyArray<string> => {
 };
 
 /**
- * The report's words in reading order, as one line: what search finds a day
- * by, and what the agent note is given. Links keep their words and lose their
- * addresses, as the text of a stored page did.
+ * The report's words in reading order, as one line, for search and the agent
+ * note. Links keep their words and lose their addresses, as the text of a
+ * stored page did.
  */
 export const reportPlainText = (document: ReadDocument): string =>
   document.blocks

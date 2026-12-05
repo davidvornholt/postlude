@@ -1,11 +1,8 @@
 /**
- * Focused time and short stretches are two parts of one amount rather than two
- * things to tell apart, so they are two steps of the journal's one green, the
- * deeper step for focus, with a sliver of page between them. Screen time that is neither,
- * or a whole day whose split is unknown, is an outline of the same green, so
- * every bar is as tall as the day's screen time. A day with no measurement is
- * a dashed outline the height of the chart: an empty slot, which a short bar
- * could be mistaken for zero and an absent one for a gap in the axis.
+ * Each day's bar is as tall as its screen time, in the journal's one green. A
+ * day with no measurement is a dashed outline the height of the chart: an
+ * empty slot, which a short bar could be mistaken for zero and an absent one
+ * for a gap in the axis.
  */
 
 import { useId } from 'react';
@@ -13,12 +10,7 @@ import { useId } from 'react';
 import { eyebrowClass, focusRingClass } from '#/shared/ui/design-classes.ts';
 import { screenTimeDetails } from '../day-details.ts';
 import { journalDateLabel } from '../day-label.ts';
-import {
-  type DayMeasures,
-  metricsStateOf,
-  screenTimeSplit,
-  versionChanges,
-} from '../day-measures.ts';
+import { metricsStateOf, versionChanges } from '../day-measures.ts';
 import type { InsightsDay } from '../insights-view.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { ChartRow, DayAxis } from './day-axis.tsx';
@@ -28,10 +20,8 @@ const columnWidth = 10;
 const barInset = 2;
 const barWidth = columnWidth - barInset * 2;
 const plotHeight = 100;
-const segmentGap = 1.5;
 const missingInset = 1;
 const dash = '4 3';
-const unsplitClass = 'fill-none stroke-primary';
 const minutesPerHour = 60;
 const gridSteps = 4;
 const hoursPerDay = 24;
@@ -64,14 +54,6 @@ const scaleMinutes = (days: ReadonlyArray<InsightsDay>): number => {
   return step * minutesPerHour * gridSteps;
 };
 
-const hasUnsplitTime = (metrics: DayMeasures): boolean => {
-  if (metrics.activeMinutes === null || metrics.activeMinutes === 0) {
-    return false;
-  }
-  const split = screenTimeSplit(metrics);
-  return split === undefined || split.rest > 0;
-};
-
 const DayBar = ({
   day,
   index,
@@ -84,7 +66,6 @@ const DayBar = ({
   readonly today: JournalDate;
 }) => {
   const x = index * columnWidth + barInset;
-  const heightOf = (minutes: number) => (minutes / scale) * plotHeight;
   const state = metricsStateOf(day, today);
   const active = day.metrics?.activeMinutes ?? null;
   if (state === 'upcoming') {
@@ -103,34 +84,16 @@ const DayBar = ({
       />
     );
   }
-  const split = day.metrics === null ? undefined : screenTimeSplit(day.metrics);
-  const parts =
-    split === undefined
-      ? [{ className: unsplitClass, minutes: active }]
-      : [
-          { className: 'fill-primary', minutes: split.focus },
-          { className: 'fill-heat-q1', minutes: split.shortStretches },
-          { className: unsplitClass, minutes: split.rest },
-        ].filter((part) => part.minutes > 0);
-  return parts.map((part, position) => {
-    const below = parts
-      .slice(0, position)
-      .reduce((sum, { minutes }) => sum + minutes, 0);
-    const top = heightOf(below + part.minutes);
-    const height = top - heightOf(below);
-    const gap = position === 0 ? 0 : Math.min(segmentGap, height / 2);
-    return (
-      <rect
-        className={part.className}
-        height={height - gap}
-        key={part.className}
-        vectorEffect="non-scaling-stroke"
-        width={barWidth}
-        x={x}
-        y={plotHeight - top}
-      />
-    );
-  });
+  const height = (active / scale) * plotHeight;
+  return (
+    <rect
+      className="fill-primary"
+      height={height}
+      width={barWidth}
+      x={x}
+      y={plotHeight - height}
+    />
+  );
 };
 
 const HourScale = ({ minutes }: { readonly minutes: number }) => (
@@ -156,10 +119,8 @@ const LegendSwatch = ({ className }: { readonly className: string }) => (
 );
 
 const ScreenTimeLegend = ({
-  showsUnsplit,
   showsVersionChange,
 }: {
-  readonly showsUnsplit: boolean;
   readonly showsVersionChange: boolean;
 }) => (
   <figcaption
@@ -170,22 +131,12 @@ const ScreenTimeLegend = ({
   >
     <span className="flex items-center gap-2">
       <LegendSwatch className="bg-primary" />
-      Focused
-    </span>
-    <span className="flex items-center gap-2">
-      <LegendSwatch className="bg-heat-q1" />
-      Short stretches
+      At the screen
     </span>
     <span className="flex items-center gap-2">
       <LegendSwatch className="border border-ink-faint border-dashed" />
       Not measured
     </span>
-    {showsUnsplit ? (
-      <span className="flex items-center gap-2">
-        <LegendSwatch className="border border-primary" />
-        Not split
-      </span>
-    ) : null}
     {showsVersionChange ? (
       <span className="flex items-center gap-2">
         <span
@@ -282,9 +233,8 @@ export const ScreenTimeChart = ({
         </section>
       </ChartRow>
       <p hidden={true} id={summaryId}>
-        Time at the screen each day, split into focused time and short
-        stretches. Screen time that is not split into either is drawn as an
-        outline, and a day without a measurement as a dashed outline.
+        Time at the screen each day. A day without a measurement is drawn as a
+        dashed outline.
       </p>
       <p hidden={true} id={instructionsId}>
         Use Left and Right to inspect days. Home and End move to the first and
@@ -299,12 +249,7 @@ export const ScreenTimeChart = ({
           ? null
           : `${journalDateLabel(active.date)} · ${screenTimeDetails(active, today)}`}
       </p>
-      <ScreenTimeLegend
-        showsUnsplit={days.some(
-          ({ metrics }) => metrics !== null && hasUnsplitTime(metrics),
-        )}
-        showsVersionChange={changes.length > 0}
-      />
+      <ScreenTimeLegend showsVersionChange={changes.length > 0} />
     </figure>
   );
 };

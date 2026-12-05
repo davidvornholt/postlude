@@ -42,8 +42,6 @@ export const sampleDayMetrics = (date: string): DayMetrics => ({
   activeMinutes: 412,
   firstActivityAt: `${date}T07:12:00+02:00`,
   lastActivityAt: `${date}T22:40:00+02:00`,
-  focusMinutes: 236,
-  scatteredMinutes: 88,
   categories: [
     { id: 'writing', label: 'Writing', minutes: 140 },
     { id: 'reading', label: 'Reading', minutes: 96 },

@@ -1,10 +1,8 @@
 /**
  * The screen time of a sample day's report, as /wrap draws it: one row of
  * stretches that follow one another through the day, each in its area, with
- * a few short ones in no area between them, and a row of the focus blocks
- * among them. Every app and window title in it is made up. A stretch counts
- * as focus by the activity summary's rule when it is long enough, since a
- * sample stretch has no breaks.
+ * a few short ones in no area between them. Every app and window title in it
+ * is made up.
  */
 
 import { isoInstantAt } from '../day-report-format.ts';
@@ -62,8 +60,6 @@ const noAreaStretches = [
 ] as const;
 /** A day with less screen time than this has none in no area. */
 const leastMinutesForNoArea = 60;
-/** The summary's focus rule: a block needs this much time at the computer. */
-const focusNeedsMinutes = 25;
 /** The project a made-up coding stretch went to. */
 const codeProject = 'postlude';
 /** The least share of the even gap between two stretches, so none touch by chance. */
@@ -152,45 +148,19 @@ const stretchesOf = (
   ]);
 };
 
-const focusOf = (stretch: Stretch, start: string, end: string) => {
-  if (stretch.area === undefined) {
-    return { status: 'noArea' as const };
-  }
-  const { minutes } = stretch;
-  return minutes >= focusNeedsMinutes
-    ? { status: 'counted' as const, start, end, minutes }
-    : { status: 'short' as const, minutes, needs: focusNeedsMinutes };
-};
-
-/** A stretch's screen-time mark, and its focus block where it counted as focus. */
-const marksOf = (
-  stretch: Stretch,
-  start: string,
-  end: string,
-  focusMeasured: boolean,
-): {
-  readonly screen: TimelineMark;
-  readonly focus: TimelineMark | undefined;
-} => {
+/** A stretch's screen-time mark. */
+const markOf = (stretch: Stretch, start: string, end: string): TimelineMark => {
   const { area, minutes } = stretch;
   const used = appsOf(stretch.apps, minutes).filter(([, , share]) => share > 0);
-  const focus = focusOf(stretch, start, end);
   return {
-    screen: {
-      kind: 'screen',
-      ...(area === undefined ? {} : { area: area.label }),
-      start,
-      end,
-      minutes,
-      apps: used.map(([name, , share]) => ({ name, minutes: share })),
-      windows: used.map(([, title]) => title),
-      ...(area?.id === 'code' ? { projects: [codeProject] } : {}),
-      ...(focusMeasured ? { focus } : {}),
-    },
-    focus:
-      focusMeasured && area !== undefined && focus.status === 'counted'
-        ? { kind: 'focus', area: area.label, start, end, minutes }
-        : undefined,
+    kind: 'screen',
+    ...(area === undefined ? {} : { area: area.label }),
+    start,
+    end,
+    minutes,
+    apps: used.map(([name, , share]) => ({ name, minutes: share })),
+    windows: used.map(([, title]) => title),
+    ...(area?.id === 'code' ? { projects: [codeProject] } : {}),
   };
 };
 
@@ -204,17 +174,13 @@ const minutesOf = (marks: ReadonlyArray<TimelineMark>): number =>
 
 /**
  * The day's minutes on screen in one row, its stretches one after another
- * with gaps of a varied length between them, and its focus blocks in a row
- * of their own where focus was measured and some stretch counted. The focus
- * row gives no total, since the day's focus minutes come from the metrics,
- * not from these made-up stretches.
+ * with gaps of a varied length between them.
  */
-export const screenRowsOf = (
+export const screenRowOf = (
   span: SampleSpan,
   areas: ReadonlyArray<SampleArea>,
   screenMinutes: number,
-  focusMeasured: boolean,
-): ReadonlyArray<TimelineRow> => {
+): TimelineRow => {
   const stretches = stretchesOf(areas, screenMinutes);
   const onScreen = stretches.reduce((sum, { minutes }) => sum + minutes, 0);
   const dayMinutes = Math.floor((span.end - span.start) / minuteMs);
@@ -233,19 +199,7 @@ export const screenRowsOf = (
     const minutes = Math.max(1, Math.floor(stretch.minutes * scale));
     const start = cursor + gap * minuteMs;
     cursor = start + minutes * minuteMs;
-    return marksOf(
-      { ...stretch, minutes },
-      at(start),
-      at(cursor),
-      focusMeasured,
-    );
+    return markOf({ ...stretch, minutes }, at(start), at(cursor));
   });
-  const screen = marks.map((mark) => mark.screen);
-  const focus = marks.flatMap((mark) =>
-    mark.focus === undefined ? [] : [mark.focus],
-  );
-  return [
-    { label: 'Screen', total: { minutes: minutesOf(screen) }, marks: screen },
-    ...(focus.length === 0 ? [] : [{ label: 'Focus', marks: focus }]),
-  ];
+  return { label: 'Screen', total: { minutes: minutesOf(marks) }, marks };
 };

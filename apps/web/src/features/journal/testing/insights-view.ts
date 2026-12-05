@@ -144,8 +144,6 @@ export const sampleWeekJournal: ReadonlyArray<SampleDay> = [
     report: measured('2026-10-26', {
       metricsVersion: 1,
       activeMinutes: 380,
-      focusMinutes: 250,
-      scatteredMinutes: 130,
     }),
   },
   {
@@ -172,8 +170,6 @@ export const sampleWeekJournal: ReadonlyArray<SampleDay> = [
     energy: 'okay',
     report: measured('2026-10-29', {
       activeMinutes: 505,
-      focusMinutes: null,
-      scatteredMinutes: null,
       sentMails: [
         { mailbox: 'Work', count: 2 },
         { mailbox: 'Home', count: null },
@@ -182,11 +178,7 @@ export const sampleWeekJournal: ReadonlyArray<SampleDay> = [
   },
   {
     ...blankDay('2026-10-30'),
-    report: measured('2026-10-30', {
-      activeMinutes: null,
-      focusMinutes: null,
-      scatteredMinutes: null,
-    }),
+    report: measured('2026-10-30', { activeMinutes: null }),
   },
 ];
 
@@ -216,12 +208,10 @@ const wordsFloor = 120;
 const reportEvery = 6;
 const scriptureEvery = 3;
 const saturdayIndex = 5;
-const focusShare = 0.6;
 
 const monthDay = (date: JournalDate, index: number): SampleDay => {
   const weekend = calendarWeekdayIndex(date) >= saturdayIndex;
   const active = minutesFloor + ((index * minutesStep) % minutesSpread);
-  const focus = Math.round(active * focusShare);
   const book =
     index % scriptureEvery === 0 ? (books[index % books.length] ?? null) : null;
   return {
@@ -238,11 +228,7 @@ const monthDay = (date: JournalDate, index: number): SampleDay => {
     report:
       index % reportEvery === reportEvery - 1
         ? null
-        : measured(date, {
-            activeMinutes: active,
-            focusMinutes: focus,
-            scatteredMinutes: active - focus,
-          }),
+        : measured(date, { activeMinutes: active }),
   };
 };
 
@@ -298,15 +284,9 @@ const generatedDay = (
   const morning = writing && random() < scriptureChance;
   const rated = writing && random() < ratedChance;
   const active = minutesFloor + Math.floor(random() * minutesSpread);
-  const focus = Math.round(active * focusShare);
   const report =
     random() < reportChance
-      ? measured(date, {
-          metricsVersion: version,
-          activeMinutes: active,
-          focusMinutes: focus,
-          scatteredMinutes: active - focus,
-        })
+      ? measured(date, { metricsVersion: version, activeMinutes: active })
       : null;
   const words = minimumWords + Math.floor(random() * wordSpread);
   const ratings = rated

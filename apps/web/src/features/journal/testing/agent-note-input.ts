@@ -42,8 +42,6 @@ export const dayMetricsFor = (
   activeMinutes: 300,
   firstActivityAt: `${day}T08:00:00+02:00`,
   lastActivityAt: `${day}T18:30:00+02:00`,
-  focusMinutes: 180,
-  scatteredMinutes: 120,
   categories: [{ id: 'code', label: 'Coding', minutes: 150 }],
   offComputerMinutes: 60,
   appointmentMinutes: 45,

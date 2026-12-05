@@ -36,14 +36,13 @@ const day = (
 
 type Screen = {
   readonly version: number;
-  readonly active: number;
-  readonly focus?: number;
+  readonly active: number | null;
 };
 
 const screenDay = (
   date: string,
   energy: Energy,
-  { version, active, focus }: Screen,
+  { version, active }: Screen,
 ): InsightsDay =>
   day(date, {
     energy,
@@ -51,7 +50,6 @@ const screenDay = (
       ...sampleDayMetrics(date),
       metricsVersion: version,
       activeMinutes: active,
-      focusMinutes: focus ?? null,
     }),
   });
 
@@ -152,33 +150,22 @@ describe('energyScreenTime', () => {
 
   it('averages each energy over the days measured the newest way', () => {
     const rows = energyScreenTime([
-      screenDay('2026-10-01', 'fresh', {
-        version: newVersion,
-        active: 200,
-        focus: 120,
-      }),
+      screenDay('2026-10-01', 'fresh', { version: newVersion, active: 200 }),
       screenDay('2026-10-02', 'fresh', { version: newVersion, active: 300 }),
-      screenDay('2026-10-03', 'drained', {
-        version: newVersion,
-        active: 500,
-        focus: 100,
-      }),
-      screenDay('2026-10-04', 'drained', {
-        version: oldVersion,
-        active: 1000,
-        focus: 900,
-      }),
+      screenDay('2026-10-03', 'drained', { version: newVersion, active: 500 }),
+      screenDay('2026-10-04', 'drained', { version: oldVersion, active: 1000 }),
     ]);
     expect(rows).toEqual([
-      { energy: 'drained', days: 1, activeMinutes: 500, focusMinutes: 100 },
-      { energy: 'fresh', days: 2, activeMinutes: 250, focusMinutes: 120 },
+      { energy: 'drained', days: 1, activeMinutes: 500 },
+      { energy: 'fresh', days: 2, activeMinutes: 250 },
     ]);
   });
 
   it('leaves out an energy with no measured day rather than showing zero', () => {
     const rows = energyScreenTime([
       screenDay('2026-10-01', 'okay', { version: newVersion, active: 200 }),
-      day('2026-10-02', { energy: 'fresh' }),
+      screenDay('2026-10-02', 'drained', { version: newVersion, active: null }),
+      day('2026-10-03', { energy: 'fresh' }),
     ]);
     expect(rows.map((row) => row.energy)).toEqual(['okay']);
   });

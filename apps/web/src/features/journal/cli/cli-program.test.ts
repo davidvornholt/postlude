@@ -13,8 +13,6 @@ const wrap: WrapPut = {
     activeMinutes: 300,
     firstActivityAt: null,
     lastActivityAt: null,
-    focusMinutes: null,
-    scatteredMinutes: null,
     categories: [],
     offComputerMinutes: null,
     appointmentMinutes: null,
@@ -53,6 +51,20 @@ describe('agent-area check', () => {
       metricsVersion: 1,
       reportDocumentVersion: 1,
       reportDocumentBytes: JSON.stringify(wrap.reportDocument).length,
+    });
+  });
+
+  it('takes the focus figures /wrap still sends', async () => {
+    const withFocus = {
+      ...wrap,
+      dayMetrics: {
+        ...wrap.dayMetrics,
+        focusMinutes: 190,
+        scatteredMinutes: 60,
+      },
+    };
+    expect(await check(JSON.stringify(withFocus))).toMatchObject({
+      valid: true,
     });
   });
 

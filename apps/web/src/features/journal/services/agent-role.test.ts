@@ -29,8 +29,6 @@ const wrap: WrapPut = {
     activeMinutes: 300,
     firstActivityAt: null,
     lastActivityAt: null,
-    focusMinutes: null,
-    scatteredMinutes: null,
     categories: [],
     offComputerMinutes: null,
     appointmentMinutes: null,

@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 import { Effect } from 'effect';
 
+import { runCliCommand } from '../cli/cli-program.ts';
 import type { WrapPut } from '../schemas/agent-area.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { ReportDocument } from '../schemas/day-report-blocks.ts';
@@ -21,8 +22,6 @@ const metricsFor = (date: string, activeMinutes: number): DayMetrics => ({
   activeMinutes,
   firstActivityAt: `${date}T07:12:00+01:00`,
   lastActivityAt: `${date}T22:40:00+01:00`,
-  focusMinutes: 190,
-  scatteredMinutes: 60,
   categories: [{ id: 'code', label: 'Code', minutes: 150 }],
   offComputerMinutes: null,
   appointmentMinutes: 45,
@@ -88,13 +87,15 @@ it('stores the /wrap columns with the database clock, and replaces them', async 
 });
 
 it("stores the report's words beside it, without its links' addresses", async () => {
-  const text = await withEvening(({ areas }) =>
+  const rows = await withEvening(({ areas, sql }) =>
     Effect.gen(function* () {
       yield* areas.putWrap(day, wrapFor(day, 100));
-      return yield* areas.readReportText(day);
+      return yield* sql<{
+        readonly text: string;
+      }>`select report_text as text from agent_area where entry_date = ${day}`;
     }),
   );
-  expect(text).toBe('Summary 100 minutes, one PR.');
+  expect(rows.map((row) => row.text)).toEqual(['Summary 100 minutes, one PR.']);
 });
 
 it('refuses a document stored without its words, or one that is not an object', async () => {
@@ -128,6 +129,50 @@ it('refuses a document stored without its words, or one that is not an object', 
   expect(refusals.notAnObject.constraint).toBe(
     'agent_area_report_document_object',
   );
+});
+
+it('stores the metrics /wrap sends with focus figures, without them', async () => {
+  const stored = await withEvening(({ sql }) =>
+    Effect.gen(function* () {
+      const wrap = wrapFor(day);
+      const stdin = JSON.stringify({
+        ...wrap,
+        dayMetrics: {
+          ...wrap.dayMetrics,
+          focusMinutes: 190,
+          scatteredMinutes: 60,
+        },
+      });
+      yield* runCliCommand(
+        { kind: 'agent-area-put', date: day },
+        Effect.succeed(stdin),
+      );
+      const rows = yield* sql<{ readonly metrics: unknown }>`
+        select day_metrics as metrics from agent_area where entry_date = ${day}
+      `;
+      return rows[0]?.metrics;
+    }),
+  );
+  expect(stored).toEqual(metricsFor(day, 312));
+});
+
+it('reads metrics stored with focus figures, without them', async () => {
+  const read = await withEvening(({ areas, sql }) =>
+    Effect.gen(function* () {
+      yield* areas.putWrap(day, wrapFor(day));
+      yield* sql`
+        update agent_area
+        set day_metrics = day_metrics || '{"focusMinutes": 190, "scatteredMinutes": 60}'::jsonb
+        where entry_date = ${day}
+      `;
+      return {
+        wrap: yield* areas.readWrap(day),
+        days: yield* areas.listDays(day, day),
+      };
+    }),
+  );
+  expect(read.wrap.dayMetrics).toEqual(metricsFor(day, 312));
+  expect(read.days[0]?.dayMetrics).toEqual(metricsFor(day, 312));
 });
 
 it('refuses metrics measured for another day', async () => {

@@ -10,9 +10,13 @@
  * Any number may be null when the source behind it was unreachable, and
  * `coverage` says which source that was. Postlude never fills a gap in.
  * Minutes are whole minutes, as /wrap rounds them.
+ *
+ * Metrics stored before Postlude stopped showing focus still hold
+ * `focusMinutes` and `scatteredMinutes`. Reading a row ignores keys this shape
+ * doesn't name, so those days load without them.
  */
 
-import { Schema } from 'effect';
+import { Schema, SchemaGetter } from 'effect';
 
 import { JournalDateSchema } from './entry.ts';
 
@@ -53,8 +57,6 @@ export const DayMetricsSchema = Schema.Struct({
   activeMinutes: Measured,
   firstActivityAt: Schema.NullOr(IsoInstantSchema),
   lastActivityAt: Schema.NullOr(IsoInstantSchema),
-  focusMinutes: Measured,
-  scatteredMinutes: Measured,
   /** Estimates, and labelled so in every view. */
   categories: limitedArray(
     Schema.Struct({ id: Label, label: Label, minutes: Measured }),
@@ -69,3 +71,21 @@ export const DayMetricsSchema = Schema.Struct({
 });
 
 export type DayMetrics = Schema.Schema.Type<typeof DayMetricsSchema>;
+
+/**
+ * The day metrics `agent-area put` and `check` read. Until /wrap stops
+ * measuring focus, it still sends `focusMinutes` and `scatteredMinutes`, so
+ * both are taken and dropped. Remove them once /wrap no longer sends them.
+ */
+export const WrapDayMetricsSchema = Schema.Struct({
+  ...DayMetricsSchema.fields,
+  focusMinutes: Schema.optionalKey(Measured),
+  scatteredMinutes: Schema.optionalKey(Measured),
+}).pipe(
+  Schema.decodeTo(DayMetricsSchema, {
+    decode: SchemaGetter.transform(
+      ({ focusMinutes: _, scatteredMinutes: __, ...metrics }) => metrics,
+    ),
+    encode: SchemaGetter.transform((metrics) => metrics),
+  }),
+);
