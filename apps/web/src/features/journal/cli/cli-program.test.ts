@@ -86,6 +86,27 @@ describe('agent-area check', () => {
     expect(message).toContain('http or https URL');
   });
 
+  it('names a timeline area the block does not list, and where it is', async () => {
+    const message = await refusal(
+      withBlocks([
+        {
+          kind: 'timeline',
+          heading: 'Timeline',
+          areas: ['Work'],
+          groups: [
+            {
+              title: 'Leisure',
+              rows: [{ label: 'Reading', area: 'Leisure', marks: [] }],
+            },
+          ],
+        },
+      ]),
+    );
+    expect(message).toStartWith('stdin does not match the agent-area input: ');
+    expect(message).toContain(`"Leisure" is not one of the block's areas`);
+    expect(message).toContain('["groups"][0]["rows"][0]["area"]');
+  });
+
   it('refuses markup in place of a document', async () => {
     const message = await refusal(
       JSON.stringify({ ...wrap, reportDocument: '<p>The day.</p>' }),

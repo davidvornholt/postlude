@@ -7,6 +7,7 @@
  * change of version to show.
  */
 
+import { minutesBetween } from '../day-report-format.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import { isoAt, isWeekend } from './sample-clock.ts';
 import {
@@ -96,7 +97,7 @@ export const sampleDayMetrics = ({
   unreachable,
 }: MetricsInput): DayMetrics => {
   const ranges = isWeekend(date) ? weekend : workday;
-  const activeMinutes = within(random, ranges.active);
+  const drawnActiveMinutes = within(random, ranges.active);
   const calendarRead =
     unreachable === undefined
       ? !chance(random, calendarGapChance)
@@ -106,22 +107,29 @@ export const sampleDayMetrics = ({
       ? !chance(random, mailGapChance)
       : !unreachable.includes('mail');
   const appointmentMinutes = calendarRead ? within(random, appointments) : null;
+  const firstActivityAt = isoAt(
+    date,
+    within(random, ranges.startHour),
+    between(random, 0, lastMinute),
+    timeZone,
+  );
+  const lastActivityAt = isoAt(
+    date,
+    within(random, ranges.endHour),
+    between(random, 0, lastMinute),
+    timeZone,
+  );
+  // A day is never active for longer than from its first activity to its last.
+  const activeMinutes = Math.min(
+    drawnActiveMinutes,
+    minutesBetween(firstActivityAt, lastActivityAt),
+  );
   return {
     metricsVersion,
     day: date,
     activeMinutes,
-    firstActivityAt: isoAt(
-      date,
-      within(random, ranges.startHour),
-      between(random, 0, lastMinute),
-      timeZone,
-    ),
-    lastActivityAt: isoAt(
-      date,
-      within(random, ranges.endHour),
-      between(random, 0, lastMinute),
-      timeZone,
-    ),
+    firstActivityAt,
+    lastActivityAt,
     focusMinutes: shareOf(random, activeMinutes, focusShare),
     scatteredMinutes:
       metricsVersion === 1

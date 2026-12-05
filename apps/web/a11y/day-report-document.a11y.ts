@@ -9,6 +9,7 @@ import {
   markAt,
   markCard,
   middleOf,
+  momentLabelsOf,
   openReport,
   rows,
   scrollsSideways,
@@ -99,6 +100,7 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
   expect([...kinds].sort()).toEqual([
     'appointment',
     'mail',
+    'moment',
     'pullRequest',
     'run',
     'screen',
@@ -108,6 +110,19 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
     row.marks.some((mark) => mark.kind === 'run'),
   );
   expect(cardTextOf(firstRun, walkedMark(firstRun))).toMatch(landedPullRequest);
+
+  // A run and a prompt in a line of work say its area, which only its group's heading shows.
+  const area = `Area: ${rows[firstRun]?.area}`;
+  for (const _ of laterRows.slice(laterRows.indexOf(firstRun) + 1)) {
+    await page.keyboard.press('ArrowUp');
+  }
+  await page.keyboard.press('Home');
+  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun)));
+  await expect(live).toContainText(area);
+  await page.keyboard.press('ArrowRight');
+  expect(walkedMark(firstRun, 1).kind).toBe('prompt');
+  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun, 1)));
+  await expect(live).toContainText(area);
 
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
@@ -225,7 +240,7 @@ for (const width of [320, 390]) {
       expect(next === undefined || next.left - span.right >= 4).toBe(true);
       expect(span.right).toBeLessThanOrEqual(width);
     }
-    // An area's total leaves its label room for a word or so.
+    // A row's total leaves its label room for a word or so.
     const labelWidths = await drawingOf(page).evaluate((drawing) =>
       [...drawing.querySelectorAll('span.truncate')]
         .filter((label) => label.nextElementSibling !== null)
@@ -233,6 +248,11 @@ for (const width of [320, 390]) {
     );
     expect(labelWidths.length).toBeGreaterThan(0);
     expect(Math.min(...labelWidths)).toBeGreaterThanOrEqual(40);
+    expect(await momentLabelsOf(page)).toEqual({
+      shown: true,
+      crossing: [],
+      offTrack: [],
+    });
     expect(await scrollsSideways(page)).toBe(false);
 
     // So does the widest card, a stretch of screen time with its focus line.

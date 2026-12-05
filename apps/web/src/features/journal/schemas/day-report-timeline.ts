@@ -4,10 +4,17 @@
  *
  * /wrap's scripts build it from the data they collected, so every mark is a
  * value. Postlude derives everything else: the hours of the axis, where each
- * mark sits, the dividers at the start of each part, the legend, and the card
- * a mark shows. A mark carries only what its card may say: a sent mail's
- * subject and the titles of the user's own windows, but never a word of a
- * prompt or a conversation. The report's text and search leave them out.
+ * mark sits, the dividers at the start of each part, the legend, the color of
+ * each area, and the card a mark shows. A mark carries only what its card may
+ * say: a sent mail's subject, the titles of the user's own windows, and the
+ * label of a moment the wrapping agent picked, but never a word of a prompt or
+ * a conversation. The report's text and search leave them out.
+ *
+ * A block may list its areas in `areas`, and Postlude colors each area by its
+ * place in that list. A screen or focus mark names its own area, and a row
+ * may name one for the marks in it that don't. Every area a row or a mark
+ * names has to be in the block's list. A block without the list is drawn in
+ * the colors of its kinds of mark, as reports were before areas had colors.
  */
 
 import { Schema } from 'effect';
@@ -30,9 +37,15 @@ const windowsPerMark = 3;
 const pullRequestsPerRun = 40;
 const marksPerRow = 2000;
 const rowsPerGroup = 80;
-/** The parts, the screen time, the events, and a group of threads for each area. */
+/** The day, the events, and a group of lines of work for each area. */
 const groupsPerTimeline = 24;
 const notesPerTimeline = 8;
+/**
+ * The areas a block can color apart: the theme's eight area colors, each
+ * pair of them audited to stay apart, as two stretches of one row must, for
+ * every common kind of color vision (`theme-audit.ts`).
+ */
+const areasPerTimeline = 8;
 
 /** A number counted from one: a pull request's, or a part's in the day. */
 const OrdinalSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
@@ -93,14 +106,21 @@ const labelsOf = (most: number) =>
     Schema.Array(ReportLabelSchema).check(Schema.isMaxLength(most)),
   );
 
+/** The area a mark or a row is in, one of the block's `areas`. */
+const AreaSchema = ReportLabelSchema;
+
 /**
- * A stretch of screen time in the row's area, joined across switches shorter
- * than two minutes, the stretch the summary's focus rule tests. Its other
- * fields are missing in reports converted from pages that didn't keep them.
+ * A stretch of screen time in one area, joined across switches shorter than
+ * two minutes, the stretch the summary's focus rule tests. Its area is its
+ * own `area`, else its row's, else, in a block without `areas`, the row's
+ * label. In a block with `areas`, a stretch without an area is time in no
+ * area. Its other fields are missing in reports converted from pages that
+ * didn't keep them.
  */
 const ScreenMarkSchema = Schema.Struct({
   kind: Schema.Literal('screen'),
   ...timeRangeFields,
+  area: Schema.optionalKey(AreaSchema),
   /** The row's screen time inside the stretch, without the gaps it joins. */
   minutes: MinutesSchema,
   /** The apps used, most used first, with their minutes in the stretch. */
@@ -120,10 +140,11 @@ const ScreenMarkSchema = Schema.Struct({
   focus: Schema.optionalKey(ScreenFocusSchema),
 }).check(endsAfterStart);
 
-/** A focus block on the row's area. */
+/** A focus block in one area, found as a screen mark's is. */
 const FocusMarkSchema = Schema.Struct({
   kind: Schema.Literal('focus'),
   ...timeRangeFields,
+  area: Schema.optionalKey(AreaSchema),
   /**
    * Its time at the computer, the short switches included. Missing in
    * reports converted from pages that didn't keep it.
@@ -131,7 +152,7 @@ const FocusMarkSchema = Schema.Struct({
   minutes: Schema.optionalKey(MinutesSchema),
 }).check(endsAfterStart);
 
-/** An agent running in the row's thread. */
+/** An agent running in the row's thread or line of work. */
 const RunMarkSchema = Schema.Struct({
   kind: Schema.Literal('run'),
   ...timeRangeFields,
@@ -143,7 +164,7 @@ const RunMarkSchema = Schema.Struct({
   ),
 }).check(endsAfterStart);
 
-/** A prompt in the row's thread. Its words are never stored. */
+/** A prompt in the row's thread or line of work. Its words are never stored. */
 const PromptMarkSchema = Schema.Struct({
   kind: Schema.Literal('prompt'),
   at: InstantSchema,
@@ -176,6 +197,17 @@ const MailMarkSchema = Schema.Struct({
   subject: Schema.optionalKey(ReportLabelSchema),
 });
 
+/**
+ * A moment of the day the wrapping agent picked as worth seeing at a glance,
+ * such as "PR #221 landed" or "Decided on Opus". Its label is drawn on the
+ * track beside it, shortened or left to its card where the row has no room.
+ */
+const MomentMarkSchema = Schema.Struct({
+  kind: Schema.Literal('moment'),
+  at: InstantSchema,
+  label: ReportLabelSchema,
+});
+
 export const TimelineMarkSchema = Schema.Union([
   PartMarkSchema,
   ScreenMarkSchema,
@@ -185,6 +217,7 @@ export const TimelineMarkSchema = Schema.Union([
   AppointmentMarkSchema,
   PullRequestMarkSchema,
   MailMarkSchema,
+  MomentMarkSchema,
 ]);
 
 export type TimelineMark = Schema.Schema.Type<typeof TimelineMarkSchema>;
@@ -192,6 +225,8 @@ export type TimelineMarkKind = TimelineMark['kind'];
 
 const TimelineRowSchema = Schema.Struct({
   label: ReportLabelSchema,
+  /** The area of the row's marks that don't name one, such as a line of work's. */
+  area: Schema.optionalKey(AreaSchema),
   /** A few words more about the row, such as a thread's project. */
   note: Schema.optionalKey(ReportLabelSchema),
   /** The row's total, shown beside its label, such as an area's screen time. */
@@ -213,9 +248,65 @@ const TimelineGroupSchema = Schema.Struct({
 
 export type TimelineGroup = Schema.Schema.Type<typeof TimelineGroupSchema>;
 
+type AreaReference = {
+  readonly area: string;
+  readonly path: ReadonlyArray<string | number>;
+};
+
+/** Every area a row or a mark of the block names, with where it is named. */
+const areaReferencesOf = (block: {
+  readonly groups: ReadonlyArray<TimelineGroup>;
+}): ReadonlyArray<AreaReference> =>
+  block.groups.flatMap((group, groupIndex) =>
+    group.rows.flatMap((row, rowIndex) => {
+      const at = ['groups', groupIndex, 'rows', rowIndex];
+      return [
+        ...(row.area === undefined
+          ? []
+          : [{ area: row.area, path: [...at, 'area'] }]),
+        ...row.marks.flatMap((mark, markIndex) =>
+          'area' in mark && mark.area !== undefined
+            ? [{ area: mark.area, path: [...at, 'marks', markIndex, 'area'] }]
+            : [],
+        ),
+      ];
+    }),
+  );
+
+/** Each area a row or a mark names is one the block lists, so it has a color. */
+const namesListedAreas = Schema.makeFilter(
+  (block: {
+    readonly areas?: ReadonlyArray<string>;
+    readonly groups: ReadonlyArray<TimelineGroup>;
+  }) => {
+    const listed = new Set(block.areas);
+    return areaReferencesOf(block)
+      .filter(({ area }) => !listed.has(area))
+      .map(({ area, path }) => ({
+        path,
+        issue: `"${area}" is not one of the block's areas`,
+      }));
+  },
+  {
+    identifier: 'ListedAreas',
+    expected: "areas that are listed in the block's areas",
+  },
+);
+
 export const TimelineBlockSchema = Schema.Struct({
   kind: Schema.Literal('timeline'),
   heading: ReportHeadingSchema,
+  /**
+   * The areas of the user's activity summary, the same in the same order
+   * every day, so each keeps its color. The legend names only those a row or
+   * a mark is in.
+   */
+  areas: Schema.optionalKey(
+    Schema.Array(ReportLabelSchema).check(
+      Schema.isMaxLength(areasPerTimeline),
+      Schema.isUnique(),
+    ),
+  ),
   groups: Schema.Array(TimelineGroupSchema).check(
     Schema.isMaxLength(groupsPerTimeline),
   ),
@@ -223,6 +314,6 @@ export const TimelineBlockSchema = Schema.Struct({
   notes: Schema.optionalKey(
     Schema.Array(ReportLabelSchema).check(Schema.isMaxLength(notesPerTimeline)),
   ),
-});
+}).check(namesListedAreas);
 
 export type TimelineBlock = Schema.Schema.Type<typeof TimelineBlockSchema>;

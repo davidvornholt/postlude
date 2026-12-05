@@ -4,6 +4,7 @@ import { Schema } from 'effect';
 import { readReportDocument, reportPlainText } from '../day-report-reader.ts';
 import { shiftJournalDate } from '../journal-day.ts';
 import { ReportDocumentSchema } from '../schemas/day-report-blocks.ts';
+import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
 import { seededRandom } from './sample-random.ts';
 import { sampleReportDocument } from './sample-report.ts';
 import { sampleDayMetrics } from './sample-wrap.ts';
@@ -33,6 +34,35 @@ describe('the sample report', () => {
       });
       expect(decoded._tag).toBe('Success');
     }
+  });
+
+  it('draws as much screen time as the day was active', () => {
+    // Seed 30053 once drew a day more active than from its first activity to its last.
+    const tight = sampleDayMetrics({
+      random: seededRandom(30_053),
+      date: firstDay,
+      timeZone: 'Europe/Berlin',
+      metricsVersion: 2,
+    });
+    const sampled = Array.from({ length: days }, (_, index) =>
+      metricsOf(index),
+    );
+    const mismatches = [...sampled, tight]
+      .map((metrics) => {
+        const timeline = sampleReportDocument(metrics).blocks.find(
+          (block): block is TimelineBlock => block.kind === 'timeline',
+        );
+        const screen = timeline?.groups
+          .flatMap((group) => group.rows)
+          .find((row) => row.label === 'Screen');
+        return {
+          day: metrics.day,
+          active: metrics.activeMinutes,
+          screen: screen?.total?.minutes,
+        };
+      })
+      .filter(({ active, screen }) => active !== screen);
+    expect(mismatches).toEqual([]);
   });
 
   it('is the same every time for the same day', () => {

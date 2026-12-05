@@ -219,6 +219,16 @@ it('rejects a pull request mark in the ink of the prompts beside it', () => {
   );
 });
 
+it('rejects two area colors that only sit apart in the list, since any two areas can meet in a row', () => {
+  const twins = {
+    ...light,
+    '--pl-timeline-area-8': light['--pl-timeline-area-1'] ?? '',
+  };
+  expect(timelineFindings('twins', twins, '--pl-background')).toContain(
+    'twins areas: --pl-timeline-area-1 and --pl-timeline-area-8 are 0.0 apart with full color vision',
+  );
+});
+
 it('rejects timeline marks that blend into the page', () => {
   for (const token of timelineMarkFamilies.bars) {
     const mutated = { ...dark, [token]: dark['--pl-background'] };

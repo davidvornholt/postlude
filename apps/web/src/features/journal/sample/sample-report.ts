@@ -69,6 +69,7 @@ type AgentTime = {
   readonly wallMinutes: number;
   /** Every run's minutes added up. */
   readonly runMinutes: number;
+  /** Each sample run is a thread of its own. */
   readonly threads: number;
   /** The most runs going at once. */
   readonly peak: number;
@@ -107,8 +108,7 @@ const agentTimeOf = (timeline: TimelineBlock): AgentTime => {
     runMinutes: Math.round(
       runs.reduce((sum, { start, end }) => sum + end - start, 0) / minuteMs,
     ),
-    threads: rows.filter((row) => row.marks.some((mark) => mark.kind === 'run'))
-      .length,
+    threads: runs.length,
     peak,
   };
 };

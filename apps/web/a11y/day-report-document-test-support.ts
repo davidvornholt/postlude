@@ -1,7 +1,8 @@
 /**
  * Ways into the day report Postlude draws from a document, shared by the tests
- * of its drawing and of its timeline's width: the drawing, a mark's card and
- * what it reads out, the figure that widens, and where things are.
+ * of its drawing, its timeline's marks and its timeline's width: the drawing,
+ * a mark's card and what it reads out, the figure that widens, where things
+ * are, and the moments' labels.
  */
 
 import type * as playwright from '@playwright/test';
@@ -21,8 +22,10 @@ import type { Span } from './frame-recording-test-support.ts';
 
 export const widen = { name: 'Widen the timeline' } as const;
 
+const timeline = reportTimeline();
+
 /** The report document's timeline rows, in the order the drawing shows them. */
-export const rows: ReadonlyArray<TimelineRow> = reportTimeline().groups.flatMap(
+export const rows: ReadonlyArray<TimelineRow> = timeline.groups.flatMap(
   (group) => group.rows,
 );
 
@@ -53,7 +56,7 @@ export const cardTextOf = (rowIndex: number, mark: TimelineMark): string => {
   if (row === undefined) {
     throw new Error(`There is no row ${rowIndex}.`);
   }
-  return cardText(cardOf(mark, row));
+  return cardText(cardOf(mark, row, timeline.areas));
 };
 
 export const drawingOf = (page: playwright.Page): playwright.Locator =>
@@ -133,3 +136,45 @@ export const scrollsSideways = (page: playwright.Page): Promise<boolean> =>
       document.documentElement.scrollWidth >
       document.documentElement.clientWidth,
   );
+
+/** The row of moments. */
+export const momentRow = rows.findIndex((row) =>
+  row.marks.some((mark) => mark.kind === 'moment'),
+);
+
+/**
+ * Whether the moments' labels show, and those that run into another label or
+ * a tick, or off their track.
+ */
+export const momentLabelsOf = (page: playwright.Page) =>
+  drawingOf(page).evaluate((drawing) => {
+    const rectOf = (element: Element) => element.getBoundingClientRect();
+    const labels = [...drawing.querySelectorAll('[data-mark-label]')];
+    const track = labels[0]?.closest('[data-track]');
+    const ticks = [...(track?.querySelectorAll('[data-mark]') ?? [])];
+    const meet = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right &&
+      b.left < a.right &&
+      a.top < b.bottom &&
+      b.top < a.bottom;
+    const edges =
+      track === null || track === undefined ? undefined : rectOf(track);
+    return {
+      shown: labels.length > 0,
+      crossing: labels.flatMap((label, index) =>
+        [...labels.slice(index + 1), ...ticks]
+          .filter((other) => meet(rectOf(label), rectOf(other)))
+          .map(
+            (other) =>
+              `${label.textContent} and ${other.textContent || 'a tick'}`,
+          ),
+      ),
+      offTrack: labels.flatMap((label) =>
+        edges !== undefined &&
+        (rectOf(label).left < edges.left - 0.5 ||
+          rectOf(label).right > edges.right + 0.5)
+          ? [label.textContent]
+          : [],
+      ),
+    };
+  });

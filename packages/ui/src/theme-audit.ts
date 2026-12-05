@@ -306,7 +306,10 @@ export const ratingFindings = (
 /**
  * The day report timeline's marks, in the families that share a shape: bars
  * for screen time, an agent running, and an appointment, and points for a
- * prompt, which is drawn in ink, a landed pull request, and a sent mail.
+ * prompt, which is drawn in ink, a landed pull request, and a sent mail. The
+ * areas color screen time, focus, runs and prompts in a timeline that names
+ * them, where any two areas can sit side by side, so every pair of them is
+ * held apart.
  */
 export const timelineMarkFamilies = {
   bars: [
@@ -315,6 +318,16 @@ export const timelineMarkFamilies = {
     '--pl-timeline-appointment',
   ],
   points: ['--pl-ink', '--pl-timeline-pr', '--pl-timeline-mail'],
+  areas: [
+    '--pl-timeline-area-1',
+    '--pl-timeline-area-2',
+    '--pl-timeline-area-3',
+    '--pl-timeline-area-4',
+    '--pl-timeline-area-5',
+    '--pl-timeline-area-6',
+    '--pl-timeline-area-7',
+    '--pl-timeline-area-8',
+  ],
 } as const;
 
 export const timelineFindings = (

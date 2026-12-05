@@ -120,6 +120,29 @@
     --pl-timeline-appointment: oklch(0.5 0.11 255);
     --pl-timeline-pr: oklch(0.46 0.15 320);
     --pl-timeline-mail: oklch(0.6 0.12 65);
+
+    /*
+     * The areas of the user's activity summary, in the order the timeline
+     * block lists them, so an area keeps its color from day to day. Stretches
+     * of screen time in any two areas can sit side by side in one row, so
+     * `theme-audit.ts` holds every pair apart under each kind of color
+     * vision, not only neighbours in this list, and each clear of the page.
+     * Lightness does much of that work, so some hues come as a lighter and a
+     * darker one, such as the two greens. The values were searched for, not
+     * picked by eye: inside OKLCH lightness 0.43 to 0.78 in this scheme and
+     * 0.48 to 0.7 in the dark one, with chroma of at least 0.1, where a hue
+     * still reads as a color, eight is about as many as stay apart. A
+     * timeline that colors by area draws its other marks in a neutral ink,
+     * so these need not stay apart from the kinds' colors above.
+     */
+    --pl-timeline-area-1: oklch(0.49 0.17 257);
+    --pl-timeline-area-2: oklch(0.61 0.17 43);
+    --pl-timeline-area-3: oklch(0.58 0.13 153);
+    --pl-timeline-area-4: oklch(0.43 0.16 314);
+    --pl-timeline-area-5: oklch(0.63 0.14 343);
+    --pl-timeline-area-6: oklch(0.43 0.12 134);
+    --pl-timeline-area-7: oklch(0.49 0.17 5);
+    --pl-timeline-area-8: oklch(0.63 0.17 285);
   }
 }
 
@@ -193,6 +216,15 @@
       --pl-timeline-appointment: oklch(0.7 0.1 255);
       --pl-timeline-pr: oklch(0.72 0.15 320);
       --pl-timeline-mail: oklch(0.58 0.12 65);
+
+      --pl-timeline-area-1: oklch(0.55 0.16 253);
+      --pl-timeline-area-2: oklch(0.69 0.17 53);
+      --pl-timeline-area-3: oklch(0.67 0.15 151);
+      --pl-timeline-area-4: oklch(0.53 0.13 316);
+      --pl-timeline-area-5: oklch(0.69 0.12 345);
+      --pl-timeline-area-6: oklch(0.5 0.16 141);
+      --pl-timeline-area-7: oklch(0.57 0.17 19);
+      --pl-timeline-area-8: oklch(0.68 0.17 284);
     }
   }
 }
@@ -260,6 +292,14 @@
   --color-timeline-appointment: var(--pl-timeline-appointment);
   --color-timeline-pr: var(--pl-timeline-pr);
   --color-timeline-mail: var(--pl-timeline-mail);
+  --color-timeline-area-1: var(--pl-timeline-area-1);
+  --color-timeline-area-2: var(--pl-timeline-area-2);
+  --color-timeline-area-3: var(--pl-timeline-area-3);
+  --color-timeline-area-4: var(--pl-timeline-area-4);
+  --color-timeline-area-5: var(--pl-timeline-area-5);
+  --color-timeline-area-6: var(--pl-timeline-area-6);
+  --color-timeline-area-7: var(--pl-timeline-area-7);
+  --color-timeline-area-8: var(--pl-timeline-area-8);
 }
 
 @layer base {

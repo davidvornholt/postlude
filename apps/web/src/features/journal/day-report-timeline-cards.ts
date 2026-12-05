@@ -8,6 +8,12 @@
  * from its area is shorter than two minutes, and needs 25 minutes at the
  * computer. Its bar joins those short switches, so the card gives the minutes
  * on screen within the stretch when they are fewer than the stretch is long.
+ *
+ * Screen time and focus are named by their area: the mark's own or its row's,
+ * and in a timeline that doesn't name areas, the row's label, since each of
+ * its areas had a row of its own. A run or a prompt says the area of its
+ * row, since only the group heading, which assistive technology doesn't
+ * read, shows it otherwise.
  */
 
 import {
@@ -54,6 +60,10 @@ const pullRequestText = (pr: PullRequest): string =>
 const rowName = (row: TimelineRow): string =>
   row.note === undefined ? row.label : `${row.label} · ${row.note}`;
 
+/** The area of a line of work, which its row gives its runs and prompts. */
+const rowAreaLines = (row: TimelineRow): ReadonlyArray<string> =>
+  row.area === undefined ? [] : [`Area: ${row.area}`];
+
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;
 
 const focusLine = (
@@ -90,9 +100,21 @@ const namesLine = (
     ? []
     : [`${label}: ${names.join(', ')}${more === 0 ? '' : ` and ${more} more`}`];
 
+/**
+ * What a stretch of screen time or a focus block was in, or nothing for one
+ * in no area, in a timeline whose `areas` are given.
+ */
+const areaName = (
+  mark: { readonly area?: string },
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): string | undefined =>
+  mark.area ?? row.area ?? (areas === undefined ? row.label : undefined);
+
 const screenCard = (
   mark: Extract<TimelineMark, { kind: 'screen' }>,
   row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
 ): MarkCard => {
   const within = wholeMinutesBetween(mark.start, mark.end);
   const onScreen =
@@ -101,7 +123,7 @@ const screenCard = (
       : `${minutesText(mark.minutes)} on screen`;
   const projects = mark.projects ?? [];
   return {
-    title: `Screen time · ${row.label}`,
+    title: `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,
     lines: [
       `${clockRange(mark.start, mark.end)} · ${onScreen}`,
       ...(mark.focus === undefined ? [] : [focusLine(mark.focus, mark)]),
@@ -118,7 +140,28 @@ const screenCard = (
   };
 };
 
-export const cardOf = (mark: TimelineMark, row: TimelineRow): MarkCard => {
+const focusCard = (
+  mark: Extract<TimelineMark, { kind: 'focus' }>,
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): MarkCard => {
+  const area = areaName(mark, row, areas);
+  return {
+    title: area === undefined ? 'Focus' : `Focus · ${area}`,
+    lines: [
+      mark.minutes === undefined
+        ? span(mark.start, mark.end)
+        : `${clockRange(mark.start, mark.end)} · ${minutesText(mark.minutes)} at the computer`,
+    ],
+  };
+};
+
+/** A mark's card, in a row of a timeline that names its `areas` or doesn't. */
+export const cardOf = (
+  mark: TimelineMark,
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): MarkCard => {
   switch (mark.kind) {
     case 'part':
       return {
@@ -129,21 +172,15 @@ export const cardOf = (mark: TimelineMark, row: TimelineRow): MarkCard => {
         lines: [span(mark.start, mark.end)],
       };
     case 'screen':
-      return screenCard(mark, row);
+      return screenCard(mark, row, areas);
     case 'focus':
-      return {
-        title: `Focus · ${row.label}`,
-        lines: [
-          mark.minutes === undefined
-            ? span(mark.start, mark.end)
-            : `${clockRange(mark.start, mark.end)} · ${minutesText(mark.minutes)} at the computer`,
-        ],
-      };
+      return focusCard(mark, row, areas);
     case 'run':
       return {
         title: `Agent running · ${rowName(row)}`,
         lines: [
           span(mark.start, mark.end),
+          ...rowAreaLines(row),
           ...(mark.pullRequests ?? []).map(
             (pr) => `Landed ${pullRequestText(pr)}`,
           ),
@@ -152,7 +189,7 @@ export const cardOf = (mark: TimelineMark, row: TimelineRow): MarkCard => {
     case 'prompt':
       return {
         title: mark.fromPhone === true ? 'Prompt from the phone' : 'Prompt',
-        lines: [`${clockOf(mark.at)} · ${rowName(row)}`],
+        lines: [`${clockOf(mark.at)} · ${rowName(row)}`, ...rowAreaLines(row)],
       };
     case 'appointment':
       return { title: mark.title, lines: [span(mark.start, mark.end)] };
@@ -165,6 +202,8 @@ export const cardOf = (mark: TimelineMark, row: TimelineRow): MarkCard => {
           `Landed at ${clockOf(mark.at)}`,
         ],
       };
+    case 'moment':
+      return { title: mark.label, lines: [clockOf(mark.at)] };
     default:
       return {
         title: 'Mail sent',

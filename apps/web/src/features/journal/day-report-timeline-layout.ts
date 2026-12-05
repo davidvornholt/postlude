@@ -7,12 +7,20 @@
  * the drawing scales with its width. Its labels thin out to every second,
  * third or fourth hour, and further, as the drawing narrows, so they never
  * run into each other.
+ *
+ * In a block that names its areas, color means area alone. Screen time,
+ * focus, runs and prompts take the color of their area, by its place in the
+ * block's list, screen time in no area is drawn as an outline, and every
+ * other mark but a moment or a part is drawn as its shape in a neutral ink,
+ * so no kind's own color is taken for an area's. The legend names the areas
+ * it holds beside its kinds of mark.
  */
 
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
 import type {
   TimelineBlock,
   TimelineMark,
+  TimelineRow,
 } from './schemas/day-report-timeline.ts';
 
 const millisecondsPerMinute = 60_000;
@@ -127,6 +135,7 @@ export const axisLabelsOf = (
 export type LegendKind = Exclude<TimelineMark['kind'], 'part'> | 'phonePrompt';
 
 const legendOrder: ReadonlyArray<readonly [LegendKind, string]> = [
+  ['moment', 'Moment'],
   ['screen', 'Your screen time'],
   ['focus', 'Focus'],
   ['run', 'Agent running'],
@@ -146,7 +155,11 @@ export const legendKindOf = (mark: TimelineMark): LegendKind | undefined => {
     : mark.kind;
 };
 
-/** The kinds of mark the timeline holds, in the legend's order. */
+/**
+ * The kinds of mark the timeline holds, in the legend's order. Where the
+ * block names its areas, the legend's areas show screen time, each in its
+ * color, so the kinds leave it out.
+ */
 export const legendOf = (
   block: TimelineBlock,
 ): ReadonlyArray<readonly [LegendKind, string]> => {
@@ -155,7 +168,107 @@ export const legendOf = (
       group.rows.flatMap((row) => row.marks.map(legendKindOf)),
     ),
   );
-  return legendOrder.filter(([kind]) => present.has(kind));
+  return legendOrder.filter(
+    ([kind]) =>
+      present.has(kind) && (block.areas === undefined || kind !== 'screen'),
+  );
+};
+
+/** The kinds of mark an area colors. */
+const areaKinds: ReadonlySet<TimelineMark['kind']> = new Set([
+  'screen',
+  'focus',
+  'run',
+  'prompt',
+]);
+
+/**
+ * How a mark is colored: in its kind's own color, as its shape alone in a
+ * neutral ink, in the color of the area at that place in the block's areas,
+ * or as screen time in no area.
+ */
+export type MarkPaint = 'own' | 'shape' | 'noArea' | { readonly area: number };
+
+/** The kinds drawn in ink and gray either way, whose color never stands for an area. */
+const inkKinds: ReadonlySet<TimelineMark['kind']> = new Set(['moment', 'part']);
+
+/** How the legend draws a kind: as the drawing does where no area colors it. */
+export const kindPaintOf = (
+  areas: ReadonlyArray<string> | undefined,
+  kind: LegendKind,
+): MarkPaint => (areas === undefined || kind === 'moment' ? 'own' : 'shape');
+
+/** The area a mark of a kind areas color is in: its own, or else its row's. */
+const areaOf = (mark: TimelineMark, row: TimelineRow): string | undefined =>
+  ('area' in mark ? mark.area : undefined) ?? row.area;
+
+export const paintOf = (
+  areas: ReadonlyArray<string> | undefined,
+  row: TimelineRow,
+  mark: TimelineMark,
+): MarkPaint => {
+  if (areas === undefined || inkKinds.has(mark.kind)) {
+    return 'own';
+  }
+  const area = areaKinds.has(mark.kind) ? areaOf(mark, row) : undefined;
+  const slot = area === undefined ? -1 : areas.indexOf(area);
+  if (slot >= 0) {
+    return { area: slot };
+  }
+  return mark.kind === 'screen' ? 'noArea' : 'shape';
+};
+
+/** An entry of the legend's areas: an area's label and color, or time in no area. */
+export type AreaLegendEntry = {
+  readonly label: string;
+  readonly paint: Exclude<MarkPaint, 'own' | 'shape'>;
+};
+
+/**
+ * The areas a row or a mark of the block is in, in the block's order, and
+ * time in no area last where the block has some.
+ */
+export const areaLegendOf = (
+  block: TimelineBlock,
+): ReadonlyArray<AreaLegendEntry> => {
+  const { areas } = block;
+  if (areas === undefined) {
+    return [];
+  }
+  const rows = block.groups.flatMap((group) => group.rows);
+  const paints = rows.flatMap((row) =>
+    row.marks.map((mark) => paintOf(areas, row, mark)),
+  );
+  const present = new Set([
+    ...rows.flatMap((row) => (row.area === undefined ? [] : [row.area])),
+    ...paints.flatMap((paint) =>
+      typeof paint === 'object' ? [areas[paint.area] ?? ''] : [],
+    ),
+  ]);
+  return [
+    ...areas.flatMap((label, area) =>
+      present.has(label) ? [{ label, paint: { area } }] : [],
+    ),
+    ...(paints.includes('noArea')
+      ? [{ label: 'No area', paint: 'noArea' as const }]
+      : []),
+  ];
+};
+
+/**
+ * The area every row of a group is in, which its heading names with the
+ * area's color, or nothing for a group of rows in no area or in several.
+ */
+export const groupAreaOf = (
+  areas: ReadonlyArray<string> | undefined,
+  rows: ReadonlyArray<TimelineRow>,
+): number | undefined => {
+  const [first] = rows;
+  const slot =
+    first?.area === undefined ? -1 : (areas ?? []).indexOf(first.area);
+  return slot >= 0 && rows.every((row) => row.area === first?.area)
+    ? slot
+    : undefined;
 };
 
 /** A row's marks in the order the arrow keys walk them: by time. */
