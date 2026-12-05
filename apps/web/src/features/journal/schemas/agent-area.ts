@@ -132,7 +132,7 @@ export const StoredAgentNoteFromRow = Schema.Struct({
 export type StoredAgentNote = Schema.Schema.Type<typeof StoredAgentNoteFromRow>;
 
 /** How long writing one note may take before it is stopped and counts as failed. */
-export const agentNoteTimeoutMinutes = 10;
+export const agentNoteTimeoutMinutes = 20;
 
 /**
  * A request still pending this long after it was made was lost, most likely to

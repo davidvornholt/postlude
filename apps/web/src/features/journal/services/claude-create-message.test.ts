@@ -142,7 +142,7 @@ describe('the API client', () => {
     );
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({
       model: 'claude-opus-5-5',
-      max_tokens: 16_000,
+      max_tokens: 32_000,
       fallbacks: 'default',
     });
   });

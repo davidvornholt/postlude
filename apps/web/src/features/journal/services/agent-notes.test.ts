@@ -337,12 +337,12 @@ describe('the note as the page shows it', () => {
   };
 
   it('shows a recent request as pending', () => {
-    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:14:00Z'));
+    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:24:00Z'));
     expect(view.status).toBe('pending');
   });
 
   it('shows a request lost to a restart as failed', () => {
-    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:16:00Z'));
+    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:26:00Z'));
     expect(view.status).toBe('failed');
     expect(view.error).toBe(abandonedNoteMessage);
   });
