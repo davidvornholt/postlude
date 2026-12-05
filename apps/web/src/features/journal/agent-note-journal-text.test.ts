@@ -165,6 +165,16 @@ const addressCases = [
     journalText: 'Gelesen: [link] heute.',
   },
   {
+    name: 'an address that starts with two slashes and whose host ends in one letter',
+    markdown: 'Gelesen: //ci.x/reset?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] heute.',
+  },
+  {
+    name: 'an address with a port whose host ends in one letter',
+    markdown: 'Gelesen: ci.x:8443/reset?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] heute.',
+  },
+  {
     name: 'a local address with a port',
     markdown: 'Gelesen: localhost:3000/reset?token=SECRET-TOKEN heute.',
     journalText: 'Gelesen: [link] heute.',

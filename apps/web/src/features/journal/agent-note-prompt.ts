@@ -136,22 +136,25 @@ const earlierDayOf = (day: DayOverview, version: number | null) => {
 const bareAddress = /\b(?:[a-z][\d+.a-z-]*:\/\/|www\.)\S+/giu;
 /**
  * A domain name or an IPv4 address, with or without a port, or a bare name
- * with one, such as `localhost:3000`. No top-level domain has one letter, so
- * `conf.d/server` is a path.
+ * with one, such as `localhost:3000`.
  */
-const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]+|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
-/** A name that ends in a file type, such as `Node.js`. */
-const fileName = String.raw`\.(?:[cm]?js|jsx|tsx?|json)(?::\d+)?`;
+const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]*|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
+/**
+ * A name that reads as a host but is more likely a word or a path: one that
+ * ends in a file type, such as `Node.js`, or, without a port, in one letter,
+ * which no top-level domain is, such as `conf.d`.
+ */
+const pathLikeName = String.raw`\.(?:[cm]?js|jsx|tsx?|json)(?::\d+)?|\.[a-z]`;
 /**
  * An address without a scheme: `//host…`, or a host followed by a path, a
  * query or a fragment, such as `host/…` or `host?token=…`, that doesn't
- * continue a path, so `/etc/conf.d/` stays. Without the slashes, a name that
- * ends in a file type is no host, so `Node.js/Bun` stays. A question mark or
- * hash sign must be followed by a query or a route, so a question that ends
+ * continue a path, so `/etc/conf.d/` stays. Without the slashes, a path-like
+ * name is no host, so `Node.js/Bun` and `conf.d/server` stay. A question mark
+ * or hash sign must be followed by a query or a route, so a question that ends
  * in a host stays.
  */
 const schemelessAddress = new RegExp(
-  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?<!${fileName})(?:\/|\?(?=[\w%/=&-])|#(?=[\w%/=&!-]))\S*`,
+  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?=\/|\?[\w%/=&-]|#[\w%/=&!-])(?<!${pathLikeName})\S+`,
   'giu',
 );
 const storedImageAddress = new RegExp(`${imageRoute}\\S*`, 'giu');
