@@ -51,7 +51,12 @@ export const dayMetricsFor = (
     { mailbox: excludedMarkers.mailbox, count: 3 },
     { mailbox: 'second@example.test', count: 4 },
   ],
-  coverage: [{ source: 'activitywatch', status: 'complete' }],
+  coverage: [
+    { source: 'activity:desk', status: 'complete' },
+    { source: 'github', status: 'complete' },
+    { source: `mail:${excludedMarkers.mailbox}`, status: 'complete' },
+    { source: 'mail:second@example.test', status: 'missing' },
+  ],
   ...overrides,
 });
 

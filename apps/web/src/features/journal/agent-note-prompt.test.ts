@@ -89,6 +89,20 @@ describe('what the model is given', () => {
     expect(dataOf(agentNotePromptOf(partial)).metrics.sentMails).toBeNull();
   });
 
+  it('gives each coverage row by its kind of source, numbered when a kind has several', () => {
+    const data = dataOf(agentNotePromptOf(agentNoteInput()));
+    const expected = [
+      { source: 'activity', status: 'complete' },
+      { source: 'github', status: 'complete' },
+      { source: 'mail 1', status: 'complete' },
+      { source: 'mail 2', status: 'missing' },
+    ];
+    expect(data.metrics.coverage).toEqual(expected);
+    for (const day of data.earlierDays) {
+      expect(day.metrics.coverage).toEqual(expected);
+    }
+  });
+
   it('gives no metrics for earlier days measured under another metricsVersion', () => {
     const input = agentNoteInput({
       history: [
@@ -157,12 +171,17 @@ describe('the instructions', () => {
     expect(prompt.data.startsWith('<day_data>\n{')).toBe(true);
   });
 
-  it('define the split of the screen time under the names the data gives it', () => {
+  it('define the screen time under the names the data gives it', () => {
     expect(instructions).toContain(
-      'focusMinutes is the part of it in blocks of at least 25 minutes on one area, and shortStretchMinutes is the rest.',
+      'activeMinutes is his active screen time, and areas splits it by what he worked on.',
     );
-    expect(instructions).toContain('areas splits the screen time');
     expect(instructions).not.toMatch(estimateWording);
+  });
+
+  it('tell the model that short stretches are how David works', () => {
+    expect(instructions).toContain(
+      'short stretches on one thing are how he works, not a lack of focus.',
+    );
   });
 
   it('trust the day report, and let the journal win where they disagree', () => {
@@ -172,12 +191,14 @@ describe('the instructions', () => {
     );
   });
 
-  it('ask for a judgement of the day, not a retelling', () => {
+  it('ask for an encouraging reading of the day, not a retelling', () => {
     expect(instructions).toContain(
       "don't retell the entry or the report; tell him what you make of it",
     );
-    expect(instructions).toContain('Judge the day.');
-    expect(instructions).toContain('criticize directly');
+    expect(instructions).toContain('let him close the day with a good feeling');
+    expect(instructions).toContain(
+      'Criticize or suggest a change only where something deserves it',
+    );
     expect(instructions).not.toContain('never give the day a score');
   });
 
