@@ -204,6 +204,7 @@ it('marks the note as an agent’s, names the model and keeps it plain text in t
       agentNote: {
         status: 'ready',
         note: 'Ein <b>ruhiger</b> Tag.',
+        brief: 'Ein ruhiger Tag.',
         model: 'Synthetic Model 2',
         basedOnRevision: 2,
         generatedAt: closedAt,
@@ -295,6 +296,7 @@ it('opens the day without a brief when its note was written before briefs', asyn
 
   expect(plainText(html)).toContain('A note from before briefs.');
   expect(plainText(html)).not.toContain('In brief');
+  expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
 });
 
 it('says when the writing moved past the note and offers a new one', async () => {

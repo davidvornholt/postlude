@@ -101,11 +101,14 @@ export const AgentNote = ({
   onRegenerate,
 }: AgentNoteProps) => {
   const line = stateLine(note, closed);
+  // A ready note without a brief was written before briefs existed, and a new
+  // note is the only way that day gets one.
   const offersNewNote =
     closed &&
     (note.status === 'none' ||
       note.status === 'stale' ||
-      note.status === 'failed');
+      note.status === 'failed' ||
+      (note.status === 'ready' && note.brief === null));
   const current = note.status === 'ready' || note.status === 'stale';
 
   return (
