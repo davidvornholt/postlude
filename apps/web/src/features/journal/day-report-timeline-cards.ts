@@ -11,7 +11,9 @@
  *
  * Screen time and focus are named by their area: the mark's own or its row's,
  * and in a timeline that doesn't name areas, the row's label, since each of
- * its areas had a row of its own.
+ * its areas had a row of its own. A run or a prompt says the area of its
+ * row, since only the group heading, which assistive technology doesn't
+ * read, shows it otherwise.
  */
 
 import {
@@ -57,6 +59,10 @@ const pullRequestText = (pr: PullRequest): string =>
 /** A row's label as its card names it, with the row's note where it has one. */
 const rowName = (row: TimelineRow): string =>
   row.note === undefined ? row.label : `${row.label} · ${row.note}`;
+
+/** The area of a line of work, which its row gives its runs and prompts. */
+const rowAreaLines = (row: TimelineRow): ReadonlyArray<string> =>
+  row.area === undefined ? [] : [`Area: ${row.area}`];
 
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;
 
@@ -174,6 +180,7 @@ export const cardOf = (
         title: `Agent running · ${rowName(row)}`,
         lines: [
           span(mark.start, mark.end),
+          ...rowAreaLines(row),
           ...(mark.pullRequests ?? []).map(
             (pr) => `Landed ${pullRequestText(pr)}`,
           ),
@@ -182,7 +189,7 @@ export const cardOf = (
     case 'prompt':
       return {
         title: mark.fromPhone === true ? 'Prompt from the phone' : 'Prompt',
-        lines: [`${clockOf(mark.at)} · ${rowName(row)}`],
+        lines: [`${clockOf(mark.at)} · ${rowName(row)}`, ...rowAreaLines(row)],
       };
     case 'appointment':
       return { title: mark.title, lines: [span(mark.start, mark.end)] };

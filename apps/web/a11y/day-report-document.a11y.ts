@@ -110,6 +110,19 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
   );
   expect(cardTextOf(firstRun, walkedMark(firstRun))).toMatch(landedPullRequest);
 
+  // A run and a prompt in a line of work say its area, which only its group's heading shows.
+  const area = `Area: ${rows[firstRun]?.area}`;
+  for (const _ of laterRows.slice(laterRows.indexOf(firstRun) + 1)) {
+    await page.keyboard.press('ArrowUp');
+  }
+  await page.keyboard.press('Home');
+  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun)));
+  await expect(live).toContainText(area);
+  await page.keyboard.press('ArrowRight');
+  expect(walkedMark(firstRun, 1).kind).toBe('prompt');
+  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun, 1)));
+  await expect(live).toContainText(area);
+
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
   await expect(live).toHaveText('');

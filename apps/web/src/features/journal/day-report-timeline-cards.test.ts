@@ -274,6 +274,27 @@ describe('cards in a timeline that names its areas', () => {
   });
 });
 
+describe('the cards of a line of work', () => {
+  it('say the area of its row for a run and a prompt', () => {
+    const line: TimelineRow = {
+      label: 'Day report timeline',
+      note: '2 threads',
+      area: 'Work',
+      marks: [
+        { kind: 'run', start: at('10:00'), end: at('10:40') },
+        { kind: 'prompt', at: at('10:00') },
+      ],
+    };
+    const areas = ['Learning', 'Work'];
+    expect(cardText(cardFor(line, 0, areas))).toBe(
+      'Agent running · Day report timeline · 2 threads. 10:00–10:40 · 40 min. Area: Work',
+    );
+    expect(cardText(cardFor(line, 1, areas))).toBe(
+      'Prompt. 10:00 · Day report timeline · 2 threads. Area: Work',
+    );
+  });
+});
+
 describe('a moment card', () => {
   it('gives the moment’s label and its time', () => {
     const moments = rowOf('Moments', [
