@@ -99,6 +99,7 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
   expect([...kinds].sort()).toEqual([
     'appointment',
     'mail',
+    'moment',
     'pullRequest',
     'run',
     'screen',
@@ -182,6 +183,77 @@ test("a mark's card shows for a pointer or a tap, and goes again", {
   await expect(markCard(page)).toBeHidden();
 });
 
+/** The row of moments, and its first moment in time. */
+const momentRow = rows.findIndex((row) =>
+  row.marks.some((mark) => mark.kind === 'moment'),
+);
+const firstMoment = walkedMark(momentRow);
+
+/**
+ * Whether the moments' labels show, and those that run into another label or
+ * a tick, or off their track.
+ */
+const momentLabelsOf = (page: playwright.Page) =>
+  drawingOf(page).evaluate((drawing) => {
+    const boxOf = (element: Element) => element.getBoundingClientRect();
+    const labels = [...drawing.querySelectorAll('[data-mark-label]')];
+    const track = labels[0]?.closest('[data-track]');
+    const ticks = [...(track?.querySelectorAll('[data-mark]') ?? [])];
+    const meet = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right &&
+      b.left < a.right &&
+      a.top < b.bottom &&
+      b.top < a.bottom;
+    const edges =
+      track === null || track === undefined ? undefined : boxOf(track);
+    return {
+      shown: labels.length > 0,
+      crossing: labels.flatMap((label, index) =>
+        [...labels.slice(index + 1), ...ticks]
+          .filter((other) => meet(boxOf(label), boxOf(other)))
+          .map(
+            (other) =>
+              `${label.textContent} and ${other.textContent || 'a tick'}`,
+          ),
+      ),
+      offTrack: labels.flatMap((label) =>
+        edges !== undefined &&
+        (boxOf(label).left < edges.left - 0.5 ||
+          boxOf(label).right > edges.right + 0.5)
+          ? [label.textContent]
+          : [],
+      ),
+    };
+  });
+
+test("a moment's label shows on its row, and pointing at it shows the moment's card", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountEvening(page, 'report');
+  await openReport(page);
+  if (firstMoment.kind !== 'moment') {
+    throw new Error('The report has no moment.');
+  }
+  const label = page.locator('[data-mark-label]', {
+    hasText: firstMoment.label,
+  });
+  await label.scrollIntoViewIfNeeded();
+  await expect(label).toBeVisible();
+  expect(await momentLabelsOf(page)).toEqual({
+    shown: true,
+    crossing: [],
+    offTrack: [],
+  });
+
+  const { x, y } = await middleOf(label);
+  await page.mouse.move(x, y);
+  await expect(markCard(page)).toBeVisible();
+  await expect(markCard(page)).toContainText(firstMoment.label);
+  // A pointer's card is not read out: the keyboard reaches the same moment.
+  await expect(liveRegion(page)).toHaveText('');
+});
+
 /** The first stretch of screen time, whose card is the widest a timeline shows. */
 const screenRow = rows.findIndex((row) =>
   row.marks.some((mark) => mark.kind === 'screen'),
@@ -225,7 +297,7 @@ for (const width of [320, 390]) {
       expect(next === undefined || next.left - span.right >= 4).toBe(true);
       expect(span.right).toBeLessThanOrEqual(width);
     }
-    // An area's total leaves its label room for a word or so.
+    // A row's total leaves its label room for a word or so.
     const labelWidths = await drawingOf(page).evaluate((drawing) =>
       [...drawing.querySelectorAll('span.truncate')]
         .filter((label) => label.nextElementSibling !== null)
@@ -233,6 +305,11 @@ for (const width of [320, 390]) {
     );
     expect(labelWidths.length).toBeGreaterThan(0);
     expect(Math.min(...labelWidths)).toBeGreaterThanOrEqual(40);
+    expect(await momentLabelsOf(page)).toEqual({
+      shown: true,
+      crossing: [],
+      offTrack: [],
+    });
     expect(await scrollsSideways(page)).toBe(false);
 
     // So does the widest card, a stretch of screen time with its focus line.

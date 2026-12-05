@@ -163,7 +163,7 @@ describe('a report as plain text', () => {
     );
   });
 
-  it("leaves a timeline's cards out, so search never finds a window title or a mail subject", () => {
+  it("leaves a timeline's marks and areas out, so search never finds a window title, a mail subject or a moment", () => {
     const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
     const read = readReportDocument({
       version: 1,
@@ -172,7 +172,23 @@ describe('a report as plain text', () => {
           kind: 'timeline',
           heading: 'Timeline',
           notes: ['Mail was read from one mailbox'],
+          areas: ['Side projects'],
           groups: [
+            {
+              title: 'Day',
+              rows: [
+                {
+                  label: 'Moments',
+                  marks: [
+                    {
+                      kind: 'moment',
+                      at: at('09:30'),
+                      label: 'Decided on Opus',
+                    },
+                  ],
+                },
+              ],
+            },
             {
               title: 'Screen time',
               rows: [
@@ -181,6 +197,7 @@ describe('a report as plain text', () => {
                   marks: [
                     {
                       kind: 'screen',
+                      area: 'Side projects',
                       start: at('09:00'),
                       end: at('10:00'),
                       minutes: 60,

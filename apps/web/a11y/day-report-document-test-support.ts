@@ -21,8 +21,10 @@ import type { Span } from './frame-recording-test-support.ts';
 
 export const widen = { name: 'Widen the timeline' } as const;
 
+const timeline = reportTimeline();
+
 /** The report document's timeline rows, in the order the drawing shows them. */
-export const rows: ReadonlyArray<TimelineRow> = reportTimeline().groups.flatMap(
+export const rows: ReadonlyArray<TimelineRow> = timeline.groups.flatMap(
   (group) => group.rows,
 );
 
@@ -53,7 +55,7 @@ export const cardTextOf = (rowIndex: number, mark: TimelineMark): string => {
   if (row === undefined) {
     throw new Error(`There is no row ${rowIndex}.`);
   }
-  return cardText(cardOf(mark, row));
+  return cardText(cardOf(mark, row, timeline.areas));
 };
 
 export const drawingOf = (page: playwright.Page): playwright.Locator =>

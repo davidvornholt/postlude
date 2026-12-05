@@ -3,9 +3,10 @@
  * by pointing at it, by tapping it, or with the arrow keys once the drawing
  * has focus.
  *
- * A pointer shows the card of the mark nearest it, and the card stays while
- * the pointer moves onto it, so it can be read and its words selected; it goes
- * a moment after the pointer leaves both. A tap shows a mark's card and a
+ * A pointer shows the card of the mark nearest it, or of the moment whose
+ * label it is on, and the card stays while the pointer moves onto it, so it
+ * can be read and its words selected; it goes a moment after the pointer
+ * leaves both. A tap shows a mark's card and a
  * second tap, or one anywhere else, hides it, and so does scrolling. A mouse
  * press never keeps a card: it stays only while the pointer does. From the
  * keyboard, which shows a card only on focus that `:focus-visible` matches,
@@ -156,11 +157,31 @@ const useDismissal = (
   }, [active, hide, inside]);
 };
 
-/** The mark nearest a pointer on a track, if one is within its reach. */
+/** The moment whose label a pointer is on, as `row:mark`. */
+const labelledMarkOf = (target: Element): MarkAt | undefined => {
+  const id =
+    target.closest<HTMLElement>('[data-mark-label]')?.dataset.markLabel;
+  const [row, mark] = (id ?? '').split(':').map(Number);
+  return row === undefined ||
+    mark === undefined ||
+    !Number.isInteger(row) ||
+    !Number.isInteger(mark)
+    ? undefined
+    : { row, mark };
+};
+
+/**
+ * The mark nearest a pointer on a track, if one is within its reach, or the
+ * moment whose label the pointer is on.
+ */
 const markAtPointerOf = (
   places: ReadonlyArray<ReadonlyArray<MarkPlace>>,
   event: PointerEvent,
 ): MarkAt | undefined => {
+  const labelled = labelledMarkOf(event.target as Element);
+  if (labelled !== undefined) {
+    return labelled;
+  }
   const track = (event.target as Element).closest<HTMLElement>('[data-track]');
   const row = Number(track?.dataset.track);
   const rect = track?.getBoundingClientRect();

@@ -1,7 +1,10 @@
 /**
  * The day report's timeline block: its heading, with the control that widens
  * the timeline beside it, the drawing (`day-report-timeline-drawing.tsx`), its
- * legend, and the notes on what it may be missing.
+ * legend, and the notes on what it may be missing. The legend gives the colors
+ * of the areas the timeline holds, where it names them, each with a stretch of
+ * screen time, and then its other kinds of mark, each drawn as the drawing
+ * draws a mark of it in no area's color.
  *
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
@@ -15,14 +18,17 @@ import { useId, useMemo } from 'react';
 
 import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
 import {
+  areaLegendOf,
   axisOf,
+  kindPaintOf,
   type LegendKind,
   legendOf,
+  type MarkPaint,
 } from '../day-report-timeline-layout.ts';
 import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
 import type { BlockProps } from './day-report-blocks.tsx';
 import { ReportHeading } from './day-report-text.tsx';
-import { markShapeClass } from './day-report-timeline-classes.ts';
+import { markClass } from './day-report-timeline-classes.ts';
 import { TimelineDrawing } from './day-report-timeline-drawing.tsx';
 import { JournalIconButton } from './journal-icon-button.tsx';
 import { useTimelineWidth } from './use-timeline-width.ts';
@@ -38,15 +44,25 @@ const pointKinds: ReadonlySet<LegendKind> = new Set([
   'phonePrompt',
   'pullRequest',
   'mail',
+  'moment',
 ]);
 
-const Swatch = ({ kind }: { readonly kind: LegendKind }) => (
+const Swatch = ({
+  kind,
+  paint,
+}: {
+  readonly kind: LegendKind;
+  readonly paint: MarkPaint;
+}) => (
   <span className="relative inline-block h-[18px] w-4 shrink-0">
     <span
-      className={`absolute ${pointKinds.has(kind) ? 'left-1/2' : 'inset-x-0'} ${markShapeClass[kind]}`}
+      className={`absolute ${pointKinds.has(kind) ? 'left-1/2' : 'inset-x-0'} ${markClass(kind, paint, false)}`}
     />
   </span>
 );
+
+const legendClass = 'flex flex-wrap gap-x-4 gap-y-1 text-ink-muted text-xs';
+const legendItemClass = 'inline-flex items-center gap-1.5';
 
 export const TimelineView = ({
   block,
@@ -56,6 +72,7 @@ export const TimelineView = ({
 }: BlockProps<TimelineBlock> & TimelineWidthProps) => {
   const axis = useMemo(() => axisOf(block), [block]);
   const legend = useMemo(() => legendOf(block), [block]);
+  const areaLegend = useMemo(() => areaLegendOf(block), [block]);
   const headingId = useId();
   const width = useTimelineWidth(wide);
 
@@ -87,13 +104,23 @@ export const TimelineView = ({
               block={block}
               label={`${block.heading}: a drawing of the day by the hour`}
             />
+            {areaLegend.length === 0 ? null : (
+              <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
+                {areaLegend.map(({ label, paint }) => (
+                  <li className={legendItemClass} key={label}>
+                    <Swatch kind="screen" paint={paint} />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            )}
             <ul
               aria-hidden={true}
-              className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-ink-muted text-xs"
+              className={`${areaLegend.length === 0 ? 'mt-3' : 'mt-1'} ${legendClass}`}
             >
               {legend.map(([kind, text]) => (
-                <li className="inline-flex items-center gap-1.5" key={kind}>
-                  <Swatch kind={kind} />
+                <li className={legendItemClass} key={kind}>
+                  <Swatch kind={kind} paint={kindPaintOf(block.areas, kind)} />
                   {text}
                 </li>
               ))}

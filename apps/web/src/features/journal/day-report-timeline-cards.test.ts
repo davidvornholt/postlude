@@ -8,8 +8,8 @@ import type {
 
 const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
 
-const cardFor = (row: TimelineRow, index = 0) =>
-  cardOf(row.marks[index] as TimelineMark, row);
+const cardFor = (row: TimelineRow, index = 0, areas?: ReadonlyArray<string>) =>
+  cardOf(row.marks[index] as TimelineMark, row, areas);
 
 const rowOf = (label: string, marks: TimelineRow['marks']): TimelineRow => ({
   label,
@@ -230,5 +230,55 @@ describe('the other cards', () => {
     expect(cardText(cardFor(thread, 1))).toBe(
       'Prompt from the phone. 10:58 · Parser refactor · demo',
     );
+  });
+});
+
+describe('cards in a timeline that names its areas', () => {
+  const areas = ['Learning', 'Work', 'Leisure'];
+
+  it('names the area of a stretch of screen time and of a focus block, not the row they sit in', () => {
+    const screen = rowOf('Screen', [
+      {
+        kind: 'screen',
+        area: 'Work',
+        start: at('09:00'),
+        end: at('10:00'),
+        minutes: 60,
+      },
+      { kind: 'screen', start: at('10:00'), end: at('10:20'), minutes: 20 },
+    ]);
+    const focus = rowOf('Focus', [
+      {
+        kind: 'focus',
+        area: 'Learning',
+        start: at('08:00'),
+        end: at('09:00'),
+      },
+      { kind: 'focus', start: at('14:00'), end: at('15:00') },
+    ]);
+    expect(cardFor(screen, 0, areas).title).toBe('Screen time · Work');
+    expect(cardFor(screen, 1, areas).title).toBe('Screen time · No area');
+    expect(cardFor(focus, 0, areas).title).toBe('Focus · Learning');
+    expect(cardFor(focus, 1, areas).title).toBe('Focus');
+  });
+
+  it("takes a mark's area from its row where the mark names none", () => {
+    const leisure: TimelineRow = {
+      label: 'Evening',
+      area: 'Leisure',
+      marks: [
+        { kind: 'screen', start: at('19:00'), end: at('20:00'), minutes: 60 },
+      ],
+    };
+    expect(cardFor(leisure, 0, areas).title).toBe('Screen time · Leisure');
+  });
+});
+
+describe('a moment card', () => {
+  it('gives the moment’s label and its time', () => {
+    const moments = rowOf('Moments', [
+      { kind: 'moment', at: at('14:32'), label: 'PR #221 landed' },
+    ]);
+    expect(cardText(cardFor(moments))).toBe('PR #221 landed. 14:32');
   });
 });
