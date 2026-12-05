@@ -8,7 +8,10 @@
  * all of its label. Where no lane has, the label is cut short in the lane
  * with the most room, and left to the moment's card where even a few letters
  * don't fit; the tick always stays. A tick that every lane's label already
- * covers cuts the label short that keeps the most of itself, to make room.
+ * covers cuts the label short that keeps the most of itself, to make room,
+ * or where none can be cut far enough, leaves to its card the label of the
+ * lane whose last tick lies furthest back. Where more moments than lanes
+ * fall at one time, their ticks may meet, but never a label.
  *
  * Labels are measured by their length in letters rather than in the browser,
  * so the server lays them out as the browser does. The estimate is a little
@@ -82,29 +85,41 @@ const clears = (last: Placed | undefined, x: number): boolean =>
   last === undefined || endOf(last) + labelGapPx <= x - tickPx;
 
 /**
- * The lane whose last label, cut short, clears a tick at `x` and keeps the
- * most of itself, with that label cut, or nothing where no label can be cut
- * far enough. A label left without the room for a few letters is dropped.
+ * Makes room for a tick at `x` where no lane has it, in the lane whose last
+ * label, cut short, clears the tick and keeps the most of itself, or else in
+ * the lane whose last tick lies furthest back, whose label it leaves to its
+ * card. A label left without the room for a few letters is dropped. Only a
+ * lane's last mark can reach past its tick, so the lane is then clear of
+ * labels from `x` on.
  */
-const cutFor = (
+const makeRoom = (
   lasts: ReadonlyArray<Placed>,
   x: number,
 ): { readonly lane: number; readonly cut: Placed } | undefined => {
   const [best] = lasts
-    .flatMap((last, lane) =>
-      last.side === 'after' && last.x + tickPx + labelGapPx <= x - tickPx
-        ? [{ lane, last, room: x - tickPx - labelGapPx - last.x - tickGapPx }]
-        : [],
-    )
-    .sort((a, b) => b.room - a.room);
+    .map((last, lane) => ({
+      lane,
+      last,
+      clears: last.x + tickPx + labelGapPx <= x - tickPx,
+      room: x - tickPx - labelGapPx - last.x - tickGapPx,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.clears) - Number(a.clears) ||
+        b.room - a.room ||
+        a.lane - b.lane,
+    );
   if (best === undefined) {
     return;
   }
   const { side: _dropped, ...tickOnly } = best.last;
+  if (best.last.side !== 'after') {
+    return { lane: best.lane, cut: best.last };
+  }
   return {
     lane: best.lane,
     cut:
-      best.room >= shortestLabelPx
+      best.clears && best.room >= shortestLabelPx
         ? { ...best.last, room: best.room }
         : { ...tickOnly, room: 0 },
   };
@@ -154,7 +169,7 @@ export const momentLayoutOf = (
     );
     let open = lanes.filter((lane) => clears(lasts[lane], moment.x));
     if (open.length === 0) {
-      const freed = cutFor(lasts, moment.x);
+      const freed = makeRoom(lasts, moment.x);
       if (freed !== undefined) {
         put(freed.cut);
         open = [freed.lane];

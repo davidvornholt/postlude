@@ -25,27 +25,66 @@ const extentOf = (input: MomentInput, place: MomentPlace) => {
   return { from: input.x - 1, to: input.x + 1 };
 };
 
-/** Every two moments in one lane whose ticks or labels run into each other. */
+type Piece = {
+  readonly name: string;
+  readonly lane: number;
+  readonly label: boolean;
+  readonly from: number;
+  readonly to: number;
+};
+
+/** A placed moment's tick, and its label where it shows one. */
+const piecesOf = (
+  input: MomentInput,
+  place: MomentPlace,
+): ReadonlyArray<Piece> => {
+  const tick = {
+    name: `tick ${place.mark}`,
+    lane: place.lane,
+    label: false,
+    from: input.x - 1,
+    to: input.x + 1,
+  };
+  if (place.side === undefined) {
+    return [tick];
+  }
+  const { from, to } = extentOf(input, place);
+  const label =
+    place.side === 'after'
+      ? { from: input.x + tickGapPx, to }
+      : { from, to: input.x - tickGapPx };
+  return [
+    tick,
+    { name: `label ${place.mark}`, lane: place.lane, label: true, ...label },
+  ];
+};
+
+/**
+ * Every label that runs into another label or a tick in its lane. Ticks may
+ * meet where more moments than lanes fall at one time.
+ */
 const collisionsOf = (
   inputs: ReadonlyArray<MomentInput>,
   places: ReadonlyArray<MomentPlace>,
 ): ReadonlyArray<string> => {
-  const extents = places.map((place) => {
+  const pieces = places.flatMap((place) => {
     const input = inputs.find((each) => each.mark === place.mark);
     if (input === undefined) {
       throw new Error(`No moment ${place.mark}`);
     }
-    return { place, ...extentOf(input, place) };
+    return piecesOf(input, place);
   });
-  return extents.flatMap((a, index) =>
-    extents
+  return pieces.flatMap((a, index) =>
+    pieces
       .slice(index + 1)
       .filter(
-        (b) => a.place.lane === b.place.lane && a.from < b.to && b.from < a.to,
+        (b) =>
+          (a.label || b.label) &&
+          a.lane === b.lane &&
+          a.from < b.to &&
+          b.from < a.to,
       )
-      .map(
-        (b) => `${a.place.mark} and ${b.place.mark} in lane ${a.place.lane}`,
-      ),
+      .map((b) => `${a.name} and ${b.name} in lane ${a.lane}`),
   );
 };
 
@@ -145,6 +184,27 @@ describe('the moments of a row', () => {
     expect(places).toHaveLength(4);
     expect(places.some(({ side }) => side === undefined)).toBe(true);
     expect(collisionsOf(inputs, places)).toEqual([]);
+  });
+
+  it('keeps the labels clear of a crowd of moments more than its lanes hold', () => {
+    const label = 'A fairly long label';
+    const crowd = [100, 100, 100, 106, 120].map((x, index) =>
+      moment(index, x, label),
+    );
+    const { lanes, places } = momentLayoutOf(crowd, 640);
+    expect(lanes).toBe(3);
+    expect(places).toHaveLength(5);
+    expect(
+      places.filter(({ side }) => side !== undefined).length,
+    ).toBeGreaterThan(0);
+    expect(collisionsOf(crowd, places)).toEqual([]);
+
+    const atOnce = [0, 1, 2, 3, 4, 5].map((index) =>
+      moment(index, 300, `${label} ${index}`),
+    );
+    const together = momentLayoutOf(atOnce, 640);
+    expect(together.places).toHaveLength(6);
+    expect(collisionsOf(atOnce, together.places)).toEqual([]);
   });
 
   it('never runs a label into another or over a tick, nor off the track, at the narrowest width', () => {
