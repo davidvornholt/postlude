@@ -136,19 +136,22 @@ const earlierDayOf = (day: DayOverview, version: number | null) => {
 const bareAddress = /\b(?:[a-z][\d+.a-z-]*:\/\/|www\.)\S+/giu;
 /**
  * A domain name or an IPv4 address, with or without a port, or a bare name
- * with one, such as `localhost:3000`. A name that ends in a file type no
- * top-level domain uses, such as `Node.js`, is no host, so `Node.js/Bun` stays.
+ * with one, such as `localhost:3000`. No top-level domain has one letter, so
+ * `conf.d/server` is a path.
  */
-const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.(?!(?:[cm]?js|jsx|tsx?|json)\b)[a-z][\da-z-]*|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
+const host = String.raw`(?:[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]+|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|[a-z][\da-z-]*:\d+`;
+/** A name that ends in a file type, such as `Node.js`. */
+const fileName = String.raw`\.(?:[cm]?js|jsx|tsx?|json)(?::\d+)?`;
 /**
  * An address without a scheme: `//host…`, or a host followed by a path, a
  * query or a fragment, such as `host/…` or `host?token=…`, that doesn't
- * continue a path, so `/etc/conf.d/` stays. A question mark or hash sign
- * must be followed by a query or a route, so a question that ends in a host
- * stays.
+ * continue a path, so `/etc/conf.d/` stays. Without the slashes, a name that
+ * ends in a file type is no host, so `Node.js/Bun` stays. A question mark or
+ * hash sign must be followed by a query or a route, so a question that ends
+ * in a host stays.
  */
 const schemelessAddress = new RegExp(
-  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?:\/|[?#](?=[\w%/=&-]))\S*`,
+  String.raw`\/\/(?:${host})\S*|(?<![\w./-])(?:${host})(?<!${fileName})(?:\/|\?(?=[\w%/=&-])|#(?=[\w%/=&!-]))\S*`,
   'giu',
 );
 const storedImageAddress = new RegExp(`${imageRoute}\\S*`, 'giu');

@@ -150,6 +150,16 @@ const addressCases = [
     journalText: 'Gelesen: [link] heute.',
   },
   {
+    name: 'an address without a scheme with a hashbang route',
+    markdown: 'Gelesen: portal.secret.test#!/reset?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] heute.',
+  },
+  {
+    name: 'an address that starts with two slashes and whose host ends like a file name',
+    markdown: 'Gelesen: //build.js/reset?token=SECRET-TOKEN heute.',
+    journalText: 'Gelesen: [link] heute.',
+  },
+  {
     name: 'an address without a scheme that starts with two slashes',
     markdown: 'Gelesen: //secret.test/reset?token=SECRET-TOKEN heute.',
     journalText: 'Gelesen: [link] heute.',
@@ -190,7 +200,7 @@ describe('the journal text as the model reads it', () => {
 
   it('keeps prose and paths that only look like addresses', () => {
     const journalMarkdown =
-      'Node.js/Bun oder Next.js/React, and/or, 1.5/2 und 3.5/5, um 12:30/13:00; apps/web/src/main.ts, ./scripts/serve.ts, ~/dev/postlude und /etc/conf.d/server. Kennst du example.test? Oder Node.js?';
+      'Node.js/Bun oder Next.js/React, and/or, 1.5/2 und 3.5/5, um 12:30/13:00; apps/web/src/main.ts, ./scripts/serve.ts, ~/dev/postlude, /etc/conf.d/server und conf.d/server. Kennst du example.test? Oder Node.js?';
     const prompt = agentNotePromptOf(
       agentNoteInput({
         entry: { ...emptyJournalEntry(noteDay), journalMarkdown },
@@ -230,8 +240,7 @@ describe('the journal text as the model reads it', () => {
         }),
       ),
     );
-    // Reading the Markdown takes part of this; hiding addresses in all of it
-    // took over a minute.
+    // Reading the Markdown takes part of this.
     const quickly = 1000;
     expect(performance.now() - started).toBeLessThan(quickly);
     expect(data.journalTextCut).toBe(true);
