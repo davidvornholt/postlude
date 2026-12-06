@@ -1,6 +1,12 @@
 /*
  * Postlude visual tokens. This file is the source of truth, and the Tailwind
  * palette is disabled so application code can only use these semantic values.
+ *
+ * The picture behind them: a written day is a lit window. The calendar is the
+ * front of a house, the year is a street of such houses, and a day's own page
+ * is the room behind its window. The wall is aubergine by night and pale
+ * plaster by day, the glass of a window is dark in both, and the light in it
+ * is the same warm light in both.
  */
 
 @layer overrides {
@@ -11,109 +17,123 @@
     /*
      * Faces resolve through tokens for the same reason colors do, so a subtree
      * that redefines them re-sets the type of everything below it. They carry no
-     * dark-mode variant — a color scheme does not change which typeface is right.
+     * dark-mode variant: a color scheme does not change which typeface is right.
      *
-     * Fraunces carries an optical size axis, so its display cut sharpens on its
-     * own as the type grows; Inter stays quiet and holds tabular figures.
+     * Signika sets everything the app says: labels, dates, figures, headings.
+     * Its zero has no slash, its figures can be set tabular, and it carries a
+     * grade axis, so light type on a dark wall can be drawn a little thinner
+     * without changing its width (`--pl-type-grade`). Vollkorn sets everything
+     * that was written: the journal, the morning's notes, an agent's words.
      *
      * The monospace face is the device's own and is loaded by nobody. It sets
-     * the one thing markdown can hold that the other two cannot say — a fenced
-     * code block, where the alignment is the content — and a journal that
+     * the one thing markdown can hold that the other two cannot say, a fenced
+     * code block, where the alignment is the content, and a journal that
      * contains one every few months does not deserve a third webfont for it.
      */
-    --pl-font-display: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
-    --pl-font-sans: "Inter Variable", system-ui, sans-serif;
+    --pl-font-sans: "Signika Variable", system-ui, sans-serif;
+    --pl-font-serif: "Vollkorn Variable", "Iowan Old Style", Georgia, serif;
     --pl-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
-    --pl-background: oklch(0.96 0.015 85);
-    /* The page is flat on purpose: a raised surface would be a card, and this
-       design has none. The token still exists so every utility resolves. */
-    --pl-surface: oklch(0.96 0.015 85);
-    --pl-surface-sunken: oklch(0.93 0.015 85);
+    /* Dark type on a pale ground is drawn at the face's own weight. */
+    --pl-type-grade: 0;
 
-    --pl-ink: oklch(0.25 0.02 50);
-    --pl-ink-muted: oklch(0.45 0.02 52);
-    --pl-ink-faint: oklch(0.5 0.018 52);
+    /*
+     * The house by day. The wall is lime-washed plaster with a little of the
+     * aubergine left in it, and it is the ground of everything seen from
+     * outside: the bar at the top, the week above a day, the calendar,
+     * Insights and search. `surface` is the wall again, because nothing here
+     * is a raised card, and the token exists so every utility resolves.
+     * `surface-sunken` is a recess in the wall.
+     */
+    --pl-background: oklch(0.945 0.016 318);
+    --pl-surface: oklch(0.945 0.016 318);
+    --pl-surface-sunken: oklch(0.905 0.022 318);
 
-    --pl-primary: oklch(0.43 0.085 155);
-    --pl-primary-strong: oklch(0.37 0.085 155);
-    --pl-on-primary: oklch(0.96 0.015 85);
-    --pl-primary-subtle: oklch(0.92 0.03 155);
+    /*
+     * The room is the inside of a day, the ground its page is written on. By
+     * day it is warmer and brighter than the wall outside, so stepping into a
+     * day reads as stepping in. `room-sunken` is a well in it, for a field.
+     */
+    --pl-room: oklch(0.975 0.01 85);
+    --pl-room-sunken: oklch(0.94 0.014 85);
 
-    /* Clay: the welcome, never the structure. Held at this lightness because it
-       has to clear 4.5:1 as text on the palest ground it can be set on. */
-    --pl-accent: oklch(0.5 0.11 40);
-    --pl-accent-subtle: oklch(0.93 0.03 40);
+    --pl-ink: oklch(0.25 0.07 318);
+    --pl-ink-muted: oklch(0.42 0.06 318);
+    --pl-ink-faint: oklch(0.47 0.055 318);
 
-    --pl-positive: oklch(0.45 0.11 150);
-    --pl-critical: oklch(0.45 0.14 30);
-    --pl-critical-subtle: oklch(0.93 0.03 30);
+    /*
+     * The colour of an action. By day it is the wall's own aubergine at full
+     * strength, because a lamp cannot be seen in daylight.
+     */
+    --pl-primary: oklch(0.38 0.13 322);
+    --pl-primary-strong: oklch(0.3 0.115 322);
+    --pl-on-primary: oklch(0.975 0.01 85);
 
-    --pl-border: oklch(0.85 0.015 82);
-    --pl-border-strong: oklch(0.72 0.02 80);
+    --pl-critical: oklch(0.45 0.15 28);
+    --pl-critical-subtle: oklch(0.92 0.035 28);
+
+    --pl-border: oklch(0.86 0.025 318);
+    --pl-border-strong: oklch(0.7 0.04 318);
 
     /* Shadows sit under things that float, and nothing here floats. */
     --pl-shadow-card: none;
     --pl-shadow-featured: none;
 
     /*
-     * The activity ramp is sequential: one hue, lightness moving one way only, so
-     * q1 through q4 move toward more activity. Neighbouring steps sit at least
-     * 0.1 apart in lightness, enough to tell apart in a 12px square. The light
-     * ramp leans a little toward blue-green as it darkens, which keeps its
-     * darkest steps inside sRGB. `heat-none` is the unwritten day and
-     * deliberately sits with the surfaces rather than on the ramp. Its
-     * contrasting outline, not this fill, is what marks it as empty.
+     * A window. `pane` is its glass, dark in both schemes, because light only
+     * shows on dark glass. `pane-empty` is the glass of a day nothing was
+     * written on, which by day is hardly darker than the wall, so the written
+     * days are what the eye finds. `sill` is the ledge every window stands on.
+     * `on-pane` is type set on the glass itself, such as the name of a rating.
      */
-    --pl-heat-none: oklch(0.93 0.015 85);
-    --pl-heat-none-mark: oklch(0.6 0.02 80);
-    --pl-heat-q1: oklch(0.61 0.1 152);
-    --pl-heat-q2: oklch(0.5 0.11 155);
-    --pl-heat-q3: oklch(0.39 0.085 160);
-    --pl-heat-q4: oklch(0.28 0.06 162);
+    --pl-pane: oklch(0.215 0.056 310);
+    --pl-pane-empty: oklch(0.885 0.026 318);
+    --pl-sill: oklch(0.76 0.04 318);
+    --pl-on-pane: oklch(0.93 0.03 86);
+    --pl-on-pane-muted: oklch(0.79 0.035 318);
 
     /*
-     * Every rating of the day is three steps on one scale, and each step has
-     * one color wherever an answer shows: energy runs drained, okay, fresh;
-     * progress little, solid, a lot; the repeat question no, partly, yes. Told
-     * by color rather than by steps of the ramp, because in a 12px square
-     * three shades of one green read as one. Low is a spent umber rather than
-     * the critical red, because a low day is not an error. The middle is
-     * ochre. High is the app's own green, at the primary hue.
+     * The light in a window says how the day was rated, and every rating is
+     * three steps on one scale: energy runs drained, okay, fresh; progress
+     * little, solid, a lot; the repeat question no, partly, yes. A low day
+     * burns dim and orange, a middle one amber, a high one bright and pale,
+     * so the scale reads as more light and never as good against bad.
+     * `rating-none` is the grey light of a day that was written but not rated.
      *
-     * At the primary's own lightness the green would be the umber's twin for a
-     * reader without red-green vision, so it is lifted, just as far as it
-     * takes, to sit between the umber and the ochre. That lift also keeps it
-     * apart from `--pl-primary`, and a rating is only ever a filled mark among
-     * its siblings, while focus and the current place are outlines and
-     * underlines, so a green answer never reads as where you are.
-     * `theme-audit.ts` measures each pair under simulation, and each mark
-     * against the page.
+     * The steps climb in lightness by a tenth or more each, so they stay in
+     * order without colour vision, and `theme-audit.ts` measures each pair
+     * under simulation and each against the glass. They are the same in both
+     * schemes, because the glass they burn in is.
      *
      * A chosen answer on the day page is filled with its step, and its label
-     * is set in that step's `on-rating` color, which clears 4.5:1 on it.
+     * is set in that step's `on-rating` colour, which clears 4.5:1 on it.
      */
-    --pl-rating-low: oklch(0.44 0.1 50);
-    --pl-rating-middle: oklch(0.61 0.12 84);
-    --pl-rating-high: oklch(0.52 0.09 155);
-    --pl-on-rating-low: oklch(0.96 0.015 85);
-    --pl-on-rating-middle: oklch(0.2 0.02 50);
-    --pl-on-rating-high: oklch(0.96 0.015 85);
-
-    /* The deep register: the one separate surface, an ink-ground under light
-       type, kept to a section or two a page. */
-    --pl-deep-ground: oklch(0.24 0.02 55);
-    --pl-deep-ink: oklch(0.94 0.015 85);
-    --pl-deep-ink-muted: oklch(0.76 0.016 80);
-    --pl-deep-rule: oklch(0.54 0.02 60);
+    --pl-rating-none: oklch(0.51 0.03 300);
+    --pl-rating-low: oklch(0.62 0.105 62);
+    --pl-rating-middle: oklch(0.77 0.115 72);
+    --pl-rating-high: oklch(0.92 0.08 95);
+    --pl-on-rating-low: oklch(0.17 0.045 320);
+    --pl-on-rating-middle: oklch(0.2 0.05 320);
+    --pl-on-rating-high: oklch(0.2 0.05 320);
 
     /*
-     * The day report's timeline. Its bars are screen time, an agent running,
-     * and an appointment, and its points are a prompt (in ink), a landed pull
-     * request, and a sent mail. Each family is told apart by color as well as
-     * by its rows and shapes, so `theme-audit.ts` holds every pair in a family
-     * apart under each kind of color vision, and every mark to 3:1 against
-     * the page and the sunken ground.
+     * The ink a day's own writing is set in. By night it takes the colour of
+     * the day's light, so a drained day reads dimmer than a fresh one; by day
+     * every day is written in the same ink, because amber cannot be read on a
+     * pale page.
+     */
+    --pl-day-ink-none: oklch(0.25 0.07 318);
+    --pl-day-ink-low: oklch(0.25 0.07 318);
+    --pl-day-ink-middle: oklch(0.25 0.07 318);
+    --pl-day-ink-high: oklch(0.25 0.07 318);
+
+    /*
+     * The day report's timeline, which is drawn in the room. Its bars are
+     * screen time, an agent running, and an appointment, and its points are a
+     * prompt (in ink), a landed pull request, and a sent mail. Each family is
+     * told apart by color as well as by its rows and shapes, so
+     * `theme-audit.ts` holds every pair in a family apart under each kind of
+     * color vision, and every mark to 3:1 against the room and its well.
      */
     --pl-timeline-screen: oklch(0.4 0.09 155);
     --pl-timeline-run: oklch(0.6 0.045 60);
@@ -126,14 +146,13 @@
      * block lists them, so an area keeps its color from day to day. Stretches
      * of screen time in any two areas can sit side by side in one row, so
      * `theme-audit.ts` holds every pair apart under each kind of color
-     * vision, not only neighbours in this list, and each clear of the page.
+     * vision, not only neighbours in this list, and each clear of the room.
      * Lightness does much of that work, so some hues come as a lighter and a
      * darker one, such as the two greens. The values were searched for, not
-     * picked by eye: inside OKLCH lightness 0.43 to 0.78 in this scheme and
-     * 0.48 to 0.7 in the dark one, with chroma of at least 0.1, where a hue
-     * still reads as a color, eight is about as many as stay apart. A
-     * timeline that colors by area draws its other marks in a neutral ink,
-     * so these need not stay apart from the kinds' colors above.
+     * picked by eye: with chroma of at least 0.1, where a hue still reads as
+     * a color, eight is about as many as stay apart. A timeline that colors
+     * by area draws its other marks in a neutral ink, so these need not stay
+     * apart from the kinds' colors above.
      */
     --pl-timeline-area-1: oklch(0.49 0.17 257);
     --pl-timeline-area-2: oklch(0.61 0.17 43);
@@ -147,67 +166,62 @@
 }
 
 /*
- * Dark mode is not a second palette: the page becomes the deep register's
- * world, growing out of its ground and its ink. The register then has to
- * separate from the page some other way, or turning to it would stop feeling
- * like turning a page and start feeling like nothing happened. It lifts rather
- * than inverting: a parchment panel in a dark room is a lamp shining out of the
- * page, and the journal is written in the evening.
+ * The house by night, which is when the journal is written. The wall turns
+ * aubergine and the room behind a window is darker and a little bluer than
+ * the wall, the colour of glass seen from inside. The windows keep their
+ * glass and their light.
  */
 @media (prefers-color-scheme: dark) {
   @layer overrides {
     :root {
-      --pl-background: oklch(0.23 0.018 55);
-      --pl-surface: oklch(0.23 0.018 55);
-      --pl-surface-sunken: oklch(0.2 0.014 55);
+      /* Light type glows on a dark ground, so it is drawn a little thinner. */
+      --pl-type-grade: -30;
 
-      --pl-ink: oklch(0.93 0.015 85);
-      --pl-ink-muted: oklch(0.75 0.016 80);
-      --pl-ink-faint: oklch(0.7 0.016 78);
+      --pl-background: oklch(0.285 0.062 318);
+      --pl-surface: oklch(0.285 0.062 318);
+      --pl-surface-sunken: oklch(0.24 0.056 312);
 
-      --pl-primary: oklch(0.72 0.09 155);
-      --pl-primary-strong: oklch(0.8 0.09 155);
-      --pl-on-primary: oklch(0.2 0.03 155);
-      --pl-primary-subtle: oklch(0.3 0.04 155);
+      --pl-room: oklch(0.25 0.055 306);
+      --pl-room-sunken: oklch(0.2 0.048 306);
 
-      --pl-accent: oklch(0.72 0.1 45);
-      --pl-accent-subtle: oklch(0.3 0.04 45);
+      --pl-ink: oklch(0.93 0.03 86);
+      --pl-ink-muted: oklch(0.79 0.035 318);
+      --pl-ink-faint: oklch(0.73 0.035 318);
 
-      --pl-positive: oklch(0.72 0.1 150);
-      --pl-critical: oklch(0.71 0.14 30);
-      --pl-critical-subtle: oklch(0.3 0.045 30);
+      /* By night an action is a lamp: the middle light, and its type is the
+         dark of the glass. */
+      --pl-primary: oklch(0.77 0.115 72);
+      --pl-primary-strong: oklch(0.85 0.1 80);
+      --pl-on-primary: oklch(0.2 0.05 320);
 
-      --pl-border: oklch(0.36 0.02 58);
-      --pl-border-strong: oklch(0.48 0.02 60);
+      --pl-critical: oklch(0.76 0.13 28);
+      --pl-critical-subtle: oklch(0.33 0.07 12);
+
+      --pl-border: oklch(0.36 0.06 318);
+      --pl-border-strong: oklch(0.5 0.055 318);
 
       --pl-shadow-card: none;
       --pl-shadow-featured: none;
 
-      /* The ramp climbs here: the ground is the dark end in this scheme. */
-      --pl-heat-none: oklch(0.2 0.014 55);
-      --pl-heat-none-mark: oklch(0.52 0.022 65);
-      --pl-heat-q1: oklch(0.52 0.08 155);
-      --pl-heat-q2: oklch(0.63 0.095 155);
-      --pl-heat-q3: oklch(0.74 0.1 155);
-      --pl-heat-q4: oklch(0.85 0.095 155);
+      /* An unwritten day's glass is the same dark glass with no light in it. */
+      --pl-pane: oklch(0.205 0.05 306);
+      --pl-pane-empty: oklch(0.205 0.05 306);
+      --pl-sill: oklch(0.385 0.062 320);
+      --pl-on-pane: oklch(0.93 0.03 86);
+      --pl-on-pane-muted: oklch(0.79 0.035 318);
 
-      /* Lifted just clear of the dark page, and no further: a brighter mark
-         would glare in a square this small. The green climbs a little past
-         the primary's lightness, to clear the ochre beneath it. */
-      --pl-rating-low: oklch(0.53 0.105 50);
-      --pl-rating-middle: oklch(0.67 0.13 88);
-      --pl-rating-high: oklch(0.77 0.09 155);
-      --pl-on-rating-low: oklch(0.97 0.012 85);
-      --pl-on-rating-middle: oklch(0.2 0.014 55);
-      --pl-on-rating-high: oklch(0.2 0.014 55);
+      --pl-rating-none: oklch(0.51 0.03 300);
+      --pl-rating-low: oklch(0.62 0.105 62);
+      --pl-rating-middle: oklch(0.77 0.115 72);
+      --pl-rating-high: oklch(0.92 0.08 95);
+      --pl-on-rating-low: oklch(0.17 0.045 320);
+      --pl-on-rating-middle: oklch(0.2 0.05 320);
+      --pl-on-rating-high: oklch(0.2 0.05 320);
 
-      /* Lifted off the page rather than inverted: a ground a little lighter than
-         the background reads as a band edge to edge without glare, and the ink
-         and the rule keep the ratios they hold in the light scheme. */
-      --pl-deep-ground: oklch(0.32 0.022 58);
-      --pl-deep-ink: oklch(0.95 0.015 85);
-      --pl-deep-ink-muted: oklch(0.78 0.016 80);
-      --pl-deep-rule: oklch(0.6 0.02 60);
+      --pl-day-ink-none: oklch(0.91 0.025 308);
+      --pl-day-ink-low: oklch(0.76 0.085 60);
+      --pl-day-ink-middle: oklch(0.85 0.09 78);
+      --pl-day-ink-high: oklch(0.94 0.06 95);
 
       /* Screen time lifts furthest, where the agent's bar stays low, so the
          two keep apart for a reader who can't tell green from brown. */
@@ -217,14 +231,14 @@
       --pl-timeline-pr: oklch(0.72 0.15 320);
       --pl-timeline-mail: oklch(0.58 0.12 65);
 
-      --pl-timeline-area-1: oklch(0.55 0.16 253);
-      --pl-timeline-area-2: oklch(0.69 0.17 53);
-      --pl-timeline-area-3: oklch(0.67 0.15 151);
-      --pl-timeline-area-4: oklch(0.53 0.13 316);
-      --pl-timeline-area-5: oklch(0.69 0.12 345);
-      --pl-timeline-area-6: oklch(0.5 0.16 141);
-      --pl-timeline-area-7: oklch(0.57 0.17 19);
-      --pl-timeline-area-8: oklch(0.68 0.17 284);
+      --pl-timeline-area-1: oklch(0.569 0.178 250);
+      --pl-timeline-area-2: oklch(0.78 0.19 50);
+      --pl-timeline-area-3: oklch(0.744 0.129 147);
+      --pl-timeline-area-4: oklch(0.552 0.114 316);
+      --pl-timeline-area-5: oklch(0.78 0.107 344);
+      --pl-timeline-area-6: oklch(0.522 0.166 138);
+      --pl-timeline-area-7: oklch(0.636 0.19 14);
+      --pl-timeline-area-8: oklch(0.712 0.19 286);
     }
   }
 }
@@ -247,8 +261,8 @@
  * token further down the tree would change nothing.
  */
 @theme inline {
-  --font-display: var(--pl-font-display);
   --font-sans: var(--pl-font-sans);
+  --font-serif: var(--pl-font-serif);
   --font-mono: var(--pl-font-mono);
 
   --shadow-card: var(--pl-shadow-card);
@@ -257,36 +271,34 @@
   --color-background: var(--pl-background);
   --color-surface: var(--pl-surface);
   --color-surface-sunken: var(--pl-surface-sunken);
+  --color-room: var(--pl-room);
+  --color-room-sunken: var(--pl-room-sunken);
   --color-ink: var(--pl-ink);
   --color-ink-muted: var(--pl-ink-muted);
   --color-ink-faint: var(--pl-ink-faint);
   --color-primary: var(--pl-primary);
   --color-primary-strong: var(--pl-primary-strong);
   --color-on-primary: var(--pl-on-primary);
-  --color-primary-subtle: var(--pl-primary-subtle);
-  --color-accent: var(--pl-accent);
-  --color-accent-subtle: var(--pl-accent-subtle);
-  --color-positive: var(--pl-positive);
   --color-critical: var(--pl-critical);
   --color-critical-subtle: var(--pl-critical-subtle);
   --color-border: var(--pl-border);
   --color-border-strong: var(--pl-border-strong);
-  --color-heat-none: var(--pl-heat-none);
-  --color-heat-none-mark: var(--pl-heat-none-mark);
-  --color-heat-q1: var(--pl-heat-q1);
-  --color-heat-q2: var(--pl-heat-q2);
-  --color-heat-q3: var(--pl-heat-q3);
-  --color-heat-q4: var(--pl-heat-q4);
+  --color-pane: var(--pl-pane);
+  --color-pane-empty: var(--pl-pane-empty);
+  --color-sill: var(--pl-sill);
+  --color-on-pane: var(--pl-on-pane);
+  --color-on-pane-muted: var(--pl-on-pane-muted);
+  --color-rating-none: var(--pl-rating-none);
   --color-rating-low: var(--pl-rating-low);
   --color-rating-middle: var(--pl-rating-middle);
   --color-rating-high: var(--pl-rating-high);
   --color-on-rating-low: var(--pl-on-rating-low);
   --color-on-rating-middle: var(--pl-on-rating-middle);
   --color-on-rating-high: var(--pl-on-rating-high);
-  --color-deep-ground: var(--pl-deep-ground);
-  --color-deep-ink: var(--pl-deep-ink);
-  --color-deep-ink-muted: var(--pl-deep-ink-muted);
-  --color-deep-rule: var(--pl-deep-rule);
+  --color-day-ink-none: var(--pl-day-ink-none);
+  --color-day-ink-low: var(--pl-day-ink-low);
+  --color-day-ink-middle: var(--pl-day-ink-middle);
+  --color-day-ink-high: var(--pl-day-ink-high);
   --color-timeline-screen: var(--pl-timeline-screen);
   --color-timeline-run: var(--pl-timeline-run);
   --color-timeline-appointment: var(--pl-timeline-appointment);

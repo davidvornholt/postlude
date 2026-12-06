@@ -41,12 +41,12 @@ import {
   RouterNotFound,
 } from './router-fallbacks.tsx';
 
-const expectedPageFrame = 'mx-auto w-full max-w-4xl px-5 sm:px-8';
+const expectedPageFrame = 'mx-auto w-full max-w-[80rem] px-5 sm:px-12';
 
 /**
  * Only the part of `_app` a fallback's position depends on: a wordmark it can
  * be marked against, and the one main landmark it can land inside. It is not
- * the shell — the real header sets the page frame around the masthead, and
+ * the shell — the real header sets the page frame around the bar, and
  * this omits it — so the frame counts below read inside `<main>` only, and
  * what the real shell sets on `<main>` is pinned in `routes/_app.test.tsx`
  * against the real thing.

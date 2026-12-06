@@ -1,74 +1,119 @@
 /**
  * A part of the day that is written in: the morning's notes or the evening's
- * entry, under a bar that carries the section's name and its writing tools.
+ * entry, as a row of the room with its writing tools.
  *
- * The bar pins to the top of the window while its section is on screen and
- * scrolls away with it, so the tools are only ever over the writing they act
- * on. They stay out of sight until the writer is in the section, and then
- * fade in where they were all along: their place is kept either way, so the
- * page never moves to make room. On a phone the name gives way to the tools,
- * because the two do not fit side by side there.
+ * The tools stand in the gap above the row and stay out of sight until the
+ * writer is in the writing, and then fade in where they were all along: their
+ * place is kept either way, so the page never moves to make room. They pin to
+ * the top of the window while their row is on screen and scroll away with it,
+ * so they are only ever over the writing they act on, and pinned, their own
+ * ground covers the writing that scrolls under them.
  *
- * No rule sets the bar apart. The section's name is what marks where a part of
- * the day begins, with room above it, and pinned, the bar's own ground covers
- * the writing that scrolls under it.
+ * On a closed day the row can fold to one line (`fold`). The writing stays
+ * where it is in the tree either way, folded or not, so closing or reopening
+ * the day never builds the editor anew.
  */
 
 import { type ReactNode, useId } from 'react';
 
-import { sectionHeadingClass } from '#/shared/ui/design-classes.ts';
-import { PageFrame } from '#/shared/ui/page-frame.tsx';
+import { Collapsible } from '#/shared/ui/collapsible.tsx';
+import {
+  RowColumns,
+  RowFoldLine,
+  RowFoldToggle,
+  RowHeading,
+} from './day-row.tsx';
 import {
   FormattingToolbar,
   FormattingToolbarProvider,
 } from './formatting-toolbar.tsx';
-import type { WritingTone } from './journal-icon-button.tsx';
 
-const ground: Record<WritingTone, string> = {
-  deep: 'bg-deep-ground text-deep-ink',
-  page: 'bg-background text-ink',
+/** A row folded to one line, and the names of the presses that open and fold it. */
+export type RowFold = {
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  /** What the line says of the part while it is folded and while it is open. */
+  readonly summary: ReactNode;
+  /** Such as "Show the evening" and "Hide the evening". */
+  readonly show: string;
+  readonly hide: string;
 };
 
-const fade =
-  'transition-opacity duration-200 ease-standard motion-reduce:transition-none';
+/*
+ * The tools show while focus is in the writing or in the tools themselves. A
+ * press on the chevron that folds the row is neither, so it does not call
+ * them up over a line that cannot be written in.
+ */
+const toolsClass = [
+  'pointer-events-none sticky top-0 z-30 bg-room opacity-0',
+  'transition-opacity duration-200 ease-standard motion-reduce:transition-none',
+  'focus-within:pointer-events-auto focus-within:opacity-100',
+  'group-has-[[data-writing]:focus-within]/writing:pointer-events-auto group-has-[[data-writing]:focus-within]/writing:opacity-100',
+].join(' ');
 
 export const WritingSection = ({
   title,
-  tone,
-  className = '',
+  fold,
   children,
 }: {
   readonly title: string;
-  readonly tone: WritingTone;
-  readonly className?: string;
+  /** Given on a closed day, where the row folds to one line. */
+  readonly fold?: RowFold;
   readonly children: ReactNode;
 }) => {
   const headingId = useId();
+  const bodyId = useId();
+  const open = fold === undefined || fold.open;
   return (
     <FormattingToolbarProvider>
+      {/* The tools take the gap above the row, which is the room the row
+          before it leaves below itself, so the section starts inside it. */}
       <section
         aria-labelledby={headingId}
-        className={`group/writing pt-6 ${ground[tone]} ${className}`}
+        className={`group/writing -mt-5 ${fold === undefined ? 'pb-5' : 'pb-2.5'}`}
       >
-        <div
-          className={`sticky top-0 z-30 ${ground[tone]}`}
-          data-formatting-toolbar=""
-        >
-          <PageFrame className="grid min-h-14 grid-cols-1 items-center sm:grid-cols-[1fr_auto] sm:gap-6">
-            <h2
-              className={`col-start-1 row-start-1 ${sectionHeadingClass} group-focus-within/writing:opacity-0 sm:group-focus-within/writing:opacity-100 ${fade}`}
+        <div className={toolsClass} data-formatting-toolbar="" inert={!open}>
+          <RowColumns label={null}>
+            <FormattingToolbar />
+          </RowColumns>
+        </div>
+        <RowColumns
+          label={
+            <RowHeading
               id={headingId}
+              offset={fold === undefined ? 'text' : 'control'}
             >
               {title}
-            </h2>
-            <div
-              className={`pointer-events-none col-start-1 row-start-1 opacity-0 group-focus-within/writing:pointer-events-auto group-focus-within/writing:opacity-100 sm:col-start-2 ${fade}`}
+            </RowHeading>
+          }
+        >
+          {fold === undefined ? null : (
+            <RowFoldLine
+              toggle={
+                <RowFoldToggle
+                  controls={bodyId}
+                  hide={fold.hide}
+                  onToggle={fold.onToggle}
+                  open={fold.open}
+                  show={fold.show}
+                />
+              }
             >
-              <FormattingToolbar tone={tone} />
+              {fold.summary}
+            </RowFoldLine>
+          )}
+          <Collapsible id={bodyId} open={open}>
+            {/* Positioned, so what the writing places out of the flow, such
+                as text for screen readers only, is folded away with it and
+                cannot hold the page open below a folded row. */}
+            <div
+              className={`relative ${fold === undefined ? '' : 'pt-2 pb-4'}`}
+              data-writing=""
+            >
+              {children}
             </div>
-          </PageFrame>
-        </div>
-        <PageFrame className="pt-4 pb-8">{children}</PageFrame>
+          </Collapsible>
+        </RowColumns>
       </section>
     </FormattingToolbarProvider>
   );

@@ -75,8 +75,7 @@ test('navigation keeps the page content opaque between views', async ({
     'Today',
     'Wednesday, August 26, 2026',
   );
-  await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(
+    page.getByRole('link', { name: 'Today', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
 });

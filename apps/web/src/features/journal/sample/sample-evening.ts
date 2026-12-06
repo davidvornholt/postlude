@@ -16,6 +16,8 @@ import {
   eveningTopics,
   inSeason,
   listItems,
+  newHobby,
+  toneSentences,
 } from './sample-evening-topics.ts';
 import {
   between,
@@ -43,6 +45,8 @@ const shortestParagraph = 2;
 const longestParagraph = 4;
 const shortestList = 2;
 const longestList = 4;
+const toneChance = 0.8;
+const longestTone = 2;
 /** A pipe table's divider has at least three dashes per column. */
 const narrowestColumn = 3;
 
@@ -191,17 +195,43 @@ export type SampleEvening = {
   readonly topics: ReadonlyArray<string>;
 };
 
+export type EveningOptions = {
+  /** How the day felt, when it was fresh or drained: most such evenings say so. */
+  readonly tone?: 'fresh' | 'drained' | undefined;
+  /** Whether the evening tells of the hobby begun only days ago. */
+  readonly newHobby?: boolean;
+};
+
+/** One or two sentences on how the day felt, or none. */
+const toneParagraph = (
+  random: Random,
+  tone: EveningOptions['tone'],
+): ReadonlyArray<string> =>
+  tone === undefined || !chance(random, toneChance)
+    ? []
+    : [
+        shuffled(random, toneSentences[tone])
+          .slice(0, between(random, 1, longestTone))
+          .map((template) => fillTemplate(random, template))
+          .join(' '),
+      ];
+
 /** About `targetWords` words of evening for `date`, in Markdown. */
 export const sampleEvening = (
   random: Random,
   date: string,
   targetWords: number,
+  options: EveningOptions = {},
 ): SampleEvening => {
   const extras = extrasFor(random, targetWords);
-  const blocks: Array<string> = [];
+  const blocks: Array<string> = [...toneParagraph(random, options.tone)];
   const topics: Array<string> = [];
-  let words = 0;
-  for (const topic of topicsFor(random, date)) {
+  let words = roughWordCount(blocks.join(' '));
+  const told =
+    options.newHobby === true
+      ? [newHobby, ...topicsFor(random, date)]
+      : topicsFor(random, date);
+  for (const topic of told) {
     if (words >= targetWords) {
       break;
     }

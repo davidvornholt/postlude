@@ -2,32 +2,37 @@
 @import "tailwindcss";
 /* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
 @import "@postlude/ui/theme.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/calendar.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/day.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/insights.css";
 
 @layer overrides {
+  /* The grade is set once here and inherited, so light type on the dark wall
+     is drawn thinner everywhere. Vollkorn has no grade axis and ignores it. */
   body {
     background-color: var(--pl-background);
     color: var(--pl-ink);
     font-family: var(--font-sans);
+    font-variation-settings: "GRAD" var(--pl-type-grade);
   }
 }
 
 /* Shared descendant styles for Markdown rendered by the editor or read-only view. */
 @layer components {
+  /* What was written is set in Vollkorn with old-style figures, which sit in
+     a line of prose the way its lowercase letters do. */
   .journal-prose {
-    --journal-rule: var(--pl-border);
+    --journal-rule: var(--pl-border-strong);
     --journal-quiet: var(--pl-ink-muted);
     --journal-prompt: var(--pl-ink-faint);
     --journal-control: var(--pl-primary);
 
+    font-family: var(--pl-font-serif);
+    font-variant-numeric: oldstyle-nums;
     hyphens: auto;
-  }
-
-  .journal-prose-deep {
-    --journal-rule: var(--pl-deep-rule);
-    --journal-quiet: var(--pl-deep-ink-muted);
-    --journal-prompt: var(--pl-deep-ink-muted);
-    /* Primary falls under 3:1 on the light scheme's deep ground. */
-    --journal-control: var(--pl-deep-ink);
   }
 
   .journal-prose > * + * {
@@ -35,7 +40,9 @@
   }
 
   .journal-prose :is(h3, h4, h5, h6) {
-    font-family: var(--pl-font-display);
+    font-family: var(--pl-font-sans);
+    font-variant-numeric: normal;
+    font-weight: 600;
     line-height: 1.2;
   }
 
@@ -90,16 +97,72 @@
     align-items: flex-start;
   }
 
-  /* 1.5rem keeps the box a 24px touch target (WCAG 2.2 target size). */
+  /* The box is drawn here, because the browser's own has curved corners and
+     takes only one of the theme's colours. 1.5rem keeps it a 24px touch
+     target (WCAG 2.2 target size), and its edge is the muted ink, which
+     stands out from the room as text does. The room above it sets the box on
+     the middle of its line of writing. */
   .journal-prose ul[data-type="taskList"] input {
+    display: grid;
+    place-content: center;
     inline-size: 1.5rem;
     block-size: 1.5rem;
     margin: 0;
+    margin-block-start: 0.2rem;
+    border: 1.5px solid var(--journal-quiet);
+    background-color: transparent;
+    appearance: none;
   }
 
-  @supports (accent-color: auto) {
-    .journal-prose ul[data-type="taskList"] input {
-      accent-color: var(--journal-control);
+  /* An open day's boxes can be ticked; a closed day's cannot. */
+  .journal-prose ul[data-type="taskList"] input:enabled {
+    cursor: pointer;
+  }
+
+  .journal-prose ul[data-type="taskList"] input:enabled:hover {
+    border-color: var(--pl-ink);
+  }
+
+  .journal-prose ul[data-type="taskList"] input:focus-visible {
+    outline: 2px solid var(--pl-ink);
+    outline-offset: 2px;
+  }
+
+  .journal-prose ul[data-type="taskList"] input:checked {
+    border-color: var(--journal-control);
+    background-color: var(--journal-control);
+  }
+
+  /* The tick is a shape cut out of a square, so it takes a theme colour and
+     scales with the box. */
+  .journal-prose ul[data-type="taskList"] input::before {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background-color: var(--pl-on-primary);
+    clip-path: polygon(8% 52%, 20% 40%, 40% 60%, 80% 16%, 92% 28%, 40% 84%);
+    content: "";
+    transform: scale(0);
+  }
+
+  .journal-prose ul[data-type="taskList"] input:checked::before {
+    transform: scale(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .journal-prose ul[data-type="taskList"] input::before {
+      transition: transform 120ms var(--ease-standard);
+    }
+  }
+
+  /* Where the system sets the colours, the box and its tick take the
+     system's, so a ticked box is not a blank square. */
+  @media (forced-colors: active) {
+    .journal-prose ul[data-type="taskList"] input:checked {
+      background-color: Highlight;
+    }
+
+    .journal-prose ul[data-type="taskList"] input::before {
+      background-color: HighlightText;
     }
   }
 
@@ -156,7 +219,7 @@
 
   /* ProseMirror marks each cell of a multi-cell selection. */
   .journal-prose .selectedCell {
-    background-color: var(--pl-primary-subtle);
+    background-color: var(--pl-room-sunken);
   }
 
   .journal-prose a {
@@ -213,40 +276,6 @@
   .journal-prose em {
     font-style: italic;
   }
-
-  /* A fold on Insights opens by growing to its height instead of appearing at
-     once, and the page below it slides down with it. */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (interpolate-size: allow-keywords) {
-      details {
-        interpolate-size: allow-keywords;
-      }
-    }
-
-    details::details-content {
-      block-size: 0;
-      overflow: clip;
-      transition:
-        block-size 250ms var(--ease-standard),
-        content-visibility 250ms allow-discrete;
-    }
-
-    details[open]::details-content {
-      block-size: auto;
-    }
-
-    /* A year of days fills in from January onward, a week at a time, where
-       the browser can count the weeks; elsewhere it fades in at once. */
-    .activity-week {
-      animation: activity-week-in 420ms var(--ease-standard) both;
-    }
-
-    @supports (animation-delay: calc(sibling-index() * 1ms)) {
-      .activity-week {
-        animation-delay: calc((sibling-index() - 1) * 8ms);
-      }
-    }
-  }
 }
 
 /* A step to another day, month or Insights range fades the page across in place
@@ -270,12 +299,5 @@
     ::view-transition-new(*) {
       animation: none;
     }
-  }
-}
-
-@keyframes activity-week-in {
-  from {
-    opacity: 0;
-    translate: 0 0.25rem;
   }
 }

@@ -1,10 +1,9 @@
 /**
  * The morning scripture: what was studied, and what the writer made of it.
  *
- * This is the deep register — the one separate surface in the design, edge to
- * edge with its own frame inside, so arriving at it reads as turning a page
- * rather than as meeting a card. It is optional every day; an untouched one is
- * a quiet band above the evening's writing and costs nothing to skip.
+ * It is the first row of the day's room and optional every day; an untouched
+ * one is a line to write on above the evening and costs nothing to skip. On a
+ * closed day it folds to what was studied.
  *
  * What was studied is one line, and it is either a passage or a topic. Only
  * the server decides which, with the same parser that runs here: a line that
@@ -16,10 +15,7 @@
  */
 
 import { useId } from 'react';
-import {
-  deepFocusRingClass,
-  readingMeasureClass,
-} from '#/shared/ui/design-classes.ts';
+import { focusRingClass } from '#/shared/ui/design-classes.ts';
 import { WrappingTextField } from '#/shared/ui/text-field.tsx';
 import {
   formatScriptureReference,
@@ -27,8 +23,9 @@ import {
   scriptureReferenceUrl,
   scriptureTopicOf,
 } from '../scripture-reference.ts';
+import { journalSnippet } from '../snippet.ts';
 import { MarkdownEditor } from './markdown-editor.tsx';
-import { WritingSection } from './writing-section.tsx';
+import { type RowFold, WritingSection } from './writing-section.tsx';
 
 type ScriptureRegisterProps = {
   readonly reference: string;
@@ -37,6 +34,31 @@ type ScriptureRegisterProps = {
   readonly onMarkdownChange: (markdown: string) => void;
   /** Save now, because the writer has finished with a field. */
   readonly onLeave: () => void;
+  /** Given on a closed day: whether the row is open, and the press that turns it. */
+  readonly fold?: Pick<RowFold, 'open' | 'onToggle'>;
+};
+
+/**
+ * What a folded morning says of itself: the passage in the house style, or
+ * the topic as it was written, and failing both the first words of the notes.
+ */
+const MorningSummary = ({
+  reference,
+  markdown,
+}: {
+  readonly reference: string;
+  readonly markdown: string;
+}) => {
+  const parsed = parseScriptureReference(reference);
+  const studied =
+    parsed === undefined
+      ? scriptureTopicOf(reference)
+      : formatScriptureReference(parsed);
+  if (studied !== undefined) {
+    return <p className="truncate font-medium text-ink">{studied}</p>;
+  }
+  const notes = journalSnippet(markdown) || 'Nothing noted.';
+  return <p className="truncate text-ink-muted">{notes}</p>;
 };
 
 /**
@@ -52,8 +74,8 @@ const ReadingNote = ({ reference }: { readonly reference: string }) => {
     return (
       <a
         className={[
-          'text-deep-ink underline underline-offset-4',
-          deepFocusRingClass,
+          'text-ink underline underline-offset-4',
+          focusRingClass,
         ].join(' ')}
         href={scriptureReferenceUrl(parsed)}
         rel="noreferrer"
@@ -64,7 +86,7 @@ const ReadingNote = ({ reference }: { readonly reference: string }) => {
     );
   }
   return scriptureTopicOf(reference) === undefined ? null : (
-    <span className="text-deep-ink-muted">Kept as a topic</span>
+    <span className="text-ink-muted">Kept as a topic</span>
   );
 };
 
@@ -74,21 +96,36 @@ export const ScriptureRegister = ({
   initialMarkdown,
   onMarkdownChange,
   onLeave,
+  fold,
 }: ScriptureRegisterProps) => {
   const fieldId = useId();
 
   return (
-    <WritingSection title="Morning scripture" tone="deep">
-      {/* The measure is set at the page's type size, so the line ends where
-          the notes below it do rather than at the passage's larger size. */}
-      <div className={readingMeasureClass}>
-        <label className="block text-deep-ink-muted text-sm" htmlFor={fieldId}>
+    <WritingSection
+      fold={
+        fold === undefined
+          ? undefined
+          : {
+              ...fold,
+              hide: 'Hide the morning scripture',
+              show: 'Show the morning scripture',
+              summary: (
+                <MorningSummary
+                  markdown={initialMarkdown}
+                  reference={reference}
+                />
+              ),
+            }
+      }
+      title="Morning scripture"
+    >
+      <div>
+        <label className="block text-ink-muted text-sm" htmlFor={fieldId}>
           Passage or topic
         </label>
         <WrappingTextField
           autoComplete="off"
-          tone="deep"
-          className="mt-2 font-display text-xl"
+          className="mt-2 font-light text-xl"
           id={fieldId}
           // Leaving the field is a save, the same as leaving either editor,
           // and Enter leaves it.
@@ -104,15 +141,15 @@ export const ScriptureRegister = ({
 
       {/* The notes go by their prompt, as the evening does, and are named in
           full for assistive technology. */}
-      <div className={[readingMeasureClass, 'mt-6'].join(' ')}>
+      <div className="mt-6">
         <MarkdownEditor
-          focusClass={deepFocusRingClass}
+          focusClass={focusRingClass}
           initialMarkdown={initialMarkdown}
           label="Morning scripture notes"
           onChange={onMarkdownChange}
           onLeave={onLeave}
           placeholder="What did the morning's reading say?"
-          proseClass="journal-prose journal-prose-deep"
+          proseClass="journal-prose"
           size="notes"
         />
       </div>

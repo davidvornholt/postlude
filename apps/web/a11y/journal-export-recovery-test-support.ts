@@ -7,10 +7,12 @@ import { createServer } from 'vite';
 import { startRequestHandler } from '../src/shared/testing/start-request.ts';
 
 const exportFileName = 'postlude-2026-08-26-daily.zip';
+// Signika's stylesheet, Vollkorn's upright and italic ones, and the app's own,
+// under the names the production build gives them.
 const styleSheetAssets = [
-  /^\/assets\/index-[A-Za-z\d_-]+\.css$/u,
-  /^\/assets\/standard-(?!italic-)[A-Za-z\d_-]+\.css$/u,
-  /^\/assets\/standard-italic-[A-Za-z\d_-]+\.css$/u,
+  /^\/assets\/full-[A-Za-z\d_-]+\.css$/u,
+  /^\/assets\/wght-(?!italic-)[A-Za-z\d_-]+\.css$/u,
+  /^\/assets\/wght-italic-[A-Za-z\d_-]+\.css$/u,
   /^\/assets\/styles-[A-Za-z\d_-]+\.css$/u,
 ] as const;
 
@@ -99,34 +101,36 @@ export const answerWithUnavailableExport = async (
 
 type RecoveryFonts = {
   readonly bodyFamily: string;
-  readonly displayFamily: string;
-  readonly frauncesLoaded: boolean;
-  readonly interLoaded: boolean;
+  readonly headingFamily: string;
+  readonly bodyFaceLoaded: boolean;
+  readonly headingFaceLoaded: boolean;
 };
 
 export const recoveryFonts = async (
   page: playwright.Page,
 ): Promise<RecoveryFonts> =>
   page.evaluate(async () => {
-    const inter = '16px "Inter Variable"';
-    const fraunces = '48px "Fraunces Variable"';
+    // A recovery page says everything in Signika: the body at its regular
+    // weight and the heading large and light.
+    const body = '16px "Signika Variable"';
+    const title = '300 48px "Signika Variable"';
     const heading = document.querySelector('h1');
     if (heading === null) {
       throw new Error('The recovery heading is missing.');
     }
-    const [interFaces, frauncesFaces] = await Promise.all([
-      document.fonts.load(inter, 'Postlude'),
-      document.fonts.load(fraunces, 'Export unavailable'),
+    const [bodyFaces, headingFaces] = await Promise.all([
+      document.fonts.load(body, 'Postlude'),
+      document.fonts.load(title, 'Export unavailable'),
     ]);
     await document.fonts.ready;
     return {
       bodyFamily: getComputedStyle(document.body).fontFamily,
-      displayFamily: getComputedStyle(heading).fontFamily,
-      frauncesLoaded:
-        frauncesFaces.length > 0 &&
-        document.fonts.check(fraunces, 'Export unavailable'),
-      interLoaded:
-        interFaces.length > 0 && document.fonts.check(inter, 'Postlude'),
+      headingFamily: getComputedStyle(heading).fontFamily,
+      bodyFaceLoaded:
+        bodyFaces.length > 0 && document.fonts.check(body, 'Postlude'),
+      headingFaceLoaded:
+        headingFaces.length > 0 &&
+        document.fonts.check(title, 'Export unavailable'),
     };
   });
 

@@ -40,7 +40,10 @@ import {
 import { type SearchDocument, searchDocumentOf } from '../search-document.ts';
 import { storedSearchEvidence } from '../search-stored-evidence.ts';
 import { countJournalWords } from '../word-count.ts';
-import { makeCalendarReader } from './calendar-repository-read.ts';
+import {
+  makeCalendarReader,
+  makeCalendarYearReader,
+} from './calendar-repository-read.ts';
 import {
   archiveActivityEntry,
   exportableStoredEntry,
@@ -494,6 +497,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
         listChangedSince: readChangedSince(sql),
         readAnniversaries,
         readCalendar: makeCalendarReader(sql),
+        readCalendarYear: makeCalendarYearReader(sql),
         save,
         readHistory,
       } as const;

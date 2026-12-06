@@ -1,13 +1,19 @@
 /**
- * A range of days as Insights reads them: how much was written, how the days
- * were rated, and what the day metrics measured, and nothing that was written.
+ * A range of days as Insights reads them.
+ *
+ * `InsightsDay` is one day as the server knows it: how much was written, how
+ * the day was rated, when it was closed and what /wrap measured. The findings
+ * are worked out from those on the server, so `InsightsView`, which is what
+ * travels to the browser, holds the answers and only the few days the page
+ * draws one by one. Nothing that was written leaves the server except the
+ * single words a finding names.
  */
 
-import type { CategoryTotal, DayMeasures } from './day-measures.ts';
+import type { DayMeasures } from './day-measures.ts';
+import type { Finding, FindingId } from './findings/finding.ts';
 import type { InsightsRange } from './insights-range.ts';
 import type { JournalDate } from './journal-day.ts';
 import type { Energy, Progress, RepeatDay } from './schemas/day-rating.ts';
-import type { Streak } from './streaks.ts';
 
 export type InsightsDay = {
   readonly date: JournalDate;
@@ -21,23 +27,42 @@ export type InsightsDay = {
   readonly progress: Progress | null;
   readonly repeatDay: RepeatDay | null;
   readonly closed: boolean;
+  /**
+   * When the day was closed, in minutes since it began at 04:00
+   * (`insights-clock.ts`). Null while it is open, and when it was closed on a
+   * later day, which says nothing about its evening.
+   */
+  readonly closeMinute: number | null;
+  /** When the evening's entry was begun, if that was on the day itself. */
+  readonly writeMinute: number | null;
+  /** When the morning's notes were begun, if that was on the day itself. */
+  readonly morningMinute: number | null;
   /** Null when /wrap stored no report for the day. */
   readonly metrics: DayMeasures | null;
 };
 
-/** One day and how much was written on it. */
-export type DayRecord = {
-  readonly date: JournalDate;
-  readonly words: number;
-};
+/** A day of the range as the page draws it: its window and what stands under it. */
+export type SheetDay = Pick<
+  InsightsDay,
+  | 'date'
+  | 'journalWords'
+  | 'scriptureWords'
+  | 'energy'
+  | 'progress'
+  | 'repeatDay'
+  | 'closed'
+  | 'closeMinute'
+>;
 
-/** What was written in the same stretch a year earlier. */
-export type YearAgo = {
-  readonly range: InsightsRange;
-  /** Days of that range up to today. */
+/** The range in a few numbers, for the sentence that opens the page. */
+export type RangeSummary = {
+  /** Days of the range that have begun. */
   readonly elapsed: number;
   readonly written: number;
   readonly words: number;
+  readonly energy: Readonly<Record<Energy, number>>;
+  /** Written days that carry no energy rating. */
+  readonly unrated: number;
 };
 
 export type InsightsView = {
@@ -46,19 +71,16 @@ export type InsightsView = {
   readonly today: JournalDate;
   /** The first day with writing, a rating or a report, or undefined before any. */
   readonly earliest: JournalDate | undefined;
-  /** Every day of the range, in order, whether or not anything is stored. */
-  readonly days: ReadonlyArray<InsightsDay>;
-  /** Screen time by category over the range's comparable days. */
-  readonly categories: ReadonlyArray<CategoryTotal>;
-  /** Counted over the whole journal: a run is the one the writer is on. */
-  readonly journalStreak: Streak;
-  readonly scriptureStreak: Streak;
-  /** The day with the most words in the whole journal, for the range's own to stand beside. */
-  readonly longestEntry: DayRecord | undefined;
-  /** Some day outside the range holds writing, so the range's longest can be the longest yet. */
-  readonly writtenOutside: boolean;
-  /** The same week, month or year one year earlier, when anything was written in it. */
-  readonly yearAgo: YearAgo | undefined;
+  readonly summary: RangeSummary;
+  /**
+   * Every day of a week or a month, in order, whether or not anything is
+   * stored. Empty for a year and for all time, whose days the calendar draws.
+   */
+  readonly days: ReadonlyArray<SheetDay>;
+  /** Every question the range can be asked, in the order the page lists them. */
+  readonly findings: ReadonlyArray<Finding>;
+  /** The findings that stand out, strongest first, three at most. */
+  readonly standouts: ReadonlyArray<FindingId>;
   /** Stored source exists even when no day shows any writing. */
   readonly exportAvailable: boolean;
 };

@@ -15,7 +15,7 @@ import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import type { JournalEntry } from '../src/features/journal/schemas/entry.ts';
 import {
   emptyEvening,
-  noWrittenDays,
+  emptyWeek,
   unansweredEveningActions,
 } from '../src/features/journal/testing/evening-view.ts';
 import { IconDefaults } from '../src/shared/ui/icon-defaults.tsx';
@@ -64,9 +64,9 @@ export const TodayPage = () => {
       entry={loaded.entry}
       evening={emptyEvening(loaded.entry.date, loaded.entry.revision)}
       eveningActions={unansweredEveningActions}
-      readWrittenDays={noWrittenDays}
       save={save}
       today={loaded.today}
+      week={emptyWeek}
     />
   );
 };
@@ -79,9 +79,9 @@ export const DatedPage = () => {
       entry={loaded.entry}
       evening={emptyEvening(loaded.entry.date, loaded.entry.revision)}
       eveningActions={unansweredEveningActions}
-      readWrittenDays={noWrittenDays}
       save={save}
       today={loaded.today}
+      week={emptyWeek}
     />
   );
 };

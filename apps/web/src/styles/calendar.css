@@ -1,0 +1,123 @@
+/* The zoom between the three distances of the calendar: a year's street, a
+   month's front and a day's room (`zoom.ts`). The thing pressed and the page it
+   leads to share a name across the step, so the browser moves one box from the
+   place and size of the first to those of the second, and these rules say how
+   the two pictures inside that box are shown while it moves. */
+@layer overrides {
+  @media (prefers-reduced-motion: no-preference) {
+    /* On a step to the next month, both months' fronts carry the front's name
+       and cross-fade as a picture of their own, and so do their feet. They
+       keep the page's time, so everything on the page changes together. */
+    ::view-transition-group(month-front),
+    ::view-transition-old(month-front),
+    ::view-transition-new(month-front),
+    ::view-transition-group(front-foot),
+    ::view-transition-old(front-foot),
+    ::view-transition-new(front-foot) {
+      animation-duration: 160ms;
+      animation-timing-function: var(--ease-standard);
+    }
+
+    /* A zoom takes longer than a page turn, because the reader follows the
+       box across the page. It starts fast and settles. */
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-group(
+        day-room
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-group(
+        month-front
+      ) {
+      animation-duration: 420ms;
+      animation-timing-function: var(--ease-standard);
+    }
+
+    /* Both pictures fill the moving box and are cut to it. Left to itself the
+       browser sizes each picture by the box's width alone, so a room's picture
+       would hang far below a window-sized box. */
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        day-room
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        day-room
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        month-front
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        month-front
+      ) {
+      block-size: 100%;
+      inline-size: 100%;
+      overflow: clip;
+      animation-duration: 420ms;
+      animation-timing-function: var(--ease-standard);
+    }
+
+    /* A room keeps its proportions and shows from its top, as it does when it
+       is opened: its picture is cut to the box, never squeezed into it. */
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        day-room
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        day-room
+      ) {
+      object-fit: cover;
+      object-position: top;
+    }
+
+    /* A window is far smaller than its room, so a picture of it that filled
+       the box would be magnified many times over, and a slat of light would
+       become a band across the page. On the way in, the window is therefore
+       gone before the box has grown far. On the way out, it is drawn at its
+       own size at the top of the box, sill and outline included, and comes
+       in once the box has closed in around it. The top is where a room and
+       its window lie nearest each other, however long the room is. */
+    :root:active-view-transition-type(zoom-in)::view-transition-old(day-room) {
+      animation-duration: 140ms;
+    }
+
+    :root:active-view-transition-type(zoom-in)::view-transition-new(day-room) {
+      animation-duration: 240ms;
+    }
+
+    :root:active-view-transition-type(zoom-out)::view-transition-old(day-room) {
+      animation-duration: 260ms;
+    }
+
+    :root:active-view-transition-type(zoom-out)::view-transition-new(day-room) {
+      overflow: visible;
+      object-fit: none;
+      object-position: top;
+      animation-duration: 200ms;
+      animation-delay: 160ms;
+    }
+
+    /* A house and its front hold the same weeks in the same seven columns, so
+       each picture is stretched to the box: every window of the house lies
+       over its own window of the front, and widens into it. */
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        month-front
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        month-front
+      ) {
+      object-fit: fill;
+    }
+
+    /* Everything around the box changes quickly and is done before the box
+       arrives, so the eye is left with the one thing that moves. */
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        root
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        root
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-old(
+        front-foot
+      ),
+    :root:active-view-transition-type(zoom-in, zoom-out)::view-transition-new(
+        front-foot
+      ) {
+      animation-duration: 200ms;
+    }
+  }
+}

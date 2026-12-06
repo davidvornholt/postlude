@@ -12,59 +12,14 @@ import {
   plainText,
 } from '#/shared/testing/rendered-html.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
-import type { AgentNoteView } from '../schemas/agent-area.ts';
-import type { DayRating } from '../schemas/day-rating.ts';
-import type { EveningView } from '../services/evening-fns.ts';
+import { entryOn, renderDay } from './day-page-test-support.tsx';
 import {
-  emptyEvening,
-  noAgentNote,
-  sampleDayMetrics,
-} from '../testing/evening-view.ts';
-import {
-  entryOn,
-  renderDay,
-  renderDayWith,
-  today,
-} from './day-page-test-support.tsx';
-
-const reportMarker = 'synthetic-report-body';
-const closedAt = new Date('2026-08-26T21:00:00.000Z');
-
-const eveningWith = ({
-  rating = {},
-  report = false,
-  agentNote = {},
-}: {
-  readonly rating?: Partial<DayRating>;
-  readonly report?: boolean;
-  readonly agentNote?: Partial<AgentNoteView>;
-} = {}): EveningView => {
-  const empty = emptyEvening(today, 2);
-  return {
-    ...empty,
-    rating: { ...empty.rating, ratingVersion: 1, ...rating },
-    wrap: report
-      ? {
-          ...empty.wrap,
-          dayMetrics: sampleDayMetrics(today),
-          metricsVersion: 2,
-          reportDocument: {
-            version: 1,
-            blocks: [{ kind: 'paragraph', text: [reportMarker] }],
-          },
-          reportModel: 'Synthetic Model 1',
-          reportGeneratedAt: closedAt,
-        }
-      : empty.wrap,
-    agentNote: { ...noAgentNote(2), ...agentNote },
-  };
-};
-
-const renderEvening = (
-  evening: EveningView | undefined,
-  journalMarkdown = '',
-): Promise<string> =>
-  renderDayWith(entryOn({ journalMarkdown, revision: 2 }), evening);
+  closeControl,
+  closedAt,
+  eveningWith,
+  renderEvening,
+  reportMarker,
+} from './evening-test-support.tsx';
 
 const buttonAttributes = (html: string, label: string): string =>
   elementAttributes(html, 'button', label);
@@ -77,17 +32,17 @@ const germanBrief = /<p[^>]*lang="de"[^>]*>Ein Tag im Garten\./u;
 const isDisabled = (attributes: string): boolean =>
   disabledAttribute.test(attributes);
 
-// The hint the close button is described by. A hidden copy of the longest
-// hint only holds its space, so the page text always contains that one.
+// What the close control is described by: what is still to rate, or how to
+// press it. A hidden copy of the longest hint only holds its space, so the
+// page text always contains that one.
 const closeHintOf = (html: string): string => {
-  const id = attributeValue(
-    buttonAttributes(html, 'Close the day'),
-    'aria-describedby',
-  );
+  const id = attributeValue(closeControl(html), 'aria-describedby');
   return id === ''
     ? ''
     : plainText(html.split(`id="${id}">`)[1]?.split('<')[0] ?? '');
 };
+
+const howToClose = 'Press and hold to close the day, or press Enter.';
 
 const writingPlaceholder = 'Why you did what you did';
 
@@ -108,11 +63,12 @@ it('asks for the ratings above the writing and keeps the closing below it shut u
   expect(inOrder).not.toContain(-1);
   expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
   expect(text).toContain(
-    'Would you repeat this day?YesPartlyNoOptional. Choose it again to clear it.',
+    'Would you repeat this day?Optional. Choose it again to clear it.YesPartlyNo',
   );
   expect(html.match(/type="radio"/gu)?.length).toBe(9);
   expect(html).not.toContain('checked=""');
-  const close = buttonAttributes(html, 'Close the day');
+  const close = closeControl(html);
+  expect(close).not.toBe('');
   expect(isDisabled(close)).toBe(true);
   expect(closeHintOf(html)).toBe(
     'Rate energy and progress above to close the day.',
@@ -173,12 +129,15 @@ it('opens the closing once energy and progress are rated', async () => {
     eveningWith({ rating: { energy: 'fresh', progress: 'solid' } }),
   );
 
-  expect(isDisabled(buttonAttributes(html, 'Close the day'))).toBe(false);
+  const close = closeControl(html);
+  expect(close).not.toBe('');
+  expect(isDisabled(close)).toBe(false);
   expect(html.match(/checked=""/gu)?.length).toBe(2);
-  expect(closeHintOf(html)).toBe('');
+  // With nothing left to rate, the control says how it is pressed.
+  expect(closeHintOf(html)).toBe(howToClose);
 });
 
-it('shows a closed day with its ratings held and a way to reopen it', async () => {
+it('shows a closed day with its ratings as answers and a way to reopen it', async () => {
   const html = await renderEvening(
     eveningWith({
       rating: { energy: 'fresh', progress: 'solid', closedAt },
@@ -187,13 +146,13 @@ it('shows a closed day with its ratings held and a way to reopen it', async () =
   );
   const text = plainText(html);
 
-  expect(text).toContain(
-    'The day is closed. To change a rating, reopen it below the writing.',
-  );
-  expect(text).toContain('This day is closed.Reopen the day');
+  // The answers given are read, and nothing on a closed day can be chosen.
+  expect(text).toContain('Rate the dayEnergyFreshProgressSolidDay report');
+  expect(html).not.toContain('type="radio"');
+  // The time is the journal's own, whatever zone the server runs in.
+  expect(text).toContain('This day is closed.Since 23:00Reopen the day');
   expect(buttonAttributes(html, 'Reopen the day')).not.toBe('');
-  expect(buttonAttributes(html, 'Close the day')).toBe('');
-  expect(html.match(/<fieldset[^>]*\sdisabled=""/gu)?.length).toBe(3);
+  expect(closeControl(html)).toBe('');
   expect(text).toContain('An agent is writing a note on this day.');
 });
 
@@ -352,7 +311,7 @@ it('keeps the writing usable when the evening could not be read', async () => {
   );
   expect(html).not.toContain('type="radio"');
   expect(plainText(html)).not.toContain('End of the day');
-  expect(buttonAttributes(html, 'Close the day')).toBe('');
+  expect(closeControl(html)).toBe('');
 });
 
 it('waits for a day that has not begun', async () => {

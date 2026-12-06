@@ -1,0 +1,166 @@
+/**
+ * A day's excerpts as they are read.
+ *
+ * The database returns one excerpt for every word that was asked for, and
+ * cuts each out of its text by a count of characters. Two things follow that
+ * a reader should not have to see. Words that stand near each other come back
+ * as two excerpts of the same lines, so excerpts that share text are joined
+ * here into one that marks every found word. And an excerpt can begin or end
+ * in the middle of a word, so the half word is left out and an ellipsis says
+ * that text was. A found word is never touched, and a passage reference is
+ * shown whole, because it is a line of its own.
+ */
+
+import type { ExcerptSegment, SearchHitSourceKind } from './search-contract.ts';
+
+type Excerpt = ReadonlyArray<ExcerptSegment>;
+
+/** An excerpt as one text, with the places of its found words. */
+type MarkedText = {
+  readonly text: string;
+  readonly marks: ReadonlyArray<readonly [start: number, end: number]>;
+};
+
+/**
+ * Two excerpts are taken for the same lines when one ends with at least this
+ * much of the other's beginning. Less than that could be a phrase the writer
+ * used twice.
+ */
+const sharedLength = 12;
+
+const markedTextOf = (segments: Excerpt): MarkedText => {
+  const marks: Array<readonly [number, number]> = [];
+  let at = 0;
+  for (const { match, text } of segments) {
+    if (match) {
+      marks.push([at, at + text.length]);
+    }
+    at += text.length;
+  }
+  return { text: segments.map(({ text }) => text).join(''), marks };
+};
+
+const segmentsOf = ({ text, marks }: MarkedText): Excerpt => {
+  const segments: Array<ExcerptSegment> = [];
+  let at = 0;
+  const add = (end: number, match: boolean) => {
+    if (end > at) {
+      segments.push({ text: text.slice(at, end), match, at });
+      at = end;
+    }
+  };
+  for (const [start, end] of [...marks].sort((a, b) => a[0] - b[0])) {
+    add(start, false);
+    add(end, true);
+  }
+  add(text.length, false);
+  return segments;
+};
+
+/** How much of the beginning of `next` the end of `first` already holds. */
+const sharedBy = (first: string, next: string): number => {
+  for (
+    let length = Math.min(first.length, next.length);
+    length >= sharedLength;
+    length -= 1
+  ) {
+    if (first.endsWith(next.slice(0, length))) {
+      return length;
+    }
+  }
+  return 0;
+};
+
+/** `next` laid over `first`, when it lies inside it or carries on from it. */
+const laidOver = (
+  first: MarkedText,
+  next: MarkedText,
+): MarkedText | undefined => {
+  const inside = first.text.indexOf(next.text);
+  const shared = inside === -1 ? sharedBy(first.text, next.text) : 0;
+  if (inside === -1 && shared === 0) {
+    return;
+  }
+  const offset = inside === -1 ? first.text.length - shared : inside;
+  return {
+    text: inside === -1 ? first.text + next.text.slice(shared) : first.text,
+    marks: [
+      ...first.marks,
+      ...next.marks.map(
+        ([start, end]) => [start + offset, end + offset] as const,
+      ),
+    ],
+  };
+};
+
+const joined = (texts: ReadonlyArray<MarkedText>): Array<MarkedText> => {
+  const kept: Array<MarkedText> = [];
+  for (const text of texts) {
+    const place = kept.findIndex(
+      (candidate) =>
+        laidOver(candidate, text) !== undefined ||
+        laidOver(text, candidate) !== undefined,
+    );
+    const other = kept[place];
+    if (other === undefined) {
+      kept.push(text);
+    } else {
+      kept[place] = laidOver(other, text) ?? laidOver(text, other) ?? other;
+    }
+  }
+  // A text that was joined may now reach one it did not reach before.
+  return kept.length === texts.length ? kept : joined(kept);
+};
+
+/** A beginning in the middle of a sentence: a small letter, or what follows a word. */
+const midSentenceStart = /^[\p{Ll}\p{Pe}\p{Pf},.;:!?\s]/u;
+/** An end that a sentence or a clause can have. */
+const sentenceEnd = /[.!?…:;\p{Pe}\p{Pf}"'»]\s*$/u;
+const firstSpace = /\s+/u;
+const lastWord = /\s+\S*$/u;
+/**
+ * An excerpt shorter than this was not cut for length, so its last word is
+ * whole even without a full stop after it.
+ */
+const cutLength = 80;
+
+const withoutHalfStart = (segment: ExcerptSegment): ExcerptSegment => {
+  const space = firstSpace.exec(segment.text);
+  // Without a space the fragment belongs to the found word, such as a quote
+  // mark before it, and stays.
+  if (segment.match || !midSentenceStart.test(segment.text) || space === null) {
+    return segment;
+  }
+  return {
+    ...segment,
+    text: `… ${segment.text.slice(space.index + space[0].length)}`,
+  };
+};
+
+const withoutHalfEnd = (segment: ExcerptSegment): ExcerptSegment => {
+  const word = lastWord.exec(segment.text);
+  if (segment.match || sentenceEnd.test(segment.text) || word === null) {
+    return segment;
+  }
+  return { ...segment, text: `${segment.text.slice(0, word.index)} …` };
+};
+
+const withoutHalfWords = (segments: Excerpt): Excerpt => {
+  const length = segments.reduce((sum, { text }) => sum + text.length, 0);
+  const last = segments.length - 1;
+  return segments.map((segment, index) => {
+    const started = index === 0 ? withoutHalfStart(segment) : segment;
+    return index === last && length >= cutLength
+      ? withoutHalfEnd(started)
+      : started;
+  });
+};
+
+/** The excerpts of one source of a day, joined and trimmed for reading. */
+export const readableExcerpts = (
+  excerpts: ReadonlyArray<Excerpt>,
+  kind: SearchHitSourceKind,
+): ReadonlyArray<Excerpt> => {
+  const whole = joined(excerpts.map(markedTextOf)).map(segmentsOf);
+  return kind === 'passage-reference' ? whole : whole.map(withoutHalfWords);
+};

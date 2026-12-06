@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { journalReadError } from '../errors/journal-errors.ts';
+import type { JournalDate } from '../journal-day.ts';
 import { JournalDateSchema } from '../schemas/entry.ts';
 import {
   excerptCharacters,
@@ -34,6 +35,17 @@ const decodeRows = Schema.decodeUnknownEffect(Schema.Array(SearchRow));
 
 export type SearchScope = { readonly dayReport: boolean };
 
+/** The days a search is narrowed to, both ends included. */
+export type SearchSpan = {
+  readonly from: JournalDate;
+  readonly to: JournalDate;
+};
+
+const FoundRow = Schema.Struct({ date: JournalDateSchema }).pipe(
+  Schema.encodeKeys({ date: 'entry_date' }),
+);
+const decodeFound = Schema.decodeUnknownEffect(Schema.Array(FoundRow));
+
 /** David's writing alone: what the CLI's search returns. */
 export const writingOnly: SearchScope = { dayReport: false };
 
@@ -46,26 +58,79 @@ export const writingOnly: SearchScope = { dayReport: false };
  *
  * Without the report the query names no column of `agent_area`, so the CLI's
  * role, which can't read the report's text, never needs more.
+ *
+ * `search` returns a page of those days with the lines that explain each
+ * match, and can be narrowed to a span of days. `found` returns every such
+ * day by its date alone, which is small enough to draw a whole journal from.
  */
 export class EntrySearch extends Context.Service<EntrySearch>()(
   'journal/EntrySearch',
   {
     make: Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const search = (
+      /**
+       * The days that hold every term, as the common table expressions both
+       * queries start from: `matched_days` holds each day and whether David's
+       * own writing holds every term.
+       */
+      const matchedDays = (
         terms: ReadonlyArray<string>,
-        limit: number,
-        scope: SearchScope = writingOnly,
-      ): Effect.Effect<
-        ReadonlyArray<SearchMatch>,
-        ReturnType<typeof journalReadError>
-      > => {
+        scope: SearchScope,
+        span?: SearchSpan,
+      ) => {
         const reportDays = scope.dayReport
           ? sql`
             union all
             select entry_date, false from agent_area
             where report_search_vector @@ (requested.term || ':*')::tsquery`
           : sql``;
+        const inSpan =
+          span === undefined
+            ? sql``
+            : sql`where entry_date between ${span.from} and ${span.to}`;
+        return sql`
+        requested as (
+          select value as term, (ordinality - 1)::integer as term_index
+          from jsonb_array_elements_text(${JSON.stringify(terms)}::jsonb) with ordinality
+        ), term_days as (
+          select requested.term_index, day.entry_date, bool_or(day.written) as written
+          from requested cross join lateral (
+            select entry_date, true as written from entry
+            where search_vector @@ (requested.term || ':*')::tsquery
+            ${reportDays}
+          ) as day
+          group by requested.term_index, day.entry_date
+        ), matched_days as (
+          select entry_date, bool_and(written) as written from term_days
+          ${inSpan}
+          group by entry_date
+          having count(*) = (select count(*) from requested)
+        )`;
+      };
+      const found = (
+        terms: ReadonlyArray<string>,
+        scope: SearchScope = writingOnly,
+      ): Effect.Effect<
+        ReadonlyArray<JournalDate>,
+        ReturnType<typeof journalReadError>
+      > =>
+        sql`
+        with ${matchedDays(terms, scope)}
+        select entry_date from matched_days order by entry_date
+      `.pipe(
+          Effect.flatMap(decodeFound),
+          Effect.map((rows) => rows.map(({ date }) => date)),
+          Effect.mapError(journalReadError),
+        );
+      const search = (
+        terms: ReadonlyArray<string>,
+        limit: number,
+        scope: SearchScope = writingOnly,
+        span?: SearchSpan,
+      ): Effect.Effect<
+        ReadonlyArray<SearchMatch>,
+        ReturnType<typeof journalReadError>
+      > => {
         const reportSource = scope.dayReport ? sql`, ('day-report')` : sql``;
         // The word is found in the report's text by the fold its search vector
         // uses, which keeps every character in place, and cut out the way an
@@ -89,22 +154,7 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             where match_at >= 0`
           : sql``;
         return sql`
-        with requested as (
-          select value as term, (ordinality - 1)::integer as term_index
-          from jsonb_array_elements_text(${JSON.stringify(terms)}::jsonb) with ordinality
-        ), term_days as (
-          select requested.term_index, day.entry_date, bool_or(day.written) as written
-          from requested cross join lateral (
-            select entry_date, true as written from entry
-            where search_vector @@ (requested.term || ':*')::tsquery
-            ${reportDays}
-          ) as day
-          group by requested.term_index, day.entry_date
-        ), matched_days as (
-          select entry_date, bool_and(written) as written from term_days
-          group by entry_date
-          having count(*) = (select count(*) from requested)
-        ), matched as materialized (
+        with ${matchedDays(terms, scope, span)}, matched as materialized (
           select matched_days.entry_date, matched_days.written,
             coalesce(entry.journal_word_count + entry.scripture_word_count, 0) as words
           from matched_days left join entry on entry.entry_date = matched_days.entry_date
@@ -157,7 +207,7 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
         order by written desc, bounded.entry_date desc
       `.pipe(Effect.flatMap(decodeRows), Effect.mapError(journalReadError));
       };
-      return { search } as const;
+      return { found, search } as const;
     }),
   },
 ) {

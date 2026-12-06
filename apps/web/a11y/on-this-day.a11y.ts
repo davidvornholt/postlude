@@ -7,7 +7,7 @@ import { mountDayPage, scan } from './day-page-test-support.ts';
 import { largestRetreat, layoutRoundingTolerance } from './fold-motion.ts';
 
 const colorSchemes = ['light', 'dark'] as const;
-const lastYearToggle = /^1 year ago/u;
+const lastYearDate = 'Tuesday, August 26, 2025';
 const rememberedBrief = 'A synthetic brief of a day spent packing for a trip.';
 
 const rememberedConfig: DayPageFixtureConfig = {
@@ -50,56 +50,55 @@ for (const colorScheme of colorSchemes) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await mountFixture(page, rememberedConfig, rememberedAssets);
     const region = rememberedRegion(page);
-    const lastYear = region.getByRole('listitem').filter({
-      hasText: '1 year ago',
-    });
+    const lastYear = region.getByRole('listitem').filter({ hasText: '2025' });
 
-    // Folded, each year shows its date and its first words.
-    await expect(lastYear).toContainText('Tuesday, August 26, 2025');
+    // Folded, each year is one line: the year, its first words and the way
+    // to that day.
+    await expect(
+      lastYear.getByRole('heading', { level: 3, name: '2025' }),
+    ).toBeVisible();
     await expect(lastYear).toContainText('A long walk by the river');
     await expect(
-      region.getByRole('link', { name: 'Open this day' }),
-    ).toHaveCount(0);
+      lastYear.getByRole('link', { name: `Open ${lastYearDate}` }),
+    ).toHaveAttribute('href', '/day/2025-08-26');
     // A year with a brief shows it instead, and is still opened by its date.
-    const threeYears = region.getByRole('listitem').filter({
-      hasText: '3 years ago',
-    });
-    await expect(threeYears.getByText(rememberedBrief)).toBeVisible();
-    await expect(threeYears.getByText(rememberedBrief)).toHaveAttribute(
-      'lang',
-      'en',
-    );
-    await expect(threeYears.getByRole('button')).toHaveAccessibleName(
-      '3 years ago · Saturday, August 26, 2023',
-    );
+    const threeYears = region.getByRole('listitem').filter({ hasText: '2023' });
+    const brief = threeYears.getByText(rememberedBrief).first();
+    await expect(brief).toBeVisible();
+    await expect(brief).toHaveAttribute('lang', 'en');
+    await expect(
+      threeYears.getByRole('button', {
+        name: 'Show Saturday, August 26, 2023',
+      }),
+    ).toHaveAttribute('aria-expanded', 'false');
     await expect(threeYears.getByText('Packed for the trip')).toBeHidden();
     await scan(page);
 
-    await lastYear.getByText('1 year ago').click();
-    await expect(lastYear.getByRole('button')).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    // A press anywhere on the line opens the year, not only one on its
+    // chevron, and then the year's words are read in full under the line.
+    const year = lastYear.getByRole('heading');
+    await year.scrollIntoViewIfNeeded();
+    const line = await year.boundingBox();
+    await page.mouse.click((line?.x ?? 0) + 2, (line?.y ?? 0) + 2);
     await expect(
-      lastYear.getByRole('link', { name: 'Open this day' }),
-    ).toHaveAttribute('href', '/day/2025-08-26');
+      lastYear.getByRole('button', { name: `Hide ${lastYearDate}` }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      lastYear
+        .locator('.journal-prose')
+        .getByText('A long walk by the river after the rain.'),
+    ).toBeVisible();
 
     // The keyboard opens a year the same way, and a topic is read as one.
-    const twoYears = region.getByRole('listitem').filter({
-      hasText: '2 years ago',
-    });
+    const twoYears = region.getByRole('listitem').filter({ hasText: '2024' });
     await twoYears.getByRole('button').focus();
     await page.keyboard.press('Enter');
     await expect(twoYears.getByText('Patience', { exact: true })).toBeVisible();
-    // Open, the year's words are read in full rather than as a first line.
     await expect(
-      twoYears.getByRole('paragraph').filter({
-        hasText: 'Slow to anger, and quick to listen.',
-      }),
+      twoYears
+        .locator('.journal-prose')
+        .getByText('Slow to anger, and quick to listen.'),
     ).toBeVisible();
-    await expect(
-      twoYears.getByRole('button').getByText('Slow to anger'),
-    ).toBeHidden();
     expect(
       await page.evaluate(
         () =>
@@ -130,7 +129,7 @@ test('a year opens and folds without the years below it jumping', async ({
   await mountFixture(page, rememberedConfig, rememberedAssets);
   const region = rememberedRegion(page);
   await region
-    .getByRole('button', { name: lastYearToggle })
+    .getByRole('button', { name: `Show ${lastYearDate}` })
     .scrollIntoViewIfNeeded();
 
   /**
@@ -161,7 +160,7 @@ test('a year opens and folds without the years below it jumping', async ({
             }
           };
           read();
-          pressed?.querySelector('button')?.click();
+          pressed?.closest('li')?.querySelector('button')?.click();
           requestAnimationFrame(read);
         }),
     );

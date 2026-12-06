@@ -34,6 +34,20 @@ export const isJournalMonth = (value: string): boolean => {
 export const journalMonthOf = (date: JournalDate): JournalMonth =>
   date.slice(0, monthPrefixLength);
 
+export const isJournalYear = (year: number): boolean =>
+  Number.isInteger(year) && year >= 1 && year <= lastYear;
+
+export const journalYearOf = (date: JournalDate): number =>
+  parseJournalDate(date).year;
+
+/** The twelve months of a year, January first. */
+export const monthsInYear = (year: number): ReadonlyArray<JournalMonth> =>
+  Array.from({ length: lastMonth }, (_unused, index) =>
+    journalMonthOf(
+      formatJournalDate({ year, month: index + firstMonth, day: firstDay }),
+    ),
+  );
+
 export const journalMonthLabel = (month: JournalMonth): string => {
   if (!isJournalMonth(month)) {
     throw new TypeError(`Not a journal month: ${month}`);
@@ -111,6 +125,32 @@ export const calendarWeeks = (
     cells.push(undefined);
   }
   return Array.from({ length: cells.length / daysPerWeek }, (_unused, index) =>
+    cells.slice(index * daysPerWeek, (index + 1) * daysPerWeek),
+  );
+};
+
+/**
+ * The month as its house front shows it: every week the month touches, Monday
+ * to Sunday, with the neighbouring months' days filling out the first and the
+ * last row. A cell is empty only after the last day the journal can hold.
+ */
+export const frontWeeks = (
+  month: JournalMonth,
+): ReadonlyArray<ReadonlyArray<JournalDate | undefined>> => {
+  const dates = datesInMonth(month);
+  const first = dates[0] ?? firstDateOfMonth(month);
+  const leading = calendarWeekdayIndex(first);
+  const count = Math.ceil((leading + dates.length) / daysPerWeek) * daysPerWeek;
+  const cells: Array<JournalDate | undefined> = [];
+  let date: JournalDate | undefined = shiftJournalDate(first, -leading);
+  while (cells.length < count) {
+    cells.push(date);
+    date =
+      date === undefined || date === latestJournalDate
+        ? undefined
+        : shiftJournalDate(date, 1);
+  }
+  return Array.from({ length: count / daysPerWeek }, (_unused, index) =>
     cells.slice(index * daysPerWeek, (index + 1) * daysPerWeek),
   );
 };

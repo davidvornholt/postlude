@@ -15,7 +15,12 @@ import type {
 
 export const today = '2026-08-26';
 const timestamp = '2026-08-26T20:00:00.000Z';
-const textboxCount = 3;
+/** The page's three fields, by name. */
+const fields = [
+  'Passage or topic',
+  'Morning scripture notes',
+  'Evening journal',
+] as const;
 
 export const fixtureConfig = (
   saveOutcomes: ReadonlyArray<SaveOutcome>,
@@ -36,8 +41,6 @@ export const fixtureConfig = (
   },
   today,
   saveOutcomes,
-  // A day the calendar under the date marks as written.
-  writtenDays: ['2026-08-20'],
 });
 
 export const mountFixture = async (
@@ -64,5 +67,12 @@ export const mountFixture = async (
       { cause: error },
     );
   }
-  await expect(page.getByRole('textbox')).toHaveCount(textboxCount);
+  // The page is ready once its three fields are. A closed day folds its
+  // morning, which keeps those fields on the page and out of reach, so they
+  // are looked for among what is hidden too.
+  for (const name of fields) {
+    await expect(
+      page.getByRole('textbox', { exact: true, includeHidden: true, name }),
+    ).toHaveCount(1);
+  }
 };

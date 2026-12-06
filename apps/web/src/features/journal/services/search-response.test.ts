@@ -7,6 +7,7 @@ const results: SearchResults = {
   query: 'rain',
   today: '2026-08-27',
   terms: ['rain'],
+  found: ['2026-03-01'],
   hits: [
     {
       date: '2026-03-01',

@@ -45,7 +45,7 @@ export const ImageUploadControl = ({
         >
           <div className="mb-6 flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl" id={titleId}>
+              <h2 className="font-light text-2xl" id={titleId}>
                 Add image
               </h2>
               <p className="mt-1 text-ink-muted text-sm">

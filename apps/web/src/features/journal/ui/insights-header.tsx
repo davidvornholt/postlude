@@ -69,8 +69,8 @@ export const RangeSwitcher = ({
 }) => {
   const requested = useRequestedKind(range.kind);
   return (
-    <nav aria-label="Insights range">
-      <SegmentedTrack className="w-full max-w-md" count={kinds.length}>
+    <nav aria-label="Insights range" className="w-full sm:w-auto">
+      <SegmentedTrack className="w-full sm:w-80" count={kinds.length}>
         {kinds.map(({ kind, label }) => (
           <SegmentLink
             key={kind}

@@ -5,6 +5,7 @@ import { mountInsightsNavigation } from './insights-navigation-test-support.ts';
 const writingDayUrl = /\/$/u;
 const thisWeekUrl = /\/insights\?range=week$/u;
 const previousWeekUrl = /\/insights\?range=week&week=2026-08-17$/u;
+const wednesday = /Wed 26/u;
 
 const expectWritingDay = async (
   page: Parameters<typeof mountInsightsNavigation>[0],
@@ -16,7 +17,11 @@ const expectWritingDay = async (
   await expect(page.locator('main')).toBeFocused();
 };
 
-test('activity squares open their day with a pointer or the keyboard', async ({
+/*
+ * A day Insights draws is a way into that day: the windows of a week open
+ * theirs, by pointer and from the keyboard.
+ */
+test('a day of the week in Insights opens with a pointer or the keyboard', async ({
   page,
 }) => {
   await page.setViewportSize({ height: 844, width: 390 });
@@ -28,55 +33,32 @@ test('activity squares open their day with a pointer or the keyboard', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Insights: 2026' }),
   ).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Insights range' })
+    .getByRole('link', { exact: true, name: 'Week' })
+    .click();
+  await expect(page).toHaveURL(thisWeekUrl);
 
-  const targets = page.locator('[data-activity-date]');
-  const targetSizes = await targets.evaluateAll((elements) =>
+  const days = page.getByRole('region', { name: 'Day by day' });
+  // Monday to Wednesday have begun; the rest of the week is still to come.
+  await expect(days.getByRole('link')).toHaveCount(3);
+  const targetSizes = await days.getByRole('link').evaluateAll((elements) =>
     elements.map((element) => {
       const { height, width } = element.getBoundingClientRect();
       return { height, width };
     }),
   );
-  expect(targetSizes.length).toBeGreaterThan(0);
   expect(
     targetSizes.every(({ height, width }) => height >= 24 && width >= 24),
   ).toBe(true);
 
-  await page.locator('[data-activity-date="2026-08-26"]').click();
+  const todayLink = days.getByRole('link', { name: wednesday });
+  await todayLink.click();
   await expectWritingDay(page);
 
   await page.goBack();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Insights: 2026' }),
-  ).toBeVisible();
-  const activity = page.getByRole('region', {
-    name: 'Journal activity grid',
-  });
-  await activity.evaluate((element) => {
-    element.blur();
-    element.scrollLeft = 0;
-  });
-  await activity.focus();
-  const selected = page.locator(
-    '[data-activity-date][data-activity-selected="true"]',
-  );
-  await expect(selected).toHaveAttribute('data-activity-date', '2026-08-26');
-  const isSelectedDayVisible = await activity.evaluate((region) => {
-    const selectedTarget = region.querySelector<HTMLElement>(
-      '[data-activity-date][data-activity-selected="true"]',
-    );
-    if (selectedTarget === null) {
-      return false;
-    }
-    const targetRect = selectedTarget.getBoundingClientRect();
-    const regionRect = region.getBoundingClientRect();
-    return (
-      targetRect.left < regionRect.right &&
-      targetRect.right > regionRect.left &&
-      targetRect.top < regionRect.bottom &&
-      targetRect.bottom > regionRect.top
-    );
-  });
-  expect(isSelectedDayVisible).toBe(true);
+  await expect(page).toHaveURL(thisWeekUrl);
+  await todayLink.focus();
   await page.keyboard.press('Enter');
   await expectWritingDay(page);
 });

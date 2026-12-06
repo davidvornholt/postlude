@@ -14,7 +14,7 @@ import type { JournalEntry } from '../src/features/journal/schemas/entry.ts';
 import { insightsSearchOf } from '../src/features/journal/schemas/insights-query.ts';
 import {
   emptyEvening,
-  noWrittenDays,
+  emptyWeek,
   unansweredEveningActions,
 } from '../src/features/journal/testing/evening-view.ts';
 import type { SaveDraft } from '../src/features/journal/ui/use-autosave.ts';
@@ -82,9 +82,9 @@ export const createInsightsNavigationRouter = ({
           entry={entry}
           evening={evening}
           eveningActions={unansweredEveningActions}
-          readWrittenDays={noWrittenDays}
           save={save}
           today={config.today}
+          week={emptyWeek}
         />
       );
     },
@@ -102,9 +102,9 @@ export const createInsightsNavigationRouter = ({
           entry={entry}
           evening={evening}
           eveningActions={unansweredEveningActions}
-          readWrittenDays={noWrittenDays}
           save={save}
           today={config.today}
+          week={emptyWeek}
         />
       );
     },

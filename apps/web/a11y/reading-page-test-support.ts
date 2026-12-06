@@ -15,13 +15,54 @@ export const readingPageFixtureConfigs = {
   calendar: {
     requestedDay: '2026-08-19',
     view: {
+      // One window of every kind the front draws: each colour of light, a day
+      // written and not rated, a day rated and not written, and today open.
       days: [
         {
+          date: '2026-08-18',
+          energy: 'okay',
+          hasEntry: true,
+          hasScripture: true,
+          journalWords: 310,
+          scriptureWords: 45,
+          snippet: 'An ordinary day, and that was fine.',
+        },
+        {
           date: '2026-08-19',
+          closedAt: '22:10',
+          energy: 'fresh',
+          hasEntry: true,
           hasScripture: false,
-          revision: 2,
+          journalWords: 120,
+          scriptureWords: 0,
           snippet: 'A quiet kind of progress.',
-          words: 120,
+        },
+        {
+          date: '2026-08-20',
+          energy: null,
+          hasEntry: true,
+          hasScripture: false,
+          journalWords: 640,
+          scriptureWords: 0,
+          snippet: 'A long one, and nothing rated.',
+        },
+        {
+          date: '2026-08-21',
+          energy: 'drained',
+          hasEntry: false,
+          hasScripture: false,
+          journalWords: 0,
+          scriptureWords: 0,
+          snippet: '',
+        },
+        {
+          date: today,
+          energy: null,
+          hasEntry: true,
+          hasScripture: false,
+          journalWords: 80,
+          scriptureWords: 0,
+          snippet: 'Still writing this one.',
         },
       ],
       earliest: '2025-03-02',

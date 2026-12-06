@@ -1,37 +1,23 @@
 import type { ComponentProps, KeyboardEvent } from 'react';
 
-import { deepFocusRingClass, focusRingClass } from './design-classes.ts';
+import { focusRingClass } from './design-classes.ts';
 import { asOneLine } from './one-line.ts';
 
 type TextFieldProps = ComponentProps<'input'> & {
-  readonly tone?: 'default' | 'deep';
   readonly appearance?: 'underlined' | 'outlined';
 };
 
-const fieldAppearance = (
-  appearance: 'underlined' | 'outlined',
-  tone: 'default' | 'deep',
-) => {
-  if (appearance === 'outlined') {
-    return `min-h-11 w-full border border-border bg-transparent px-3 ${focusRingClass}`;
-  }
-  const colors =
-    tone === 'deep'
-      ? `border-deep-rule text-deep-ink placeholder:text-deep-ink-muted hover:border-deep-ink-muted focus:border-deep-ink ${deepFocusRingClass}`
-      : `border-border text-ink placeholder:text-ink-muted hover:border-ink-muted focus:border-ink ${focusRingClass}`;
-  return `w-full border-b bg-transparent pb-1 transition-colors duration-150 ease-standard placeholder:italic ${colors}`;
-};
+const fieldAppearance = (appearance: 'underlined' | 'outlined') =>
+  appearance === 'outlined'
+    ? `min-h-11 w-full border border-border-strong bg-transparent px-3 ${focusRingClass}`
+    : `w-full border-border-strong border-b bg-transparent pb-1 text-ink transition-colors duration-150 ease-standard placeholder:text-ink-muted placeholder:italic hover:border-ink-muted focus:border-ink ${focusRingClass}`;
 
 export const TextField = ({
-  tone = 'default',
   appearance = 'underlined',
   className = '',
   ...props
 }: TextFieldProps) => (
-  <input
-    {...props}
-    className={`${fieldAppearance(appearance, tone)} ${className}`}
-  />
+  <input {...props} className={`${fieldAppearance(appearance)} ${className}`} />
 );
 
 type WrappingTextFieldProps = Omit<
@@ -40,7 +26,6 @@ type WrappingTextFieldProps = Omit<
 > & {
   readonly value: string;
   readonly onValueChange: (value: string) => void;
-  readonly tone?: 'default' | 'deep';
   /** Sizes and places the field; its type is inherited by the text inside. */
   readonly className?: string;
 };
@@ -62,7 +47,6 @@ type WrappingTextFieldProps = Omit<
 export const WrappingTextField = ({
   value,
   onValueChange,
-  tone = 'default',
   className = '',
   placeholder,
   onKeyDown,
@@ -98,7 +82,7 @@ export const WrappingTextField = ({
       </span>
       <textarea
         {...props}
-        className={`col-start-1 row-start-1 block resize-none self-stretch overflow-hidden ${fieldAppearance('underlined', tone)}`}
+        className={`col-start-1 row-start-1 block resize-none self-stretch overflow-hidden ${fieldAppearance('underlined')}`}
         enterKeyHint="done"
         onChange={(event) => {
           const field = event.currentTarget;

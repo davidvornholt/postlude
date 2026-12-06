@@ -1,7 +1,7 @@
 /**
  * The audit machinery `theme-contract.test.ts` runs over the tokens in
- * `theme.css`: contrast, the sequential activity ramp, the rating marks that
- * are told apart by color, and which tokens have to exist in both color
+ * `theme.css`: contrast, the lights of a window, which are told apart by
+ * color and climb in lightness, and which tokens have to exist in both color
  * schemes. Postlude has one palette: the `--pl-*` tokens declared at `:root`,
  * in a light and a dark color scheme. The rules sit apart from the test so
  * each reads as a stated contract rather than as an assertion buried in a
@@ -69,15 +69,20 @@ export const schemeDeclarations = (
 };
 
 /**
- * Token names that name a color, sorted. Faces and shadows are declared with
- * the same `--pl-` prefix but answer to none of the color rules: a face has no
- * contrast ratio, and a shadow is a whole `box-shadow` value.
+ * Token names that name a color, sorted. Faces, the grade type is drawn at,
+ * and shadows are declared with the same `--pl-` prefix but answer to none of
+ * the color rules: a face has no contrast ratio, the grade is a number, and a
+ * shadow is a whole `box-shadow` value.
  */
 export const colorTokenNames = (palette: Palette): ReadonlyArray<string> =>
   Object.keys(palette)
     .filter(
       (token) =>
-        !(token.startsWith('--pl-font-') || token.startsWith('--pl-shadow-')),
+        !(
+          token.startsWith('--pl-font-') ||
+          token.startsWith('--pl-type-') ||
+          token.startsWith('--pl-shadow-')
+        ),
     )
     .toSorted((left, right) => left.localeCompare(right));
 
@@ -88,34 +93,42 @@ export const shadowTokenNames = (palette: Palette): ReadonlyArray<string> =>
     .toSorted((left, right) => left.localeCompare(right));
 
 /*
- * Every surface text can sit on, against every color text can be set in. The
+ * Every ground text can sit on, against every color text can be set in. The
  * only pairings left out are the ones the palette makes impossible:
  * `on-primary` exists solely for the filled primary control, and a filled
  * primary control carries no other text color; each `on-rating` color is set
- * only on its own step's fill, as the label of a chosen answer; the deep
- * register is its own two-color surface.
+ * only on its own step's fill, as the label of a chosen answer; the `on-pane`
+ * colors are set only on a window's glass; and a day's own ink is set only in
+ * the room, where the day is written.
  */
 const textBackgrounds = [
   '--pl-background',
   '--pl-surface',
   '--pl-surface-sunken',
-  '--pl-primary-subtle',
-  '--pl-accent-subtle',
+  '--pl-room',
+  '--pl-room-sunken',
   '--pl-critical-subtle',
 ] as const;
+
 const textForegrounds = [
   '--pl-ink',
   '--pl-ink-muted',
   '--pl-ink-faint',
   '--pl-primary',
   '--pl-primary-strong',
-  '--pl-accent',
-  '--pl-positive',
   '--pl-critical',
 ] as const;
+
 const filledBackgrounds = ['--pl-primary', '--pl-primary-strong'] as const;
 const ratingSteps = ['low', 'middle', 'high'] as const;
-const deepForegrounds = ['--pl-deep-ink', '--pl-deep-ink-muted'] as const;
+const paneForegrounds = ['--pl-on-pane', '--pl-on-pane-muted'] as const;
+const roomGrounds = ['--pl-room', '--pl-room-sunken'] as const;
+const dayInks = [
+  '--pl-day-ink-none',
+  '--pl-day-ink-low',
+  '--pl-day-ink-middle',
+  '--pl-day-ink-high',
+] as const;
 
 const textPairs: ReadonlyArray<readonly [string, string]> = [
   ...textBackgrounds.flatMap((background) =>
@@ -134,9 +147,11 @@ const textPairs: ReadonlyArray<readonly [string, string]> = [
         string,
       ],
   ),
-  ...deepForegrounds.map(
-    (foreground) =>
-      [foreground, '--pl-deep-ground'] as readonly [string, string],
+  ...paneForegrounds.map(
+    (foreground) => [foreground, '--pl-pane'] as readonly [string, string],
+  ),
+  ...roomGrounds.flatMap((ground) =>
+    dayInks.map((ink) => [ink, ground] as readonly [string, string]),
   ),
 ];
 
@@ -161,82 +176,11 @@ export const textPairFindings = (
         ];
   });
 
-/** Whether the register's structural rule remains visible on its own ground. */
-export const deepRegisterFindings = (
-  label: string,
-  palette: Palette,
-): ReadonlyArray<string> => {
-  const foreground = '--pl-deep-rule';
-  const background = '--pl-deep-ground';
-  const measured = ratio(palette, foreground, background);
-  return measured >= nonTextMinimum
-    ? []
-    : [
-        `${label}: ${foreground} on ${background} = ${measured.toFixed(reportedDecimals)}:1`,
-      ];
-};
-
-const rampSteps = [
-  '--pl-heat-q1',
-  '--pl-heat-q2',
-  '--pl-heat-q3',
-  '--pl-heat-q4',
-] as const;
-export const activityMarkNames = ['--pl-heat-none-mark', ...rampSteps] as const;
-const minimumLightnessStep = 0.1;
 const markMinimum = nonTextMinimum;
-const stepDecimals = 3;
 
-/**
- * The ramp is sequential, so it is judged on order rather than on the
- * categorical distinctness a series palette needs: lightness has to move one
- * way only and far enough per step to be seen. Every filled step and the empty
- * day's outline must also clear WCAG's non-text contrast minimum against the
- * surface beneath the grid. That surface is `--pl-background` at every caller
- * today; it stays a parameter deliberately, so a heatmap moved onto a different
- * surface is re-measured against the one it actually sits on.
- */
-export const rampFindings = (
-  label: string,
-  scheme: Scheme,
-  palette: Palette,
-  ground: string,
-): ReadonlyArray<string> => {
-  const lightnesses = rampSteps.map((token) =>
-    oklchLightness(palette[token] ?? ''),
-  );
-  const descending = scheme === 'light';
-
-  const order = lightnesses.flatMap((lightness, index) => {
-    const previous = lightnesses[index - 1];
-    if (previous === undefined) {
-      return [];
-    }
-    const step = descending ? previous - lightness : lightness - previous;
-    if (step <= 0) {
-      return [
-        `${label}: ${rampSteps[index]} does not continue the ramp (L ${previous} then ${lightness})`,
-      ];
-    }
-    return step >= minimumLightnessStep
-      ? []
-      : [
-          `${label}: ${rampSteps[index]} steps only ${step.toFixed(stepDecimals)} in lightness`,
-        ];
-  });
-
-  const contrast = activityMarkNames.flatMap((mark) => {
-    const measured = ratio(palette, mark, ground);
-    return measured >= markMinimum
-      ? []
-      : [
-          `${label}: ${mark} on ${ground} = ${measured.toFixed(reportedDecimals)}:1`,
-        ];
-  });
-  return [...order, ...contrast];
-};
-
-export const ratingMarkNames = [
+/** The lights a window can show, dimmest first. */
+export const lightMarkNames = [
+  '--pl-rating-none',
   '--pl-rating-low',
   '--pl-rating-middle',
   '--pl-rating-high',
@@ -295,19 +239,45 @@ export const markSetFindings = (
   return [...contrast, ...separation];
 };
 
-/** The rating steps are ordered, but each is named by its color. */
-export const ratingFindings = (
+const minimumLightnessStep = 0.1;
+const stepDecimals = 3;
+
+/**
+ * The lights are drawn on a window's glass, so that is the ground each has to
+ * clear, and every pair has to stay apart for every kind of color vision.
+ * They also climb: each step is at least a tenth lighter than the one below
+ * it, so the scale keeps its order where its hues cannot be told apart.
+ */
+export const lightFindings = (
   label: string,
   palette: Palette,
-  ground: string,
-): ReadonlyArray<string> =>
-  markSetFindings(label, palette, ground, ratingMarkNames);
+): ReadonlyArray<string> => {
+  const lightnesses = lightMarkNames.map((token) =>
+    oklchLightness(palette[token] ?? ''),
+  );
+  const order = lightnesses.flatMap((lightness, index) => {
+    const previous = lightnesses[index - 1];
+    if (previous === undefined) {
+      return [];
+    }
+    const step = lightness - previous;
+    return step >= minimumLightnessStep
+      ? []
+      : [
+          `${label}: ${lightMarkNames[index]} is only ${step.toFixed(stepDecimals)} lighter than the step below it`,
+        ];
+  });
+  return [
+    ...order,
+    ...markSetFindings(label, palette, '--pl-pane', lightMarkNames),
+  ];
+};
 
 /**
  * The day report timeline's marks, in the families that share a shape: bars
  * for screen time, an agent running, and an appointment, and points for a
  * prompt, which is drawn in ink, a landed pull request, and a sent mail. The
- * areas color screen time, focus, runs and prompts in a timeline that names
+ * areas color screen time, runs and prompts in a timeline that names
  * them, where any two areas can sit side by side, so every pair of them is
  * held apart.
  */

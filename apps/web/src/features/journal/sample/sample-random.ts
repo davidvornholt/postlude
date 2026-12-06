@@ -42,26 +42,6 @@ export const pick = <T>(random: Random, items: ReadonlyArray<T>): T => {
   return item;
 };
 
-/** One of the values, each as likely as its weight says. */
-export const weighted = <T>(
-  random: Random,
-  choices: ReadonlyArray<{ readonly value: T; readonly weight: number }>,
-): T => {
-  const total = choices.reduce((sum, { weight }) => sum + weight, 0);
-  let left = random() * total;
-  for (const { value, weight } of choices) {
-    left -= weight;
-    if (left < 0) {
-      return value;
-    }
-  }
-  const last = choices.at(-1);
-  if (last === undefined) {
-    throw new RangeError('Nothing to choose from.');
-  }
-  return last.value;
-};
-
 /** The items in a drawn order, leaving the given array as it was. */
 export const shuffled = <T>(
   random: Random,

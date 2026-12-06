@@ -1,80 +1,86 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  categoryTotals,
   comparableDays,
   comparisonVersion,
   measuresOf,
-  metricsStateOf,
-  otherVersionDays,
-  ratingCounts,
   sentMailCount,
-  tally,
-  versionChanges,
 } from './day-measures.ts';
-import type { DayMetrics } from './schemas/day-metrics.ts';
-import { sampleDayMetrics } from './testing/evening-view.ts';
-import {
-  sampleInsightsWeek,
-  sampleWeekJournal,
-  unratedDay,
-} from './testing/insights-view.ts';
+import { dayMinuteAt } from './insights-clock.ts';
+import { sampleDayMetrics, testTimeZone } from './testing/evening-view.ts';
+import { unratedDay } from './testing/insights-view.ts';
+import { sampleWeekJournal } from './testing/insights-week-month.ts';
 
-const { days, today } = sampleInsightsWeek;
-/** The week's full reports, as the server reads them before cutting them down. */
-const reports = sampleWeekJournal.map((day) => ({ metrics: day.report }));
+/** The hand-made week, whose Monday was measured under an older version. */
+const days = sampleWeekJournal.map(({ date, report }) => ({
+  date,
+  metrics: report === null ? null : measuresOf(report, testTimeZone),
+}));
 
-describe('metricsStateOf', () => {
-  it('tells a day still to come from one without a report', () => {
-    expect(metricsStateOf(unratedDay('2026-10-31'), today)).toBe('upcoming');
-    expect(metricsStateOf(unratedDay('2026-10-28'), today)).toBe('no-report');
+describe('measuresOf', () => {
+  const report = sampleDayMetrics('2026-08-10');
+
+  it('reads the first and last activity as times of the journal day', () => {
+    const measures = measuresOf(report, testTimeZone);
+    expect(measures.firstMinute).toBe(dayMinuteAt(7, 12));
+    expect(measures.lastMinute).toBe(dayMinuteAt(22, 40));
+  });
+
+  it('keeps activity after midnight on the day it belongs to', () => {
+    const measures = measuresOf(
+      { ...report, lastActivityAt: '2026-08-11T02:30:00+02:00' },
+      testTimeZone,
+    );
+    expect(measures.lastMinute).toBe(dayMinuteAt(2, 30));
+    expect(measures.lastMinute).toBeGreaterThan(dayMinuteAt(23, 59));
+  });
+
+  it('has no time for activity that was not measured or lies on another day', () => {
+    const measures = measuresOf(
+      {
+        ...report,
+        firstActivityAt: null,
+        lastActivityAt: '2026-08-11T05:00:00+02:00',
+      },
+      testTimeZone,
+    );
+    expect(measures.firstMinute).toBe(null);
+    expect(measures.lastMinute).toBe(null);
+  });
+
+  it('shows no areas for a day whose active time was not measured', () => {
+    expect(measuresOf(report, testTimeZone).areas).toEqual(report.categories);
     expect(
-      metricsStateOf(
-        {
-          ...unratedDay('2026-10-27'),
-          metrics: measuresOf(sampleDayMetrics('2026-10-27')),
-        },
-        today,
-      ),
-    ).toBe('measured');
+      measuresOf({ ...report, activeMinutes: null }, testTimeZone).areas,
+    ).toEqual([]);
+  });
+
+  it('carries the numbers and counts the mail of every mailbox', () => {
+    expect(measuresOf(report, testTimeZone)).toMatchObject({
+      metricsVersion: 2,
+      activeMinutes: 412,
+      offComputerMinutes: 190,
+      appointmentMinutes: 60,
+      landedPrs: 3,
+      sentMail: 4,
+    });
   });
 });
 
 describe('metrics versions', () => {
-  it('compares the days of the newest version and sets the others aside', () => {
+  it('compares only the days measured under the newest version', () => {
     expect(comparisonVersion(days)).toBe(2);
-    expect(comparableDays(reports).map((metrics) => metrics.day)).toEqual([
+    expect(comparableDays(days).map((day) => day.date)).toEqual([
       '2026-10-27',
       '2026-10-29',
       '2026-10-30',
     ]);
-    expect(otherVersionDays(days).map((day) => day.date)).toEqual([
-      '2026-10-26',
-    ]);
-  });
-
-  it('marks where the version changes, across a day without a report', () => {
-    expect(versionChanges(days)).toEqual([{ index: 1, version: 2 }]);
-    const gap = [days[1], days[2], days[3]].flatMap((day) =>
-      day === undefined ? [] : [day],
-    );
-    expect(versionChanges(gap)).toEqual([]);
   });
 
   it('has nothing to compare when no day has a report', () => {
     const empty = [unratedDay('2026-10-26'), unratedDay('2026-10-27')];
     expect(comparisonVersion(empty)).toBe(undefined);
     expect(comparableDays(empty)).toEqual([]);
-  });
-});
-
-describe('tally', () => {
-  it('adds up what was measured and counts the rest as missing', () => {
-    expect(tally(comparableDays(days), (day) => day.activeMinutes)).toEqual({
-      total: 412 + 505,
-      measured: 2,
-      missing: 1,
-    });
   });
 });
 
@@ -103,54 +109,5 @@ describe('sentMailCount', () => {
       }),
     ).toBe(null);
     expect(sentMailCount({ ...day, sentMails: [] })).toBe(null);
-  });
-});
-
-describe('categoryTotals', () => {
-  it('keeps a category nobody measured apart from a measured zero', () => {
-    expect(categoryTotals(comparableDays(reports))).toEqual([
-      { id: 'writing', label: 'Writing', minutes: 280, missing: 0 },
-      { id: 'reading', label: 'Reading', minutes: 192, missing: 0 },
-      { id: 'admin', label: 'Admin', minutes: null, missing: 2 },
-    ]);
-    const withCategories = (
-      date: string,
-      categories: DayMetrics['categories'],
-    ): DayMetrics => ({ ...sampleDayMetrics(date), categories });
-    expect(
-      categoryTotals([
-        withCategories('2026-10-27', [
-          { id: 'admin', label: 'Admin', minutes: null },
-          { id: 'calls', label: 'Calls', minutes: 0 },
-          { id: 'reading', label: 'Reading', minutes: 30 },
-        ]),
-        withCategories('2026-10-28', [
-          { id: 'admin', label: 'Admin', minutes: null },
-          { id: 'calls', label: 'Calls', minutes: 0 },
-          { id: 'reading', label: 'Reading', minutes: null },
-        ]),
-      ]),
-    ).toEqual([
-      { id: 'reading', label: 'Reading', minutes: 30, missing: 1 },
-      { id: 'calls', label: 'Calls', minutes: 0, missing: 0 },
-      { id: 'admin', label: 'Admin', minutes: null, missing: 2 },
-    ]);
-  });
-});
-
-describe('ratingCounts', () => {
-  it('counts each answer and the past days without one', () => {
-    const { counts, unrated } = ratingCounts(
-      days,
-      today,
-      ['drained', 'okay', 'fresh'],
-      (day) => day.energy,
-    );
-    expect(Object.fromEntries(counts)).toEqual({
-      drained: 1,
-      okay: 2,
-      fresh: 1,
-    });
-    expect(unrated).toBe(1);
   });
 });
