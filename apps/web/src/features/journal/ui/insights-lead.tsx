@@ -23,7 +23,7 @@ const Figure = ({ children }: { readonly children: string }) => (
 
 const leadClass = [
   readingMeasureClass,
-  'text-balance font-display text-ink-muted text-xl leading-snug sm:text-2xl',
+  'text-balance font-light text-ink-muted text-xl leading-snug sm:text-2xl',
 ].join(' ');
 
 const listed = (parts: ReadonlyArray<string>): string =>

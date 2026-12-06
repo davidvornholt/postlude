@@ -49,7 +49,7 @@ const DayBriefText = ({
       className={[
         'hyphens-auto break-words',
         variant === 'lead'
-          ? 'mt-2 font-display text-xl leading-8'
+          ? 'mt-2 font-light text-xl leading-8'
           : 'mt-1 leading-7',
         earlier ? 'text-ink-muted' : 'text-ink',
       ].join(' ')}

@@ -45,7 +45,7 @@ export type Depth = number;
 const headingTags = ['h4', 'h5', 'h6'] as const;
 
 const headingClasses = [
-  'font-display text-xl text-ink',
+  'font-light text-xl text-ink',
   'font-semibold text-base text-ink',
   'font-semibold text-ink-muted text-sm',
 ] as const;

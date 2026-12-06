@@ -34,7 +34,7 @@ import { InsideMainLandmark } from '#/shared/ui/router-fallbacks.tsx';
 // that genuinely floats, and the design casts no shadows, so a solid ground and
 // a full rule are what lift it off the text underneath.
 const skipLinkClass =
-  'sr-only text-ink text-sm focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:border focus:border-ink focus:bg-background focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-primary';
+  'sr-only text-ink text-sm focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:border focus:border-ink focus:bg-background focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ink';
 
 const AppShell = () => {
   const mainId = useId();
@@ -102,16 +102,12 @@ const AppShell = () => {
       <a className={skipLinkClass} href={`#${mainId}`}>
         Skip to content
       </a>
-      <header className="border-border border-b">
-        {/* The wordmark and the places share a baseline, so their letters
-            cannot both be centred in the bar: the wordmark's reach from that
-            baseline to the top of its ascenders, 18.5px, is centred 3.75px
-            higher than the places' 11px capitals. The padding puts the bar's
-            centre between the two, so the wordmark sits 2px above it and the
-            places 1.5px below, measured on the rendered ink. The current
-            page's underline hangs below and is left out of the reckoning. */}
-        <PageFrame className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 pt-5.5 pb-4">
-          <p className="font-display text-2xl text-ink">
+      {/* The bar is part of the wall: no rule closes it off, because what
+          follows is the same wall, the week above a day or a month of
+          windows. */}
+      <header>
+        <PageFrame className="flex min-h-14 flex-wrap items-center justify-between gap-x-8">
+          <p>
             <BrandLink />
           </p>
           <MainNavigation
@@ -122,19 +118,19 @@ const AppShell = () => {
         </PageFrame>
       </header>
       {blockedInsightsDay === undefined ? null : (
-        <PageFrame className="pt-6">
+        <PageFrame className="pt-4">
           <InsightsNavigationFailure
             date={blockedInsightsDay}
             onOpen={() => setBlockedInsightsDay(undefined)}
           />
         </PageFrame>
       )}
-      {/* No frame here, even though every page sets the same one. The morning
-          scripture's deep register has to run edge to edge, and it cannot
-          escape a frame the shell has already closed around the page, so the
-          pages set the shared frame themselves. */}
+      {/* No frame and no room above or below here. A day's room has to run
+          edge to edge and reach the foot of the page, and it cannot escape a
+          frame the shell has already closed around it, so each page sets the
+          shared frame and its own room above and below. */}
       <main
-        className="flex-1 py-10 sm:py-14"
+        className="flex flex-1 flex-col"
         id={mainId}
         ref={mainRef}
         tabIndex={-1}

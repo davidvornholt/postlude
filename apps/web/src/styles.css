@@ -4,30 +4,29 @@
 @import "@postlude/ui/theme.css";
 
 @layer overrides {
+  /* The grade is set once here and inherited, so light type on the dark wall
+     is drawn thinner everywhere. Vollkorn has no grade axis and ignores it. */
   body {
     background-color: var(--pl-background);
     color: var(--pl-ink);
     font-family: var(--font-sans);
+    font-variation-settings: "GRAD" var(--pl-type-grade);
   }
 }
 
 /* Shared descendant styles for Markdown rendered by the editor or read-only view. */
 @layer components {
+  /* What was written is set in Vollkorn with old-style figures, which sit in
+     a line of prose the way its lowercase letters do. */
   .journal-prose {
-    --journal-rule: var(--pl-border);
+    --journal-rule: var(--pl-border-strong);
     --journal-quiet: var(--pl-ink-muted);
     --journal-prompt: var(--pl-ink-faint);
     --journal-control: var(--pl-primary);
 
+    font-family: var(--pl-font-serif);
+    font-variant-numeric: oldstyle-nums;
     hyphens: auto;
-  }
-
-  .journal-prose-deep {
-    --journal-rule: var(--pl-deep-rule);
-    --journal-quiet: var(--pl-deep-ink-muted);
-    --journal-prompt: var(--pl-deep-ink-muted);
-    /* Primary falls under 3:1 on the light scheme's deep ground. */
-    --journal-control: var(--pl-deep-ink);
   }
 
   .journal-prose > * + * {
@@ -35,7 +34,9 @@
   }
 
   .journal-prose :is(h3, h4, h5, h6) {
-    font-family: var(--pl-font-display);
+    font-family: var(--pl-font-sans);
+    font-variant-numeric: normal;
+    font-weight: 600;
     line-height: 1.2;
   }
 
@@ -156,7 +157,7 @@
 
   /* ProseMirror marks each cell of a multi-cell selection. */
   .journal-prose .selectedCell {
-    background-color: var(--pl-primary-subtle);
+    background-color: var(--pl-room-sunken);
   }
 
   .journal-prose a {

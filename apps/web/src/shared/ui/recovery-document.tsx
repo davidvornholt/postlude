@@ -44,7 +44,7 @@ export const RecoveryDocument = ({
             <section aria-labelledby={headingId}>
               <p className={`${eyebrowClass} text-ink-faint`}>Postlude</p>
               <h1
-                className="mt-5 font-display text-4xl text-ink sm:text-5xl"
+                className="mt-5 font-light text-4xl text-ink sm:text-5xl"
                 id={headingId}
               >
                 {heading}

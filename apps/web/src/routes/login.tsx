@@ -60,7 +60,7 @@ const SignInPage = () => {
         <p className={[eyebrowClass, 'text-accent'].join(' ')}>
           Private journal
         </p>
-        <h1 className="mt-5 font-display text-5xl text-ink sm:text-6xl">
+        <h1 className="mt-5 font-light text-5xl text-ink sm:text-6xl">
           Postlude
         </h1>
         {/* No `role="alert"`: this notice is in the server-rendered markup of a

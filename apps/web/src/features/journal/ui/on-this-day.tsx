@@ -70,20 +70,20 @@ const StudiedLine = ({
   const reference = anniversary.scriptureReference;
   if (reference === undefined) {
     return anniversary.scriptureTopic === undefined ? null : (
-      <p className="font-display text-ink-muted text-xl">
+      <p className="font-light text-ink-muted text-xl">
         {anniversary.scriptureTopic}
       </p>
     );
   }
   const label = formatScriptureReference(reference);
   if (findScriptureBook(reference.book) === undefined) {
-    return <p className="font-display text-ink-muted text-xl">{label}</p>;
+    return <p className="font-light text-ink-muted text-xl">{label}</p>;
   }
   return (
     <a
       aria-label={`Read ${label} on bibleserver.com in a new tab`}
       className={[
-        'font-display text-ink-muted text-xl underline underline-offset-4',
+        'font-light text-ink-muted text-xl underline underline-offset-4',
         'transition-colors duration-150 ease-standard hover:text-ink',
         focusRingClass,
       ].join(' ')}

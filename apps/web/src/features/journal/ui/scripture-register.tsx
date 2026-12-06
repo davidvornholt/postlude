@@ -17,7 +17,7 @@
 
 import { useId } from 'react';
 import {
-  deepFocusRingClass,
+  focusRingClass,
   readingMeasureClass,
 } from '#/shared/ui/design-classes.ts';
 import { WrappingTextField } from '#/shared/ui/text-field.tsx';
@@ -52,8 +52,8 @@ const ReadingNote = ({ reference }: { readonly reference: string }) => {
     return (
       <a
         className={[
-          'text-deep-ink underline underline-offset-4',
-          deepFocusRingClass,
+          'text-ink underline underline-offset-4',
+          focusRingClass,
         ].join(' ')}
         href={scriptureReferenceUrl(parsed)}
         rel="noreferrer"
@@ -64,7 +64,7 @@ const ReadingNote = ({ reference }: { readonly reference: string }) => {
     );
   }
   return scriptureTopicOf(reference) === undefined ? null : (
-    <span className="text-deep-ink-muted">Kept as a topic</span>
+    <span className="text-ink-muted">Kept as a topic</span>
   );
 };
 
@@ -78,17 +78,16 @@ export const ScriptureRegister = ({
   const fieldId = useId();
 
   return (
-    <WritingSection title="Morning scripture" tone="deep">
+    <WritingSection title="Morning scripture">
       {/* The measure is set at the page's type size, so the line ends where
           the notes below it do rather than at the passage's larger size. */}
       <div className={readingMeasureClass}>
-        <label className="block text-deep-ink-muted text-sm" htmlFor={fieldId}>
+        <label className="block text-ink-muted text-sm" htmlFor={fieldId}>
           Passage or topic
         </label>
         <WrappingTextField
           autoComplete="off"
-          tone="deep"
-          className="mt-2 font-display text-xl"
+          className="mt-2 font-light text-xl"
           id={fieldId}
           // Leaving the field is a save, the same as leaving either editor,
           // and Enter leaves it.
@@ -106,13 +105,13 @@ export const ScriptureRegister = ({
           full for assistive technology. */}
       <div className={[readingMeasureClass, 'mt-6'].join(' ')}>
         <MarkdownEditor
-          focusClass={deepFocusRingClass}
+          focusClass={focusRingClass}
           initialMarkdown={initialMarkdown}
           label="Morning scripture notes"
           onChange={onMarkdownChange}
           onLeave={onLeave}
           placeholder="What did the morning's reading say?"
-          proseClass="journal-prose journal-prose-deep"
+          proseClass="journal-prose"
           size="notes"
         />
       </div>

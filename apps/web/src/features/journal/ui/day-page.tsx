@@ -136,7 +136,7 @@ const DayBody = ({
         onToWriting={() => eveningEditorRef.current?.focusEnd()}
       />
 
-      <WritingSection title="Evening" tone="page">
+      <WritingSection title="Evening">
         {/* The frame is the one Insights uses, which is wider than anyone wants to
             write a paragraph across, so the writing keeps its own measure
             inside it and starts on the same line as everything above it. */}

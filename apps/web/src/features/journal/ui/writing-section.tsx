@@ -22,24 +22,19 @@ import {
   FormattingToolbar,
   FormattingToolbarProvider,
 } from './formatting-toolbar.tsx';
-import type { WritingTone } from './journal-icon-button.tsx';
 
-const ground: Record<WritingTone, string> = {
-  deep: 'bg-deep-ground text-deep-ink',
-  page: 'bg-background text-ink',
-};
+/** The room's ground, which the pinned bar needs too, to cover the writing under it. */
+const ground = 'bg-room';
 
 const fade =
   'transition-opacity duration-200 ease-standard motion-reduce:transition-none';
 
 export const WritingSection = ({
   title,
-  tone,
   className = '',
   children,
 }: {
   readonly title: string;
-  readonly tone: WritingTone;
   readonly className?: string;
   readonly children: ReactNode;
 }) => {
@@ -48,10 +43,10 @@ export const WritingSection = ({
     <FormattingToolbarProvider>
       <section
         aria-labelledby={headingId}
-        className={`group/writing pt-6 ${ground[tone]} ${className}`}
+        className={`group/writing pt-6 ${ground} ${className}`}
       >
         <div
-          className={`sticky top-0 z-30 ${ground[tone]}`}
+          className={`sticky top-0 z-30 ${ground}`}
           data-formatting-toolbar=""
         >
           <PageFrame className="grid min-h-14 grid-cols-1 items-center sm:grid-cols-[1fr_auto] sm:gap-6">
@@ -64,7 +59,7 @@ export const WritingSection = ({
             <div
               className={`pointer-events-none col-start-1 row-start-1 opacity-0 group-focus-within/writing:pointer-events-auto group-focus-within/writing:opacity-100 sm:col-start-2 ${fade}`}
             >
-              <FormattingToolbar tone={tone} />
+              <FormattingToolbar />
             </div>
           </PageFrame>
         </div>

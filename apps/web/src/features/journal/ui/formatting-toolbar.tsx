@@ -13,7 +13,7 @@ import {
   FormattingContext,
   useFormattingToolbar,
 } from './formatting-context.ts';
-import { JournalIconButton, type WritingTone } from './journal-icon-button.tsx';
+import { JournalIconButton } from './journal-icon-button.tsx';
 
 const navigateToolbar = (
   event: KeyboardEvent<HTMLElement>,
@@ -54,7 +54,7 @@ const navigateToolbar = (
  * over as soon as it is on the page, so the tools are never disabled while
  * there is something to write in.
  */
-export const FormattingToolbar = ({ tone }: { readonly tone: WritingTone }) => {
+export const FormattingToolbar = () => {
   const context = useFormattingToolbar();
   const active = context?.active;
   const [, render] = useState(0);
@@ -103,7 +103,6 @@ export const FormattingToolbar = ({ tone }: { readonly tone: WritingTone }) => {
           onFocus={() => setFocused(action.label)}
           onMouseDown={(event) => event.preventDefault()}
           tabIndex={focused === action.label ? 0 : -1}
-          tone={tone}
         />
       ))}
       <JournalIconButton
@@ -119,7 +118,6 @@ export const FormattingToolbar = ({ tone }: { readonly tone: WritingTone }) => {
         onFocus={() => setFocused('Add image')}
         onMouseDown={(event) => event.preventDefault()}
         tabIndex={focused === 'Add image' ? 0 : -1}
-        tone={tone}
       />
     </div>
   );

@@ -27,7 +27,7 @@ const StreakFigure = ({
 }) => (
   <div>
     <p className={[eyebrowClass, 'text-ink-faint'].join(' ')}>{label}</p>
-    <p className="mt-3 font-display text-5xl text-ink tabular-nums">
+    <p className="mt-3 font-light text-5xl text-ink tabular-nums">
       {journalNumberLabel(streak.current)}
     </p>
     <p className="mt-1 text-ink-muted">

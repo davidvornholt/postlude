@@ -85,7 +85,7 @@ export const CalendarPreview = ({
     <p className={[eyebrowClass, 'text-ink-faint'].join(' ')}>
       {selected === today ? 'Today' : 'Selected day'}
     </p>
-    <h2 className="mt-3 text-balance font-display text-2xl text-ink">
+    <h2 className="mt-3 text-balance font-light text-2xl text-ink">
       {journalDateLabel(selected)}
     </h2>
     <div className={[readingMeasureClass, 'mt-6'].join(' ')}>

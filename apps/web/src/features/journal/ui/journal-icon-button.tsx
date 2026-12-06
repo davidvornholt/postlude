@@ -1,14 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import { type ComponentProps, useId } from 'react';
 
-import {
-  deepFocusRingClass,
-  focusRingClass,
-} from '#/shared/ui/design-classes.ts';
+import { focusRingClass } from '#/shared/ui/design-classes.ts';
 import { useTip } from './use-tip.ts';
-
-/** The ground a control is set on: the page, or the deep register's band. */
-export type WritingTone = 'deep' | 'page';
 
 type JournalIconButtonProps = ComponentProps<'button'> & {
   readonly icon: LucideIcon;
@@ -17,7 +11,6 @@ type JournalIconButtonProps = ComponentProps<'button'> & {
   readonly inToolbar?: boolean;
   readonly divider?: boolean;
   readonly hintAlign?: 'start' | 'end';
-  readonly tone?: WritingTone;
 };
 
 export const JournalIconButton = ({
@@ -27,8 +20,7 @@ export const JournalIconButton = ({
   inToolbar = false,
   divider = false,
   hintAlign = 'start',
-  tone = 'page',
-  className = tone === 'deep' ? deepFocusRingClass : focusRingClass,
+  className = focusRingClass,
   onKeyDown,
   onFocus,
   onBlur,
@@ -43,9 +35,7 @@ export const JournalIconButton = ({
       className={[
         'relative inline-flex min-w-0',
         inToolbar ? 'max-w-11 flex-1' : 'w-11 shrink-0',
-        divider
-          ? `ml-1.5 box-content border-l pl-1.5 ${tone === 'deep' ? 'border-deep-rule' : 'border-border'}`
-          : '',
+        divider ? 'ml-1.5 box-content border-border border-l pl-1.5' : '',
       ].join(' ')}
       ref={tip.holderRef}
       {...tip.holderHandlers}

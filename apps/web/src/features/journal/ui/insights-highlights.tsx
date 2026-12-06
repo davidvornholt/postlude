@@ -38,9 +38,7 @@ const RecordFigure = ({
 }) => (
   <div>
     <dt className={[eyebrowClass, 'text-ink-faint'].join(' ')}>{label}</dt>
-    <dd className="mt-3 font-display text-5xl text-ink tabular-nums">
-      {figure}
-    </dd>
+    <dd className="mt-3 font-light text-5xl text-ink tabular-nums">{figure}</dd>
     {children}
   </div>
 );

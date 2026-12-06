@@ -135,7 +135,7 @@ export const SearchPage = ({
 
   return (
     <PageFrame>
-      <h1 className="font-display text-4xl text-ink sm:text-5xl">Search</h1>
+      <h1 className="font-light text-4xl text-ink sm:text-5xl">Search</h1>
       <SearchForm
         errorId={errorId}
         fieldId={fieldId}

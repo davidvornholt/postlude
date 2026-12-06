@@ -59,7 +59,7 @@ const useHydrated = (): boolean =>
  * already fits with room to spare.
  */
 const dateClass =
-  'group text-left font-display text-[length:min(2.25rem,calc((100cqi_-_2rem)/9.6))] text-ink leading-tight md:text-[length:min(3rem,calc((100cqi_-_2.25rem)/15.3))]';
+  'group text-left font-light text-[length:min(2.25rem,calc((100cqi_-_2rem)/9.6))] text-ink leading-tight md:text-[length:min(3rem,calc((100cqi_-_2.25rem)/15.3))]';
 
 /**
  * The mark after the date that says it opens. The link the date is before

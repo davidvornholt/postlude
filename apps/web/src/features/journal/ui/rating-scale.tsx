@@ -43,7 +43,7 @@ const choiceClass = [
   'transition-colors duration-200 ease-standard motion-reduce:transition-none',
   'hover:bg-surface-sunken',
   'has-[:checked]:z-10',
-  'has-[:focus-visible]:z-20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
+  'has-[:focus-visible]:z-20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
   'has-[:disabled]:cursor-default has-[:disabled]:hover:bg-transparent',
   'has-[:disabled:not(:checked)]:text-ink-muted',
 ].join(' ');

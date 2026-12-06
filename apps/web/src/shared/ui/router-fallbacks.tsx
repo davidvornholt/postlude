@@ -46,7 +46,7 @@ const FallbackBody = ({ heading, message }: FallbackContent) => {
 
   return (
     <section>
-      <h1 className="font-display text-4xl text-ink sm:text-5xl">{heading}</h1>
+      <h1 className="font-light text-4xl text-ink sm:text-5xl">{heading}</h1>
       <p
         className={[
           readingMeasureClass,

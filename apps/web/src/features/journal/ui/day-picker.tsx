@@ -312,7 +312,7 @@ export const DayPicker = ({
         </Button>
         <h2
           aria-live="polite"
-          className="font-display text-ink text-lg"
+          className="font-light text-ink text-lg"
           id={monthId}
         >
           {journalMonthLabel(month)}
