@@ -28,7 +28,7 @@ it('groups the Insights totals in the journal convention', async () => {
   );
 
   expect(plainText(html)).toContain(
-    'You have written on 2 of 1,000 days, 1,000,000 words in all.',
+    'you have written on 2 of 1,000 days, about 1,000,000 words.',
   );
 });
 
@@ -46,7 +46,11 @@ it('groups live word and character counts in the journal convention', async () =
   ).toContain('1 word · 1,000 characters');
 });
 
-it('groups an anniversary distance without changing its linked date', async () => {
+/*
+ * A year is a name, not an amount, so the line of an earlier year is never
+ * grouped the way a count is.
+ */
+it('leaves the year of an anniversary ungrouped, on its line and in its linked date', async () => {
   const html = await renderInRouter(
     <OnThisDay
       anniversaries={[
@@ -62,6 +66,9 @@ it('groups an anniversary distance without changing its linked date', async () =
     />,
   );
 
-  expect(plainText(html)).toContain('1,000 years ago');
+  expect(plainText(html)).toContain(
+    '1026A distant beginning.Open Saturday, August 26, 1026',
+  );
+  expect(plainText(html)).not.toContain('1,026');
   expect(html).toContain('href="/day/1026-08-26"');
 });

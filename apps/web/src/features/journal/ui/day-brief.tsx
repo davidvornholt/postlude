@@ -2,17 +2,15 @@
  * The day in brief: a short account of a closed day that an agent writes with
  * its note, for reading the day again years later.
  *
- * Like the note, it is never mistaken for the writer's own words. It sits
- * behind the same rule the note does, under a line that says an agent wrote
- * it, and it is shown as plain text exactly as stored.
+ * Like the note, it is never mistaken for the writer's own words. It is set
+ * in the sans face under a line that says an agent wrote it, and it is shown
+ * as plain text exactly as stored.
  *
- * The day page opens with it, set large, above everything else on the day. The
- * calendar and the memories of earlier years show it in body text in place of
- * the entry's opening words, which it describes better.
+ * The day's room opens with it, set large, under the date. The calendar and
+ * the memories of earlier years show it in body text behind a rule, in place
+ * of the entry's opening words, which it describes better.
  */
 
-import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
-import { PageFrame } from '#/shared/ui/page-frame.tsx';
 import type { DayBrief } from '../day-brief.ts';
 import { agentTextLanguage } from '../journal-language.ts';
 import type { AgentNoteView } from '../schemas/agent-area.ts';
@@ -39,12 +37,15 @@ const DayBriefText = ({
 }: DayBriefTextProps) => (
   <figure
     className={[
-      'border-border-strong border-l-2',
-      variant === 'lead' ? 'pl-5' : 'pl-4',
+      variant === 'lead' ? '' : 'border-border-strong border-l-2 pl-4',
       className,
     ].join(' ')}
   >
-    <figcaption className="text-ink-faint text-sm">{caption}</figcaption>
+    <figcaption
+      className={`text-sm ${variant === 'lead' ? 'text-ink-muted' : 'text-ink-faint'}`}
+    >
+      {caption}
+    </figcaption>
     <p
       className={[
         'hyphens-auto break-words',
@@ -78,7 +79,7 @@ export const CompactDayBrief = ({
 );
 
 /**
- * The brief at the top of the day page. It follows the note: a brief written
+ * The brief at the top of the day's room. It follows the note: a brief written
  * with a note that is being replaced, or whose replacement failed, is shown as
  * the earlier brief it is, and the new one takes its place when it is written.
  */
@@ -95,15 +96,13 @@ export const DayBriefLead = ({
   const earlier = note.status !== 'ready' && note.status !== 'stale';
   const model = note.model === null ? '' : `, ${note.model}`;
   return (
-    <PageFrame className="pb-12">
-      <DayBriefText
-        caption={`${earlier ? 'Earlier brief' : 'In brief'}, written by an agent${model}`}
-        className={readingMeasureClass}
-        earlier={earlier}
-        lang={agentTextLanguage(journalIsEmpty)}
-        text={note.brief}
-        variant="lead"
-      />
-    </PageFrame>
+    <DayBriefText
+      caption={`${earlier ? 'Earlier brief' : 'In brief'}, written by an agent${model}`}
+      className="mt-5"
+      earlier={earlier}
+      lang={agentTextLanguage(journalIsEmpty)}
+      text={note.brief}
+      variant="lead"
+    />
   );
 };

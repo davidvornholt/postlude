@@ -18,7 +18,10 @@ import {
   useState,
 } from 'react';
 import { ActionAnchor, Button } from '#/shared/ui/action.tsx';
-import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
+import {
+  pageTitleClass,
+  readingMeasureClass,
+} from '#/shared/ui/design-classes.ts';
 import { PageFrame } from '#/shared/ui/page-frame.tsx';
 import { searchFailureKind } from '../errors/search-errors.ts';
 import {
@@ -134,8 +137,10 @@ export const SearchPage = ({
   };
 
   return (
-    <PageFrame>
-      <h1 className="font-light text-4xl text-ink sm:text-5xl">Search</h1>
+    // The page stands on the wall, like the calendar, and sets its own room
+    // above and below, because the shell leaves that to each page.
+    <PageFrame className="pt-6 pb-20 sm:pt-8">
+      <h1 className={`text-ink ${pageTitleClass}`}>Search</h1>
       <SearchForm
         errorId={errorId}
         fieldId={fieldId}
@@ -151,7 +156,7 @@ export const SearchPage = ({
       <div aria-busy={state.state === 'pending'}>
         <p
           aria-live="polite"
-          className="mt-6 min-h-5 text-ink-faint"
+          className="mt-6 min-h-5 text-ink-muted text-sm"
           data-search-status={state.state}
         >
           {liveStatus(state)}

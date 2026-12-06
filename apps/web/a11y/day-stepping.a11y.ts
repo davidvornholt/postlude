@@ -5,6 +5,7 @@ import { mountDayPage, scan } from './day-page-test-support.ts';
 
 const dayBefore = /\/day\/2026-08-24$/u;
 const startingDay = /\/day\/2026-08-25$/u;
+const todayWindow = /^Wed 26 · Today/u;
 const writingPrompt =
   'Why you did what you did, what you thought and felt, and what happened away from the screen.';
 
@@ -12,14 +13,14 @@ test('the arrow keys step a day only where they mean nothing else', async ({
   page,
 }) => {
   await mountDayNavigation(page);
-  const previous = page.getByRole('link', {
-    exact: true,
-    name: 'Previous day',
-  });
-  await expect(previous).toHaveAttribute('aria-keyshortcuts', 'ArrowLeft');
+  // The windows either side of the open day say which keys lead to them.
   await expect(
-    page.getByRole('link', { exact: true, name: 'Next day' }),
-  ).toHaveAttribute('aria-keyshortcuts', 'ArrowRight');
+    page.getByRole('link', { name: 'Mon 24, August 2026' }),
+  ).toHaveAttribute('aria-keyshortcuts', 'ArrowLeft');
+  await expect(page.getByRole('link', { name: todayWindow })).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowRight',
+  );
 
   await page.keyboard.press('ArrowLeft');
   await expect(page).toHaveURL(dayBefore);

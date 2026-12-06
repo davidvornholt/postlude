@@ -42,9 +42,10 @@ import {
   countElements,
   elementAttributes,
   openingTag,
+  plainText,
 } from '#/shared/testing/rendered-html.ts';
 
-const expectedPageFrame = 'mx-auto w-full max-w-4xl px-5 sm:px-8';
+const expectedPageFrame = 'mx-auto w-full max-w-[80rem] px-5 sm:px-12';
 
 type SignOutState = {
   readonly isError: boolean;
@@ -104,8 +105,20 @@ const insightsRoute = createRoute({
   path: '/insights',
 });
 
+const calendarRoute = createRoute({
+  component: pageComponent,
+  getParentRoute: () => shellRoute,
+  path: '/calendar',
+});
+
+const dayRoute = createRoute({
+  component: pageComponent,
+  getParentRoute: () => shellRoute,
+  path: '/day/$date',
+});
+
 const routeTree = rootRoute.addChildren([
-  shellRoute.addChildren([todayRoute, insightsRoute]),
+  shellRoute.addChildren([todayRoute, insightsRoute, calendarRoute, dayRoute]),
 ]);
 
 const renderAt = async (
@@ -124,51 +137,109 @@ const renderAt = async (
 };
 
 /**
- * The design's "you are here" that is not a colour: a hairline rule under the
- * label, resting at full width on the page you are on and at zero width under
- * every other link. Both are asserted on both links, so removing the marking
- * fails here whether the replacement leaves the rule out or leaves it in at the
- * wrong resting width.
+ * The design's "you are here" that is not a colour: the place being shown is
+ * set a weight heavier than the others, and a small lit window stands before
+ * it. Both are asserted on the marked link and on an unmarked one, so removing
+ * either half fails here, and so does handing it to every link.
  */
-const ruleAtFullWidth = 'after:scale-x-100';
-const ruleAtZeroWidth = 'after:scale-x-0';
+const heavierWeight = 'font-semibold';
+const restingWeight = 'font-medium';
 
 const navLink = (html: string, label: string): string =>
   elementAttributes(html, 'a', label);
 
+const linkPattern = /<a\s[^>]*>(?<content>.*?)<\/a>/gsu;
+
+/** Everything inside the one link that reads as `label`, or `''`. */
+const navLinkContent = (html: string, label: string): string =>
+  Array.from(
+    html.matchAll(linkPattern),
+    (match) => match.groups?.content ?? '',
+  ).find((content) => plainText(content) === label) ?? '';
+
+const hiddenWindow = /<span\s[^>]*aria-hidden="true"[^>]*>/gu;
+
+type Marking = {
+  /** What the link tells assistive technology, or `''` when it says nothing. */
+  readonly current: string;
+  readonly heavier: boolean;
+  readonly resting: boolean;
+  /** Lit windows inside the link, each hidden from assistive technology. */
+  readonly windows: number;
+};
+
+const markingOf = (html: string, label: string): Marking => {
+  const link = navLink(html, label);
+  return {
+    current: attributeValue(link, 'aria-current'),
+    heavier: classNames(link).has(heavierWeight),
+    resting: classNames(link).has(restingWeight),
+    windows: navLinkContent(html, label).match(hiddenWindow)?.length ?? 0,
+  };
+};
+
+const marked = (current: 'page' | 'true'): Marking => ({
+  current,
+  heavier: true,
+  resting: false,
+  windows: 1,
+});
+
+/** A link that is missing or renamed reads as neither weight and fails this. */
+const unmarked: Marking = {
+  current: '',
+  heavier: false,
+  resting: true,
+  windows: 0,
+};
+
+/** How many links on the page say they are where the reader is. */
+const countCurrent = (html: string): number =>
+  html.split('aria-current=').length - 1;
+
 it('marks the page you are on by more than its colour', async () => {
   const html = await renderAt('/');
-  const current = navLink(html, 'Today');
-  const other = navLink(html, 'Insights');
 
-  expect(current).toContain('aria-current="page"');
-  expect(classNames(current).has(ruleAtFullWidth)).toBe(true);
-  expect(classNames(current).has(ruleAtZeroWidth)).toBe(false);
-
-  expect(other).toContain('href="/insights"');
-  expect(other).not.toContain('aria-current');
-  expect(classNames(other).has(ruleAtZeroWidth)).toBe(true);
-  expect(classNames(other).has(ruleAtFullWidth)).toBe(false);
+  expect(markingOf(html, 'Today')).toEqual(marked('page'));
+  expect(navLink(html, 'Insights')).toContain('href="/insights"');
+  expect(markingOf(html, 'Insights')).toEqual(unmarked);
 });
 
 /*
- * The same shape at the app's other address, because the marking has to follow
- * the address rather than sit on a link. A marker handed to every link, or one
+ * The same shape at another address, because the marking has to follow the
+ * address rather than sit on a link. A marker handed to every link, or one
  * baked into the first item in the list, still reads as correct at "/" and only
  * comes apart here, where the reader would be told they are in two places at
- * once.
+ * once. The count covers the wordmark too: it leads home and is never a place.
  */
 it('marks only one page as current away from home', async () => {
   const html = await renderAt('/insights');
-  const current = navLink(html, 'Insights');
-  const other = navLink(html, 'Today');
 
-  expect(current).toContain('aria-current="page"');
-  expect(classNames(current).has(ruleAtFullWidth)).toBe(true);
+  expect(markingOf(html, 'Insights')).toEqual(marked('page'));
+  expect(navLink(html, 'Today')).toContain('href="/"');
+  expect(markingOf(html, 'Today')).toEqual(unmarked);
+  expect(countCurrent(html)).toBe(1);
+});
 
-  expect(other).toContain('href="/"');
-  expect(other).not.toContain('aria-current');
-  expect(classNames(other).has(ruleAtFullWidth)).toBe(false);
+/*
+ * A day other than today is a room entered from the calendar, and no link in
+ * the bar leads to it. Without this the bar would mark nothing while most of
+ * the journal is being read. The calendar is marked as the place, not as the
+ * page: `aria-current="page"` on it would say this day is the calendar.
+ */
+it('marks the calendar while another day is open', async () => {
+  const html = await renderAt('/day/2026-03-01');
+
+  expect(markingOf(html, 'Calendar')).toEqual(marked('true'));
+  expect(markingOf(html, 'Today')).toEqual(unmarked);
+  expect(countCurrent(html)).toBe(1);
+});
+
+it('marks the calendar as the page on the calendar itself', async () => {
+  const html = await renderAt('/calendar');
+
+  expect(markingOf(html, 'Calendar')).toEqual(marked('page'));
+  expect(countCurrent(html)).toBe(1);
 });
 
 // Any class the frame recipe is built from, so a frame put back on <main> is
@@ -178,17 +249,35 @@ const frameNames = new Set(expectedPageFrame.split(' '));
 const setsAFrame = (attributes: string): boolean =>
   [...classNames(attributes)].some((name) => frameNames.has(name));
 
+/** Padding on any side at any width, such as `py-8` or `sm:pt-12`. */
+const padding = /^(?:[a-z0-9]+:)*p[xytblrse]?-/u;
+
 /*
- * Frame ownership, which the shell gave up so the morning scripture's deep
- * register could reach the viewport edges. A frame back on <main> would close a
- * second frame around every page and trap that ground inside it, and nothing
- * else can see it: the production-server browser suite stops at the sign-in
- * page. The header keeps its own
- * frame — that one is the shell's to set, around the masthead — so this reads
- * the landmark rather than counting across the page.
+ * Frame ownership, which the shell gave up so a day's room can run from one
+ * edge of the viewport to the other and down to the foot of the page. A frame
+ * or padding back on <main> would close the wall around every room, and
+ * nothing else can see it: the production-server browser suite stops at the
+ * sign-in page. The header keeps its own frame, which is the shell's to set
+ * around the bar, so this reads the landmark rather than counting across the
+ * page.
  */
-it('leaves the frame to the page', async () => {
-  expect(setsAFrame(openingTag(await renderAt('/'), 'main'))).toBe(false);
+it('leaves the frame and the room around a page to the page', async () => {
+  const main = openingTag(await renderAt('/'), 'main');
+
+  expect(setsAFrame(main)).toBe(false);
+  expect([...classNames(main)].filter((name) => padding.test(name))).toEqual(
+    [],
+  );
+});
+
+/*
+ * The bar is part of the wall, and what follows it is the same wall. A rule
+ * under it would turn the bar back into a strip above the page.
+ */
+it('draws no rule under the bar', async () => {
+  const header = classNames(openingTag(await renderAt('/'), 'header'));
+
+  expect([...header].filter((name) => name.includes('border'))).toEqual([]);
 });
 
 it('opens one main landmark and points the skip link at it', async () => {
@@ -222,6 +311,9 @@ const restingRule = [
   'after:h-px',
   'after:bg-current',
 ];
+
+/** The rule drawn at no width, which is how a rule is held back for a pointer. */
+const ruleAtZeroWidth = 'after:scale-x-0';
 
 /** An `after:` utility a pointer state has to reach before it applies. */
 const pointerGatedRule = /^(?:hover|focus|focus-visible|active):after:/u;

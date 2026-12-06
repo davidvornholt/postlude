@@ -25,13 +25,16 @@ const lightClass: Readonly<Record<WindowLight, string>> = {
  * A window is as high as its slats times their pitch, in whole pixels, so
  * every slat is drawn sharp: 7px a slat on a large window and 4px on a small
  * one. A fluid window is small on a phone, where seven share the width, and
- * large from a tablet up. Each class is written out in full so the stylesheet
- * generator can find it.
+ * large from a tablet up. A front window is the tallest, 9px a slat, for the
+ * month's front, where the windows are the page. Each class is written out in
+ * full so the stylesheet generator can find it.
  */
 const largeSlats =
   'bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_5px,currentColor_5px,currentColor_7px)]';
 const smallSlats =
   'bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_3px,currentColor_3px,currentColor_4px)]';
+const frontSlats =
+  'bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_6px,currentColor_6px,currentColor_9px)]';
 const largeSlatsFromTablet =
   'sm:bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_5px,currentColor_5px,currentColor_7px)]';
 
@@ -59,6 +62,17 @@ const smallLight: Readonly<Record<SlatCount, string>> = {
   8: 'h-[32px]',
 };
 
+const frontLight: Readonly<Record<SlatCount, string>> = {
+  1: 'h-[9px]',
+  2: 'h-[18px]',
+  3: 'h-[27px]',
+  4: 'h-[36px]',
+  5: 'h-[45px]',
+  6: 'h-[54px]',
+  7: 'h-[63px]',
+  8: 'h-[72px]',
+};
+
 const largeLightFromTablet: Readonly<Record<SlatCount, string>> = {
   1: 'sm:h-[7px]',
   2: 'sm:h-[14px]',
@@ -83,6 +97,10 @@ const sizes = {
     box: 'h-[32px] sm:h-[56px]',
     light: (slats: SlatCount) =>
       `${smallLight[slats]} ${smallSlats} ${largeLightFromTablet[slats]} ${largeSlatsFromTablet}`,
+  },
+  front: {
+    box: 'h-[72px]',
+    light: (slats: SlatCount) => `${frontLight[slats]} ${frontSlats}`,
   },
 } as const;
 

@@ -11,10 +11,11 @@ test.describe.configure({ mode: 'serial' });
 
 const insightsUrl = /\/insights$/u;
 const insightsHeading = 'Insights: 2026';
-const firstLead = 'So far you have written on 1 of 238 days, 3 words in all.';
+const firstLead = 'So far in 2026 you wrote on 1 of 238 days, 3 words.';
 const colorSchemes = ['light', 'dark'] as const;
 const pageErrorTitle = 'Something went wrong · Postlude';
 const previousDayUrl = /\/day\/2026-08-24$/u;
+const mondayWindow = /^Mon 24, August 2026/u;
 const quietPeriodMs = 1200;
 const revision = /\d+/u;
 const writingDayUrl = /\/day\/2026-08-25$/u;
@@ -173,12 +174,10 @@ for (const colorScheme of colorSchemes) {
     await expectNoPageOverflow(page);
     await scanInsights(page);
 
-    const previous = page.getByRole('link', { name: 'Previous day' });
-    await previous.focus();
+    // The window of the day before opens that day.
+    await page.getByRole('link', { name: mondayWindow }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(previousDayUrl);
-    // The arrow that stepped keeps focus on the day it opened.
-    await expect(previous).toBeFocused();
     const recovery = page.getByRole('link', {
       exact: true,
       name: 'Tuesday, August 25, 2026',

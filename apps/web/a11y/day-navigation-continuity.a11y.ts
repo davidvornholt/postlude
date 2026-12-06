@@ -44,66 +44,69 @@ const expectDay = async (
   await expect(appShell(page)).toHaveAttribute('data-app-shell', 'same');
 };
 
-const followDayLink = async (
+/** Today's window in the week above the room. */
+const todayWindow = /^Wed 26 · Today/u;
+const weekName = /^Week \d+$/u;
+
+/** A link of the week above the room: a day's window, or a step of a week. */
+const weekLink = (
   page: Parameters<typeof mountDayNavigation>[0],
-  name: 'Previous day' | 'Next day',
+  name: string | RegExp,
+) =>
+  page.getByRole('navigation', { name: weekName }).getByRole('link', { name });
+
+const follow = async (
+  page: Parameters<typeof mountDayNavigation>[0],
+  name: string | RegExp,
 ): Promise<void> => {
-  const link = page.getByRole('link', { name });
-  await link.focus();
+  await weekLink(page, name).focus();
   await page.keyboard.press('Enter');
 };
 
-const dayLink = (
-  page: Parameters<typeof mountDayNavigation>[0],
-  name: 'Previous day' | 'Next day',
-) => page.getByRole('link', { exact: true, name });
-
-test('Previous and Next preserve the app shell and keep focus on the arrow', async ({
+test('the week’s windows and steps preserve the app shell and keep focus on what was pressed', async ({
   page,
 }) => {
   await mountDayNavigation(page);
   await expect(page.locator('main')).not.toBeFocused();
   await markAppShell(page);
+  const monday = weekLink(page, 'Mon 24');
+  const stepBack = weekLink(page, 'Previous week');
+  const stepAhead = weekLink(page, 'Next week');
 
-  await followDayLink(page, 'Previous day');
-  await expectDay(
-    page,
-    '/day/2026-08-24',
-    'Monday, August 24, 2026',
-    dayLink(page, 'Previous day'),
-  );
-  await expect(dayLink(page, 'Previous day')).toHaveAccessibleDescription(
-    'Monday, August 24, 2026',
-  );
+  // A day's window leads to its room, and is then the open day's window.
+  await follow(page, 'Mon 24');
+  await expectDay(page, '/day/2026-08-24', 'Monday, August 24, 2026', monday);
+  await expect(monday).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: weekName }).locator('[aria-current]'),
+  ).toHaveCount(1);
+
+  // A step lands on the same weekday a week away. A day turns with a short
+  // fade, and focus is back on the step once the new day is in place, so each
+  // further week is one more press.
+  await follow(page, 'Previous week');
+  await expectDay(page, '/day/2026-08-17', 'Monday, August 17, 2026', stepBack);
   await page.keyboard.press('Enter');
+  await expectDay(page, '/day/2026-08-10', 'Monday, August 10, 2026', stepBack);
+  await follow(page, 'Next week');
   await expectDay(
     page,
-    '/day/2026-08-23',
-    'Sunday, August 23, 2026',
-    dayLink(page, 'Previous day'),
+    '/day/2026-08-17',
+    'Monday, August 17, 2026',
+    stepAhead,
   );
-  await followDayLink(page, 'Next day');
-  await expectDay(
-    page,
-    '/day/2026-08-24',
-    'Monday, August 24, 2026',
-    dayLink(page, 'Next day'),
-  );
-  // A day turns with a short slide, and focus is back on the arrow once the
-  // new day is in place, so each further step is one more press.
+  // The week that holds today has none after it. The step that was pressed is
+  // gone with that, so focus goes to the page.
   await page.keyboard.press('Enter');
-  await expectDay(
-    page,
-    '/day/2026-08-25',
-    'Tuesday, August 25, 2026',
-    dayLink(page, 'Next day'),
-  );
-  await page.keyboard.press('Enter');
+  await expectDay(page, '/day/2026-08-24', 'Monday, August 24, 2026');
+  await expect(stepAhead).toHaveAttribute('aria-disabled', 'true');
+  // Today keeps its plain address.
+  await follow(page, todayWindow);
   await expectDay(
     page,
     '/',
     'Wednesday, August 26, 2026',
-    dayLink(page, 'Next day'),
+    weekLink(page, todayWindow),
   );
   await scan(page);
 });
@@ -113,15 +116,15 @@ test('browser Back and Forward preserve the app shell and focus the page', async
 }) => {
   await mountDayNavigation(page);
   await markAppShell(page);
-  await followDayLink(page, 'Previous day');
+  await follow(page, 'Mon 24');
   await expectDay(
     page,
     '/day/2026-08-24',
     'Monday, August 24, 2026',
-    dayLink(page, 'Previous day'),
+    weekLink(page, 'Mon 24'),
   );
 
-  // Focus is still on the arrow, but the arrow did not make these moves.
+  // Focus is still on the window, but the window did not make these moves.
 
   await page.goBack();
   await expectDay(page, '/day/2026-08-25', 'Tuesday, August 25, 2026');
@@ -146,7 +149,7 @@ test('a step taken far down a day opens the next one at its top', async ({
   });
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
-  // The arrows are at the top of the day, and the arrow keys step from
+  // The week is at the top of the day, and the arrow keys step a day from
   // anywhere on it.
   await page.keyboard.press('ArrowLeft');
   await expectDay(page, '/day/2026-08-24', 'Monday, August 24, 2026');

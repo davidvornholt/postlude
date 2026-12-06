@@ -1,17 +1,20 @@
 /**
  * The days a search found.
  *
- * Each result reads the way "on this day" does: the date as an eyebrow, then
- * the attributed lines that explain the match. A query can span the evening,
- * morning notes, passage reference, and the report /wrap wrote, so a result
- * never hides the source that contributed one of its terms.
+ * Each result is one link to its day: the date names it, and beside the date
+ * stand the attributed lines that explain the match. A query can span the
+ * evening, morning notes, passage reference, and the report /wrap wrote, so a
+ * result never hides the source that contributed one of its terms.
  *
- * The report is the agent's account of the day, not David's words, so it is
- * labelled and set apart from them.
+ * What was written is set in the face it was written in. The report is the
+ * agent's account of the day, not David's words, so it is labelled, set in the
+ * interface's face and set apart by a rule.
  *
- * The marks are `<mark>` elements rather than a colour on a span. A reader who
- * cannot see the tint still hears the element, and the words are set a weight
- * heavier as well, so nothing here is said by colour alone.
+ * A found word is lit the way a window is: the lamp's colour behind dark
+ * type, the same in both schemes. The marks are `<mark>` elements rather than
+ * a colour on a span. A reader who cannot see the light still hears the
+ * element, and the words are set a weight heavier as well, so nothing here is
+ * said by colour alone.
  */
 
 import {
@@ -29,13 +32,17 @@ import type {
 } from '../search-contract.ts';
 import { DayLink } from './day-link.tsx';
 
+// The date keeps a column of its own from a tablet up, so the dates of a page
+// of results read down one edge; on a phone it stands above its lines.
 const linkClass = [
-  'block border-border border-t py-5',
+  'group grid gap-x-10 gap-y-3 border-border border-t py-6 sm:grid-cols-[13rem_minmax(0,1fr)]',
   'transition-colors duration-150 ease-standard hover:border-ink-muted',
   focusRingClass,
 ].join(' ');
 
-const markClass = 'bg-accent-subtle font-medium text-ink';
+// The light breaks with the line, so a found word that wraps is lit on both.
+const markClass =
+  'box-decoration-clone bg-rating-middle px-[0.12em] font-medium text-on-rating-middle';
 
 const sourceLabels = {
   evening: 'Evening',
@@ -68,8 +75,10 @@ const Excerpt = ({
   <span
     className={[
       readingMeasureClass,
-      'mt-3 block min-w-0 break-words',
-      agent ? 'text-base text-ink-muted' : 'text-ink text-lg',
+      'mt-1.5 block min-w-0 break-words',
+      agent
+        ? 'text-base text-ink-muted'
+        : 'font-serif text-ink text-xl oldstyle-nums leading-[1.55]',
     ].join(' ')}
     lang={lang}
   >
@@ -90,11 +99,11 @@ const SourceEvidence = ({ source }: { readonly source: SearchHitSource }) => {
   return (
     <span
       className={[
-        'mt-4 block',
-        agent ? 'border-border border-l-2 pl-4' : '',
+        'not-first:mt-5 block',
+        agent ? 'border-border-strong border-l pl-4' : '',
       ].join(' ')}
     >
-      <span className={[eyebrowClass, 'block text-ink-faint'].join(' ')}>
+      <span className={[eyebrowClass, 'block text-ink-muted'].join(' ')}>
         {sourceLabels[source.kind]}
       </span>
       {source.excerpts.map((excerpt) => (
@@ -115,7 +124,10 @@ type SearchResultsProps = {
 };
 
 export const SearchResults = ({ hits, today }: SearchResultsProps) => (
-  <div>
+  // The list is as wide as a date and a line of writing, not as the frame, so
+  // its rules end where its lines do. The last result closes the list with a
+  // rule of its own, so the page does not end on an open row.
+  <div className="max-w-[58rem] border-border border-b">
     {hits.map((hit) => (
       <DayLink
         variant="text"
@@ -124,12 +136,14 @@ export const SearchResults = ({ hits, today }: SearchResultsProps) => (
         key={hit.date}
         today={today}
       >
-        <span className={[eyebrowClass, 'block text-ink-faint'].join(' ')}>
+        <span className="block font-semibold text-[0.9375rem] text-ink underline-offset-4 group-hover:underline">
           {journalDateLabel(hit.date)}
         </span>
-        {hit.sources.map((source) => (
-          <SourceEvidence key={source.kind} source={source} />
-        ))}
+        <span className="block min-w-0">
+          {hit.sources.map((source) => (
+            <SourceEvidence key={source.kind} source={source} />
+          ))}
+        </span>
       </DayLink>
     ))}
   </div>

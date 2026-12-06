@@ -39,10 +39,10 @@ export const SearchAnswer = ({ results }: { readonly results: Results }) => {
   }
   return (
     <>
-      <p className={[eyebrowClass, 'mt-12 text-ink-muted'].join(' ')}>
+      <p className={[eyebrowClass, 'mt-10 text-ink-muted'].join(' ')}>
         {foundLabel(results)}
       </p>
-      <div className="mt-6">
+      <div className="mt-4">
         <SearchResults hits={results.hits} today={results.today} />
       </div>
     </>

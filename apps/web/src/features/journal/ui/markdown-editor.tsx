@@ -94,17 +94,26 @@ type MarkdownEditorProps = {
  * a ragged left edge every few lines of a long entry. Its stylesheet is injected
  * outside the cascade layers, so only an important utility can override it.
  */
-const writingAreaClass =
-  'cursor-text scroll-mt-24 whitespace-pre-wrap! text-lg leading-7';
+const writingAreaClass = 'cursor-text scroll-mt-24 whitespace-pre-wrap!';
+
+/**
+ * The type a size is written in. The evening is the day's own text and is set
+ * a step larger, with room between its lines; the morning's notes are a few
+ * lines beside it.
+ */
+const typeClass = {
+  entry: 'text-xl leading-8',
+  notes: 'text-lg leading-7',
+} as const;
 
 const sizeClass = {
-  entry: 'min-h-96',
-  notes: 'min-h-28',
+  entry: `min-h-96 ${typeClass.entry}`,
+  notes: `min-h-28 ${typeClass.notes}`,
 } as const;
 
 /** Set over the first line of the area, in the type that line is written in. */
 const promptClass =
-  'pointer-events-none absolute inset-x-0 top-0 text-(--journal-prompt) text-lg italic leading-7';
+  'pointer-events-none absolute inset-x-0 top-0 text-(--journal-prompt) italic';
 
 /**
  * An area holding nothing but the one empty paragraph a blank document has. A
@@ -153,12 +162,14 @@ const WritingPrompt = ({
   id,
   initialMarkdown,
   proseClass,
+  size,
   text,
 }: {
   readonly editor: Editor | null;
   readonly id: string;
   readonly initialMarkdown: string;
   readonly proseClass: string;
+  readonly size: keyof typeof typeClass;
   readonly text: string;
 }) => {
   const blank = useEditorState({
@@ -171,7 +182,7 @@ const WritingPrompt = ({
   return blank ? (
     <p
       aria-hidden="true"
-      className={[proseClass, promptClass].join(' ')}
+      className={[proseClass, promptClass, typeClass[size]].join(' ')}
       id={id}
     >
       {text}
@@ -283,6 +294,7 @@ export const MarkdownEditor = ({
       id={promptId}
       initialMarkdown={initialMarkdown}
       proseClass={proseClass}
+      size={size}
       text={placeholder}
     />
   );

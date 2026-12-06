@@ -18,7 +18,7 @@ import {
   type SampleEntry,
   wrapFor,
 } from './sample-day.ts';
-import { sampleEvening } from './sample-evening.ts';
+import { type EveningOptions, sampleEvening } from './sample-evening.ts';
 import { sampleMorningNotes, sampleReference } from './sample-morning.ts';
 import type { Random } from './sample-random.ts';
 import { fillTemplate } from './sample-text.ts';
@@ -46,6 +46,8 @@ const failedNoteMinutes = 2;
 
 type EntryParts = {
   readonly evening?: number;
+  /** How the evening tells of the day (`EveningOptions`). */
+  readonly told?: EveningOptions;
   readonly reference?: boolean;
   readonly notes?: boolean;
 };
@@ -63,7 +65,7 @@ const recentEntry = (context: DayContext, parts: EntryParts): SampleEntry => {
   const evening =
     parts.evening === undefined
       ? undefined
-      : sampleEvening(random, context.date, parts.evening);
+      : sampleEvening(random, context.date, parts.evening, parts.told);
   return {
     journalMarkdown: evening?.markdown ?? '',
     scriptureMarkdown: notes,
@@ -76,7 +78,9 @@ const recentEntry = (context: DayContext, parts: EntryParts): SampleEntry => {
 };
 
 const today = (input: RecentDaysInput, context: DayContext): SampleDay => {
-  const evening = sampleEvening(input.random, context.date, todayDraftWords);
+  const evening = sampleEvening(input.random, context.date, todayDraftWords, {
+    newHobby: true,
+  });
   return {
     date: context.date,
     entry: {
@@ -100,6 +104,7 @@ const closedWithNote = (context: DayContext): SampleDay => {
   );
   const entry = recentEntry(context, {
     evening: longEvening,
+    told: { tone: 'fresh', newHobby: true },
     reference: true,
     notes: true,
   });
@@ -107,7 +112,7 @@ const closedWithNote = (context: DayContext): SampleDay => {
     date: context.date,
     entry,
     rating,
-    wrap: wrapFor(context, 2),
+    wrap: wrapFor(context, 2, rating),
     note: readyNote(context, rating, closedAt, entry),
   };
 };
@@ -141,26 +146,28 @@ const staleNote = (context: DayContext): SampleDay => {
       updatedAt: reopenedAt,
     },
     rating: { ...rating, updatedAt: reopenedAt, closedAt: null },
-    wrap: wrapFor(context, 2),
+    wrap: wrapFor(context, 2, rating),
     note: readyNote(context, rating, closedAt, entry),
   };
 };
 
 const failedNote = (context: DayContext): SampleDay => {
   const closedAt = at(context, closingHour, closingMinute);
+  const rating = ratedAt(
+    { energy: 'drained', progress: 'little', repeatDay: 'no' },
+    closedAt,
+    true,
+  );
   return {
     date: context.date,
     entry: recentEntry(context, {
       evening: middleEvening,
+      told: { tone: 'drained', newHobby: true },
       reference: true,
       notes: true,
     }),
-    rating: ratedAt(
-      { energy: 'drained', progress: 'little', repeatDay: 'no' },
-      closedAt,
-      true,
-    ),
-    wrap: wrapFor(context, 2),
+    rating,
+    wrap: wrapFor(context, 2, rating),
     note: {
       status: 'failed',
       error: timedOutMessage,
@@ -172,7 +179,10 @@ const failedNote = (context: DayContext): SampleDay => {
 /** Energy rated, the rest not yet, and no report from /wrap. */
 const partlyRated = (context: DayContext): SampleDay => ({
   date: context.date,
-  entry: recentEntry(context, { evening: shortEvening }),
+  entry: recentEntry(context, {
+    evening: shortEvening,
+    told: { newHobby: true },
+  }),
   rating: ratedAt(
     { energy: 'okay', progress: null, repeatDay: null },
     at(context, closingHour, 0),
@@ -201,20 +211,19 @@ const calendarOutOfReach = (context: DayContext): SampleDay => {
     date: context.date,
     entry,
     rating,
-    wrap: wrapFor(context, 2, ['calendar', 'mail']),
+    wrap: wrapFor(context, 2, rating, ['calendar', 'mail']),
     note: readyNote(context, rating, closedAt, entry),
   };
 };
 
-const ratedOnly = (context: DayContext): SampleDay => ({
-  date: context.date,
-  rating: ratedAt(
+const ratedOnly = (context: DayContext): SampleDay => {
+  const rating = ratedAt(
     { energy: 'drained', progress: 'solid', repeatDay: 'partly' },
     at(context, closingHour, 0),
     false,
-  ),
-  wrap: wrapFor(context, 2),
-});
+  );
+  return { date: context.date, rating, wrap: wrapFor(context, 2, rating) };
+};
 
 const referenceOnly = (context: DayContext): SampleDay => ({
   date: context.date,

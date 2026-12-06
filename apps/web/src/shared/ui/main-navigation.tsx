@@ -83,7 +83,7 @@ export const MainNavigation = ({
     // where the last of them would sit past the edge with nothing to say so.
     // The gap between two places is where the current one's window hangs.
     <nav aria-label="Main" className="max-w-full">
-      <ul className="flex flex-wrap items-center gap-x-7 pl-5">
+      <ul className="flex flex-wrap items-center gap-x-9 pl-5">
         {navItems.map((item) => (
           <NavigationItem
             inAnotherDay={inAnotherDay}

@@ -1,5 +1,4 @@
 import type { Anniversary } from '../src/features/journal/anniversary.ts';
-import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import type {
   AgentNoteView,
   WrapArea,
@@ -7,8 +6,12 @@ import type {
 import type { DayRating } from '../src/features/journal/schemas/day-rating.ts';
 import type { JournalEntry } from '../src/features/journal/schemas/entry.ts';
 import type { EveningView } from '../src/features/journal/services/evening-fns.ts';
-import { emptyEvening } from '../src/features/journal/testing/evening-view.ts';
-import type { ReadWrittenDays } from '../src/features/journal/ui/day-picker.tsx';
+import type { WeekView } from '../src/features/journal/services/week-fns.ts';
+import {
+  emptyEvening,
+  testTimeZone,
+} from '../src/features/journal/testing/evening-view.ts';
+import type { WeekDay } from '../src/features/journal/week.ts';
 
 export type SaveOutcome =
   | 'stored'
@@ -60,16 +63,20 @@ export type DayPageFixtureConfig = {
   readonly evening?: FixtureEvening | 'unavailable';
   /** The same date in earlier years; none when absent. */
   readonly anniversaries?: ReadonlyArray<Anniversary>;
-  /** The days the calendar under the date marks as written. */
-  readonly writtenDays?: ReadonlyArray<JournalDate>;
+  /**
+   * The days of the open day's week that hold something, as the week above
+   * the room reads them; none when absent. `unavailable` is a week that
+   * couldn't be read.
+   */
+  readonly week?: ReadonlyArray<WeekDay> | 'unavailable';
 };
 
-export const writtenDaysFromFixture =
-  (config: DayPageFixtureConfig): ReadWrittenDays =>
-  (month) =>
-    Promise.resolve(
-      (config.writtenDays ?? []).filter((date) => date.startsWith(month)),
-    );
+export const weekFromFixture = (
+  config: DayPageFixtureConfig,
+): WeekView | undefined =>
+  config.week === 'unavailable'
+    ? undefined
+    : { days: config.week ?? [], timeZone: testTimeZone };
 
 export const journalEntryFromFixture = (entry: FixtureEntry): JournalEntry => ({
   ...entry,

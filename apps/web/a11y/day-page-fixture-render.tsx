@@ -4,7 +4,7 @@ import {
   type DayPageFixtureConfig,
   eveningFromFixture,
   journalEntryFromFixture,
-  writtenDaysFromFixture,
+  weekFromFixture,
 } from './day-page-fixture-contract.ts';
 import { DayPage } from './day-page-fixture-module.ts';
 
@@ -19,8 +19,8 @@ export const renderDayPageFixture = (
       entry={journalEntryFromFixture(config.entry)}
       evening={eveningFromFixture(config)}
       eveningActions={unansweredEveningActions}
-      readWrittenDays={writtenDaysFromFixture(config)}
       save={neverSaves}
       today={config.today}
+      week={weekFromFixture(config)}
     />,
   );

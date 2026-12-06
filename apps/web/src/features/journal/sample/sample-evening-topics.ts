@@ -23,8 +23,8 @@ export type EveningTopic = {
 };
 
 const gardening: Season = { from: 4, to: 10 };
-const summer: Season = { from: 6, to: 8 };
-const winter: Season = { from: 12, to: 2 };
+export const summer: Season = { from: 6, to: 8 };
+export const winter: Season = { from: 12, to: 2 };
 const autumn: Season = { from: 9, to: 11 };
 
 export const eveningTopics: ReadonlyArray<EveningTopic> = [
@@ -177,6 +177,38 @@ export const eveningTopics: ReadonlyArray<EveningTopic> = [
     ],
   },
 ];
+
+/**
+ * How a day felt, told in the evening of a fresh day and of a drained one.
+ * The two kinds tell it in the same sentences and differ in a word or two,
+ * and those are the words Insights finds again as the ones that mark such
+ * days.
+ */
+export const toneSentences = {
+  fresh: [
+    'Heute war ich ausgeschlafen, und die Arbeit ging leicht von der Hand.',
+    'Der Schwung vom Morgen war {den ganzen Tag|bis zum Abend|auch am Nachmittag noch} da.',
+    'Die Mittagspause habe ich draußen in der Sonne verbracht.',
+    'Am Abend war noch Kraft übrig, {um mit Lea zu spielen|für einen Spaziergang mit Jonas|um in Ruhe zu kochen}.',
+  ],
+  drained: [
+    'Heute war ich erschöpft, und die Arbeit ging nur zäh von der Hand.',
+    'Die Kopfschmerzen vom Morgen waren {den ganzen Tag|bis zum Abend|auch am Nachmittag noch} da.',
+    'Die Mittagspause habe ich am Bildschirm verbracht.',
+    'Am Abend war keine Kraft mehr übrig, {nicht einmal zum Lesen|also blieb die Küche, wie sie war|und ich lag früh auf dem Sofa}.',
+  ],
+} as const;
+
+/** Something begun only days ago, so its words are new to the journal. */
+export const newHobby: EveningTopic = {
+  heading: 'Töpferkurs',
+  inBrief: 'den Töpferkurs',
+  sentences: [
+    'Der Töpferkurs geht weiter, und heute war ich wieder an der Drehscheibe.',
+    'Meine {erste Schale|zweite Schale|kleine Tasse} ist {schief, aber sie steht|in sich zusammengefallen|überraschend rund geworden}.',
+    'Die Glasur kommt erst {nächste Woche|nach dem ersten Brand|ganz zum Schluss}, bis dahin trocknet alles im Regal.',
+  ],
+};
 
 /** Sentences that close an evening, whatever it was about. */
 export const closingSentences: ReadonlyArray<string> = [

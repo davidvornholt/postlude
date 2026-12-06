@@ -280,6 +280,18 @@ export const revisitDay = (page: playwright.Page): Promise<void> =>
     (globalThis as unknown as DayPageFixtureWindow).postludeRevisitDay(),
   );
 
+/**
+ * Closes the day from the keyboard. A pointer has to hold the control, which
+ * `day-close-hold.a11y.ts` covers; Enter closes without holding, and at once
+ * when motion is reduced.
+ */
+export const closeDay = async (page: playwright.Page): Promise<void> => {
+  const close = page.getByRole('button', { name: 'Close the day' });
+  await expect(close).toBeEnabled();
+  await close.focus();
+  await page.keyboard.press('Enter');
+};
+
 export const choose = (
   page: playwright.Page,
   group: string,

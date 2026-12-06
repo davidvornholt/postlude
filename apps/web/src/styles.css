@@ -2,6 +2,12 @@
 @import "tailwindcss";
 /* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
 @import "@postlude/ui/theme.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/calendar.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/day.css";
+/* biome-ignore lint/nursery/useLayeredStyles: The imported stylesheet declares its own cascade layers. */
+@import "./styles/insights.css";
 
 @layer overrides {
   /* The grade is set once here and inherited, so light type on the dark wall
@@ -214,40 +220,6 @@
   .journal-prose em {
     font-style: italic;
   }
-
-  /* A fold on Insights opens by growing to its height instead of appearing at
-     once, and the page below it slides down with it. */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (interpolate-size: allow-keywords) {
-      details {
-        interpolate-size: allow-keywords;
-      }
-    }
-
-    details::details-content {
-      block-size: 0;
-      overflow: clip;
-      transition:
-        block-size 250ms var(--ease-standard),
-        content-visibility 250ms allow-discrete;
-    }
-
-    details[open]::details-content {
-      block-size: auto;
-    }
-
-    /* A year of days fills in from January onward, a week at a time, where
-       the browser can count the weeks; elsewhere it fades in at once. */
-    .activity-week {
-      animation: activity-week-in 420ms var(--ease-standard) both;
-    }
-
-    @supports (animation-delay: calc(sibling-index() * 1ms)) {
-      .activity-week {
-        animation-delay: calc((sibling-index() - 1) * 8ms);
-      }
-    }
-  }
 }
 
 /* A step to another day, month or Insights range fades the page across in place
@@ -271,12 +243,5 @@
     ::view-transition-new(*) {
       animation: none;
     }
-  }
-}
-
-@keyframes activity-week-in {
-  from {
-    opacity: 0;
-    translate: 0 0.25rem;
   }
 }

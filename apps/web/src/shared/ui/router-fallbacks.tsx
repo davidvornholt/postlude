@@ -14,7 +14,10 @@
 
 import { createContext, type ReactNode, useContext, useEffect } from 'react';
 import { UnmarkedActionLink } from '#/shared/ui/action-link.tsx';
-import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
+import {
+  pageTitleClass,
+  readingMeasureClass,
+} from '#/shared/ui/design-classes.ts';
 import { PageFrame } from '#/shared/ui/page-frame.tsx';
 import { pageTitle } from '#/shared/ui/page-title.ts';
 
@@ -46,13 +49,8 @@ const FallbackBody = ({ heading, message }: FallbackContent) => {
 
   return (
     <section>
-      <h1 className="font-light text-4xl text-ink sm:text-5xl">{heading}</h1>
-      <p
-        className={[
-          readingMeasureClass,
-          'mt-8 border-border border-t pt-8 text-ink-muted text-lg',
-        ].join(' ')}
-      >
+      <h1 className={`text-ink ${pageTitleClass}`}>{heading}</h1>
+      <p className={[readingMeasureClass, 'mt-6 text-ink text-lg'].join(' ')}>
         {message}
       </p>
       {/* The way back is an action, and the failing address can be "/" itself
@@ -72,25 +70,22 @@ const FallbackBody = ({ heading, message }: FallbackContent) => {
 };
 
 /*
- * The shell sets no frame — every page sets the shared frame itself — so the
- * fallback sets that frame either way, and both branches below render that one
- * wrapper exactly once. What the branches decide is only the landmark: inside
- * the shell the fallback is already in the one <main> the page gets, and a
- * failure that never reached the shell has to open it, the way the sign-in
- * page does.
+ * The shell sets no frame and no room above or below — every page sets both
+ * itself — so the fallback sets that frame either way, and both branches below
+ * render that one wrapper exactly once. What the branches decide is the
+ * landmark and the room: inside the shell the fallback is already in the one
+ * <main> the page gets and stands under the bar like any page on the wall, and
+ * a failure that never reached the shell has to open the landmark and stands
+ * in the middle of an otherwise empty wall, the way the sign-in page does.
  */
 const FallbackPage = ({ heading, message }: FallbackContent) => {
-  const frame = (
-    <PageFrame>
-      <FallbackBody heading={heading} message={message} />
-    </PageFrame>
-  );
+  const body = <FallbackBody heading={heading} message={message} />;
 
   return useContext(MainLandmarkContext) ? (
-    frame
+    <PageFrame className="pt-6 pb-20 sm:pt-8">{body}</PageFrame>
   ) : (
     <main className="flex min-h-svh flex-col justify-center bg-background py-16">
-      {frame}
+      <PageFrame>{body}</PageFrame>
     </main>
   );
 };

@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { readWrittenDays } from '#/features/journal/browser-written-days.ts';
 import {
   eveningActions,
   readEveningWithDay,
@@ -8,6 +7,7 @@ import {
   readTodayJournalDay,
   saveDraft,
 } from '#/features/journal/services/journal-fns.ts';
+import { readWeekWithDay } from '#/features/journal/services/week-fns.ts';
 import { DayPage } from '#/features/journal/ui/day-page.tsx';
 import { pageTitle } from '#/shared/ui/page-title.ts';
 
@@ -20,29 +20,34 @@ import { pageTitle } from '#/shared/ui/page-title.ts';
  * same page as the laptop it was left on.
  *
  * The page sets the shared frame itself rather than taking one from the shell,
- * because the morning scripture's deep register has to run edge to edge and
- * cannot escape a frame the shell has already closed around it.
+ * because the day's room has to run edge to edge and cannot escape a frame the
+ * shell has already closed around it.
  */
 const TodayRoute = () => {
-  const { anniversaries, entry, today, evening } = Route.useLoaderData();
+  const { anniversaries, entry, today, evening, week } = Route.useLoaderData();
   return (
     <DayPage
       anniversaries={anniversaries}
       entry={entry}
       evening={evening}
       eveningActions={eveningActions}
-      readWrittenDays={readWrittenDays}
       save={saveDraft}
       today={today}
+      week={week}
     />
   );
 };
 
 export const Route = createFileRoute('/_app/')({
-  // Which day today is comes back with the entry, so the evening is read after.
+  // Which day today is comes back with the entry, so the evening and the
+  // week around it are read after.
   loader: async () => {
     const day = await readTodayJournalDay();
-    return { ...day, evening: await readEveningWithDay(day.entry.date) };
+    const [evening, week] = await Promise.all([
+      readEveningWithDay(day.entry.date),
+      readWeekWithDay(day.entry.date),
+    ]);
+    return { ...day, evening, week };
   },
   component: TodayRoute,
   head: () => ({ meta: [{ title: pageTitle('Today') }] }),

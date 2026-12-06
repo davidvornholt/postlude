@@ -1,7 +1,7 @@
 import type * as playwright from '@playwright/test';
 import { expect } from '@playwright/test';
 
-const pageFrameMaximumRem = 56;
+const pageFrameMaximumRem = 80;
 const readingMeasureCharacters = 65;
 const geometryTolerance = 1;
 

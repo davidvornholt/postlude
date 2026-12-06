@@ -1,10 +1,11 @@
 /**
  * The note an agent wrote about the closed day.
  *
- * It is never mistaken for the writer's own words: it sits behind a rule of
- * its own, under a line that says an agent wrote it and which model, and it
- * is shown as plain text exactly as stored, never as markup. It is written in
- * the language of the day's entry, which is English when the entry is empty.
+ * It is never mistaken for the writer's own words: it is set in the sans
+ * face, where the writer's own text is in the serif, under a line that says
+ * an agent wrote it and which model, and it is shown as plain text exactly as
+ * stored, never as markup. It is written in the language of the day's entry,
+ * which is English when the entry is empty.
  *
  * Every state says what it is in words. A note being written says so and the
  * page looks again on its own; a note the writing has moved past says so and
@@ -14,7 +15,6 @@
  */
 
 import { Button } from '#/shared/ui/action.tsx';
-import { eyebrowClass } from '#/shared/ui/design-classes.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
 import { agentTextLanguage } from '../journal-language.ts';
 import type { AgentNoteView } from '../schemas/agent-area.ts';
@@ -41,14 +41,14 @@ const NoteText = ({
   readonly earlier: boolean;
   readonly lang: string;
 }) => (
-  <figure className="mt-4 border-border-strong border-l-2 pl-5">
-    <figcaption className="text-ink-faint text-sm">
+  <figure>
+    <figcaption className="text-ink-muted text-sm">
       {earlier ? 'Earlier note, written by an agent' : 'Written by an agent'}
       {model === null ? null : <>, {model}</>}
     </figcaption>
     <p
       className={[
-        'mt-2 hyphens-auto whitespace-pre-wrap leading-7',
+        'mt-2 hyphens-auto whitespace-pre-wrap text-[1.0625rem] leading-7',
         earlier ? 'text-ink-muted' : 'text-ink',
       ].join(' ')}
       lang={lang}
@@ -113,12 +113,13 @@ export const AgentNote = ({
 
   return (
     <div>
-      <h3 className={[eyebrowClass, 'text-ink-muted'].join(' ')}>Agent note</h3>
       <div aria-live="polite" role="status">
         {line === undefined ? null : (
           <p
             className={[
-              'mt-3',
+              // The room below the line belongs to the line, so a note with
+              // nothing to say about its state starts level with its name.
+              note.note === null ? 'text-pretty' : 'mb-4 text-pretty',
               note.status === 'stale' ? 'text-ink' : 'text-ink-muted',
             ].join(' ')}
             data-agent-note-status={note.status}

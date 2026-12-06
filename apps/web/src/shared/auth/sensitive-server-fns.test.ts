@@ -60,6 +60,7 @@ const publicServerFunctions = [
  */
 const privateServerFunctions = [
   ['calendar-fns.ts', 'readCalendarFn'],
+  ['calendar-fns.ts', 'readCalendarYearFn'],
   ['evening-fns.ts', 'closeDayFn'],
   ['evening-fns.ts', 'readEveningFn'],
   ['evening-fns.ts', 'regenerateAgentNoteFn'],
@@ -70,6 +71,7 @@ const privateServerFunctions = [
   ['journal-fns.ts', 'readTodayJournalDayFn'],
   ['journal-fns.ts', 'saveEntryFn'],
   ['search-fns.ts', 'searchJournalFn'],
+  ['week-fns.ts', 'readWeekFn'],
 ].map(([path, name]) => ({ path: `features/journal/services/${path}`, name }));
 
 /**

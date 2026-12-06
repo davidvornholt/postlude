@@ -1,18 +1,18 @@
 /**
- * One rating of the day, as a row: its name, then three choices side by side.
+ * One rating of the day: its name, then three answers side by side.
  *
- * The choices are native radio buttons, so the arrow keys move between them
+ * Each answer is a small window: dark glass on a sill, with a strip of its
+ * light along the bottom, umber, ochre or gold, the same three lights every
+ * rating shares and Insights draws the same answer in. Chosen, the whole
+ * window fills with that light, so the day's answers read as lit windows. The
+ * low end is umber rather than the critical red, because a drained day is not
+ * a mistake to correct. An answer keeps its words either way, so the choice
+ * never rests on colour alone, and focus is an outline in the ink around the
+ * window, which no fill can be taken for.
+ *
+ * The answers are native radio buttons, so the arrow keys move between them
  * and a screen reader names the group and the choice, and each one wears its
- * label as a square target wide enough for a thumb. The chosen one fills with
- * its step of the scale every rating shares, umber, ochre or green, the color
- * Insights draws the same answer in, so a day looks the same kind of day in
- * both places. The low end is umber rather than the critical red, because a
- * drained day is not a mistake to correct. Its label stays the same words, so
- * the choice never rests on color alone, and the green answer is a fill while
- * focus is the primary outline around it, so the two never read as one.
- *
- * Until something is chosen the row stays in ink and outline, so the colors
- * only ever say an answer, not which one to give.
+ * label as a target wide enough for a thumb.
  *
  * An optional rating is cleared by choosing its answer again, with a press or
  * with Space, so undoing a choice adds no control that appears and moves the
@@ -20,7 +20,7 @@
  * longer checked, which is what a screen reader then says about it.
  */
 
-import { type ReactNode, useId } from 'react';
+import { useId } from 'react';
 
 import type { RatingOption, RatingStep } from '../evening-labels.ts';
 
@@ -38,52 +38,29 @@ type RatingScaleProps<Value extends string> = {
 };
 
 const choiceClass = [
-  'relative inline-flex min-h-11 min-w-0 flex-1 cursor-pointer select-none items-center justify-center px-3',
-  'border border-border-strong text-ink',
+  'relative flex h-12 min-w-0 cursor-pointer select-none items-center bg-pane px-3.5 font-medium text-[0.9375rem] text-on-pane',
   'transition-colors duration-200 ease-standard motion-reduce:transition-none',
-  'hover:bg-surface-sunken',
-  'has-[:checked]:z-10',
-  'has-[:focus-visible]:z-20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
-  'has-[:disabled]:cursor-default has-[:disabled]:hover:bg-transparent',
-  'has-[:disabled:not(:checked)]:text-ink-muted',
+  // The sill the window stands on, a little wider than the glass.
+  'before:absolute before:-inset-x-1 before:top-full before:h-[3px] before:bg-sill',
+  // The strip of light, which rises a little under the pointer.
+  'after:absolute after:inset-x-0 after:bottom-0 after:h-[5px] after:transition-[height] after:duration-150 after:ease-standard hover:after:h-2 motion-reduce:after:transition-none',
+  // The outline stands clear of the sill.
+  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[6px] has-[:focus-visible]:outline-ink',
+  'has-[:disabled]:cursor-default has-[:disabled]:hover:after:h-[5px]',
+  'has-[:disabled:not(:checked)]:text-on-pane-muted',
 ].join(' ');
 
 /**
- * The fill a chosen answer takes, written out for each step so the stylesheet
- * holds every class. A closed day keeps the fill under the pointer too.
+ * The light of each step: the strip along the bottom, and the fill and the
+ * ink a chosen answer takes. Written out for each step so the stylesheet
+ * holds every class.
  */
-const chosenClass: Readonly<Record<RatingStep, string>> = {
-  low: 'has-[:checked]:border-rating-low has-[:checked]:bg-rating-low has-[:checked]:text-on-rating-low has-[:checked:disabled]:hover:bg-rating-low',
+const lightClass: Readonly<Record<RatingStep, string>> = {
+  low: 'after:bg-rating-low has-[:checked]:bg-rating-low has-[:checked]:text-on-rating-low',
   middle:
-    'has-[:checked]:border-rating-middle has-[:checked]:bg-rating-middle has-[:checked]:text-on-rating-middle has-[:checked:disabled]:hover:bg-rating-middle',
-  high: 'has-[:checked]:border-rating-high has-[:checked]:bg-rating-high has-[:checked]:text-on-rating-high has-[:checked:disabled]:hover:bg-rating-high',
+    'after:bg-rating-middle has-[:checked]:bg-rating-middle has-[:checked]:text-on-rating-middle',
+  high: 'after:bg-rating-high has-[:checked]:bg-rating-high has-[:checked]:text-on-rating-high',
 };
-
-/**
- * The name a row of the end of the day stands under on a phone and beside on
- * a wider screen, in a column as wide for every row so their choices line up.
- * Beside the choices, its first line sits level with theirs, and a name long
- * enough to wrap keeps its lines close rather than spread to the row's height.
- * It floats so a fieldset's legend can take the column too, which is why what
- * follows it clears it on a phone: a row of its own beside a float as wide as
- * the screen would otherwise be squeezed in next to it, past the edge.
- */
-export const RowLabel = ({
-  as: Tag,
-  id,
-  children,
-}: {
-  readonly as: 'h3' | 'legend';
-  readonly id?: string;
-  readonly children: ReactNode;
-}) => (
-  <Tag
-    className="float-left w-full pb-2 text-ink sm:w-44 sm:py-2.5 sm:pr-4 sm:leading-6"
-    id={id}
-  >
-    {children}
-  </Tag>
-);
 
 export const RatingScale = <Value extends string>({
   legend,
@@ -99,14 +76,23 @@ export const RatingScale = <Value extends string>({
   return (
     <fieldset
       aria-describedby={hint === undefined ? undefined : hintId}
-      className="flow-root py-3"
+      className="flow-root pt-5"
       disabled={disabled}
     >
-      <RowLabel as="legend">{legend}</RowLabel>
-      <div className="clear-left flex max-w-md -space-x-px sm:clear-none">
+      {/* The name floats, so what is said about it can follow on its line. */}
+      <legend className="float-left pr-3 font-medium text-ink">{legend}</legend>
+      {hint === undefined ? null : (
+        <p
+          className="text-ink-muted text-sm leading-6 max-sm:clear-left"
+          id={hintId}
+        >
+          {hint}
+        </p>
+      )}
+      <div className="clear-left grid grid-cols-3 gap-3 pt-2 pb-[3px] sm:gap-4">
         {options.map((option) => (
           <label
-            className={[choiceClass, chosenClass[option.step]].join(' ')}
+            className={[choiceClass, lightClass[option.step]].join(' ')}
             key={option.value}
           >
             <input
@@ -145,11 +131,6 @@ export const RatingScale = <Value extends string>({
           </label>
         ))}
       </div>
-      {hint === undefined ? null : (
-        <p className="mt-2 text-ink-muted text-sm sm:ml-44" id={hintId}>
-          {hint}
-        </p>
-      )}
     </fieldset>
   );
 };

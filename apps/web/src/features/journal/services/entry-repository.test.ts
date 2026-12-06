@@ -406,6 +406,72 @@ it('reads a calendar month with its earliest available day', async () => {
   ]);
 });
 
+it('reads what each window of a month and of a year shows', async () => {
+  const closedAt = '2026-08-19T20:10:00.000Z';
+  const read = await withRepository((entries) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* entries.save(draft('2025-12-31', 'The year before.'));
+      yield* entries.save(draft('2026-01-01', 'New year.'));
+      yield* entries.save(
+        draft('2026-08-19', 'A quiet kind of progress.', 'Psalms 23'),
+      );
+      // A passage with no words to count lights no window.
+      yield* entries.save(draft('2026-08-25', '', 'Psalms 23'));
+      yield* entries.save(draft('2026-09-01', 'Outside the month.'));
+      yield* sql`
+        insert into day_rating (entry_date, energy, progress, rating_version, closed_at)
+        values ('2026-08-19', 'fresh', 'solid', 1, ${closedAt})
+      `;
+      // Rated and never written: it lights a window all the same.
+      yield* sql`
+        insert into day_rating (entry_date, energy, rating_version)
+        values ('2026-08-21', 'drained', 1)
+      `;
+      // A rating that says nothing about energy lights nothing.
+      yield* sql`
+        insert into day_rating (entry_date, progress, rating_version)
+        values ('2026-08-22', 'little', 1)
+      `;
+      const month = yield* entries.readCalendar({
+        from: '2026-08-01',
+        to: '2026-08-31',
+        today: '2026-08-26',
+      });
+      const year = yield* entries.readCalendarYear({
+        from: '2026-01-01',
+        to: '2026-12-31',
+        today: '2026-08-26',
+      });
+      return { month, year };
+    }),
+  );
+
+  expect(read.month.lights).toEqual([
+    {
+      date: '2026-08-19',
+      journalWords: 5,
+      scriptureWords: 0,
+      energy: 'fresh',
+      closedAt: new Date(closedAt),
+    },
+    {
+      date: '2026-08-21',
+      journalWords: 0,
+      scriptureWords: 0,
+      energy: 'drained',
+      closedAt: null,
+    },
+  ]);
+  expect(read.year.earliest).toBe('2025-12-31');
+  expect(read.year.lights.map((light) => light.date)).toEqual([
+    '2026-01-01',
+    '2026-08-19',
+    '2026-08-21',
+    '2026-09-01',
+  ]);
+});
+
 it('finds the same day of the month in earlier years, newest first', async () => {
   const anniversaries = await withRepository((entries) =>
     Effect.gen(function* () {

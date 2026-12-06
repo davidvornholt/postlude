@@ -8,6 +8,7 @@
 
 import { minutesBetween } from '../day-report-format.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
+import type { Energy, Progress, RepeatDay } from '../schemas/day-rating.ts';
 import { isoAt, isWeekend } from './sample-clock.ts';
 import {
   between,
@@ -58,6 +59,37 @@ const offComputer: Span = { low: 60, high: 260 };
 const appointments: Span = { low: 0, high: 150 };
 const lastMinute = 59;
 
+/**
+ * How the day was rated, which goes with what was measured: a drained day
+ * had more screen time, a day worth repeating more time away from it, and a
+ * day of much felt progress more that landed.
+ */
+export type DayFeel = {
+  readonly energy: Energy | null;
+  readonly progress: Progress | null;
+  readonly repeatDay: RepeatDay | null;
+};
+
+const screenBy = { drained: 1.18, okay: 1, fresh: 0.85 } as const;
+const awayBy = { no: 0.7, partly: 1, yes: 1.3 } as const;
+/** A list rather than an object, because `a_lot` is no property name. */
+const landedBy: ReadonlyArray<{
+  readonly progress: Progress;
+  readonly share: number;
+  readonly extra: number;
+}> = [
+  { progress: 'little', share: 0.3, extra: 0 },
+  { progress: 'a_lot', share: 1.6, extra: 1 },
+];
+
+const landedOf = (random: Random, span: Span, feel: DayFeel | undefined) => {
+  const drawn = within(random, span);
+  const shaped = landedBy.find(({ progress }) => progress === feel?.progress);
+  return shaped === undefined
+    ? drawn
+    : Math.round(drawn * shaped.share) + shaped.extra;
+};
+
 const categoriesOf = (random: Random, activeMinutes: number) =>
   categoryShares.map(({ id, label, share }) => ({
     id,
@@ -78,6 +110,8 @@ export type MetricsInput = {
   readonly metricsVersion: 1 | 2;
   /** The sources out of reach that day. Left out, a source now and then is. */
   readonly unreachable?: ReadonlyArray<MetricsSource> | undefined;
+  /** How the day was rated. Left out, the numbers are drawn without it. */
+  readonly feel?: DayFeel | undefined;
 };
 
 /** Metrics for `date`, as /wrap would have measured it. */
@@ -87,9 +121,12 @@ export const sampleDayMetrics = ({
   timeZone,
   metricsVersion,
   unreachable,
+  feel,
 }: MetricsInput): DayMetrics => {
   const ranges = isWeekend(date) ? weekend : workday;
-  const drawnActiveMinutes = within(random, ranges.active);
+  const drawnActiveMinutes = Math.round(
+    within(random, ranges.active) * screenBy[feel?.energy ?? 'okay'],
+  );
   const calendarRead =
     unreachable === undefined
       ? !chance(random, calendarGapChance)
@@ -123,13 +160,15 @@ export const sampleDayMetrics = ({
     firstActivityAt,
     lastActivityAt,
     categories: metricsVersion === 1 ? [] : categoriesOf(random, activeMinutes),
-    offComputerMinutes: within(random, offComputer),
+    offComputerMinutes: Math.round(
+      within(random, offComputer) * awayBy[feel?.repeatDay ?? 'partly'],
+    ),
     appointmentMinutes,
     appointmentOffScreenMinutes:
       appointmentMinutes === null
         ? null
         : Math.round(appointmentMinutes * random()),
-    landedPrs: within(random, ranges.prs),
+    landedPrs: landedOf(random, ranges.prs, feel),
     sentMails: [
       {
         mailbox: 'Work',

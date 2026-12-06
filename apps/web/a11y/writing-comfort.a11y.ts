@@ -11,12 +11,21 @@ import {
 const shortViewportHeight = 560;
 const paragraphs = 30;
 const stepsUp = 20;
-const readingSize = '18px';
-const readingLeading = '28px';
-// In page order, which is the order their settings are read in.
+// In page order, which is the order their settings are read in. The evening
+// is the day's own text and is set a size above the morning's notes.
 const writingAreas = [
-  { label: 'Morning scripture notes', minHeight: '112px' },
-  { label: 'Evening journal', minHeight: '384px' },
+  {
+    fontSize: '18px',
+    label: 'Morning scripture notes',
+    lineHeight: '28px',
+    minHeight: '112px',
+  },
+  {
+    fontSize: '20px',
+    label: 'Evening journal',
+    lineHeight: '32px',
+    minHeight: '384px',
+  },
 ] as const;
 
 const caretGeometry = (page: playwright.Page) =>
@@ -104,13 +113,15 @@ const writingSettings = (areas: playwright.Locator) =>
     }),
   );
 
-const expectedSettings = writingAreas.map(({ minHeight }) => ({
-  fontSize: readingSize,
-  lang: journalLanguage,
-  lineHeight: readingLeading,
-  minHeight,
-  whiteSpace: 'pre-wrap',
-}));
+const expectedSettings = writingAreas.map(
+  ({ fontSize, lineHeight, minHeight }) => ({
+    fontSize,
+    lang: journalLanguage,
+    lineHeight,
+    minHeight,
+    whiteSpace: 'pre-wrap',
+  }),
+);
 
 test('the writing is set in its own language, at reading size, before and after hydration', async ({
   page,

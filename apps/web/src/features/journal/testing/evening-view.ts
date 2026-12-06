@@ -4,6 +4,7 @@ import { type AgentNoteView, emptyWrapArea } from '../schemas/agent-area.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import { emptyDayRating } from '../schemas/day-rating.ts';
 import type { EveningActions, EveningView } from '../services/evening-fns.ts';
+import type { WeekView } from '../services/week-fns.ts';
 
 export const noAgentNote = (entryRevision = 0): AgentNoteView => ({
   status: 'none',
@@ -58,6 +59,8 @@ export const sampleDayMetrics = (date: string): DayMetrics => ({
   ],
 });
 
-/** A calendar under the date that knows of no written days. */
-export const noWrittenDays = (): Promise<ReadonlyArray<string>> =>
-  Promise.resolve([]);
+/** The zone the journal keeps its clock in, wherever a test renders a day. */
+export const testTimeZone = 'Europe/Berlin';
+
+/** A week above the room in which nothing is stored for any day. */
+export const emptyWeek: WeekView = { days: [], timeZone: testTimeZone };

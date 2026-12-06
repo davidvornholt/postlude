@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { ActionAnchor } from './action.tsx';
 import { applicationIconLinks } from './application-icons.ts';
 import type { ApplicationStyleSheetHrefs } from './application-style-sheets.ts';
-import { eyebrowClass, readingMeasureClass } from './design-classes.ts';
+import { pageTitleClass, readingMeasureClass } from './design-classes.ts';
 import { PageFrame } from './page-frame.tsx';
 
 export type RecoveryDocumentProps = {
@@ -42,16 +42,14 @@ export const RecoveryDocument = ({
         <main className="flex min-h-svh flex-col justify-center bg-background py-16">
           <PageFrame>
             <section aria-labelledby={headingId}>
-              <p className={`${eyebrowClass} text-ink-faint`}>Postlude</p>
-              <h1
-                className="mt-5 font-light text-4xl text-ink sm:text-5xl"
-                id={headingId}
-              >
+              {/* The wordmark as the bar sets it, since this page has no bar. */}
+              <p className="font-semibold text-[0.9375rem] text-ink">
+                Postlude
+              </p>
+              <h1 className={`mt-8 text-ink ${pageTitleClass}`} id={headingId}>
                 {heading}
               </h1>
-              <p
-                className={`${readingMeasureClass} mt-8 border-border border-t pt-8 text-ink-muted text-lg`}
-              >
+              <p className={`${readingMeasureClass} mt-6 text-ink text-lg`}>
                 {message}
               </p>
               <p className="mt-10">

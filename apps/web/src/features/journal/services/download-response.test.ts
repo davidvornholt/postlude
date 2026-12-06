@@ -15,8 +15,8 @@ import {
 const okStatus = 200;
 const unavailableStatus = 503;
 const styleSheetHrefs = [
-  '/assets/inter.css',
-  '/assets/fraunces.css',
+  '/assets/signika.css',
+  '/assets/vollkorn.css',
   '/assets/postlude.css',
 ] as const;
 

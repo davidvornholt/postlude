@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import {
   insightsFixtureConfigs,
   mountInsightsPage,
-  openEveryFold,
+  openEveryQuestion,
   scanInsights,
 } from './insights-page-test-support.ts';
 
@@ -15,20 +15,19 @@ test.setTimeout(fixtureBuildTimeout);
 
 const colorSchemes = ['light', 'dark'] as const;
 const phone = { width: 390, height: 844 } as const;
-const everyDayWritten = /Every day written/u;
-const monthDetails = /^[A-Z][a-z]+ \d{4} · written on/u;
-const august2026 = /^August 2026 · /u;
-const july2026 = /^July 2026 · /u;
-const july2025 = /^July 2025 · /u;
+const dayAddress = /\/day\/\d{4}-\d{2}-\d{2}$/u;
+const someName = /\S/u;
+const mondayOfTheWeek = /Mon 26/u;
+const mondaysWords = /730 words/u;
+const closeTimes = /^Close times between /u;
+const previousStep = /^Previous /u;
+const nextStep = /^Next /u;
+const smallestTarget = 24;
 
-const openFold = async (
-  page: playwright.Page,
-  title: string,
-): Promise<void> => {
-  const summary = page.locator('summary').filter({ hasText: title });
-  await summary.click();
-  await expect(summary.locator('xpath=..')).toHaveAttribute('open', '');
-};
+const question = (page: playwright.Page, name: string) => ({
+  button: page.getByRole('button', { name }),
+  panel: page.getByRole('region', { name }),
+});
 
 for (const colorScheme of colorSchemes) {
   test(`an empty journal says so and passes WCAG 2.2 AA in ${colorScheme} mode`, async ({
@@ -40,162 +39,157 @@ for (const colorScheme of colorSchemes) {
       page.getByText('Nothing written yet. Insights fill in as the days do.'),
     ).toBeVisible();
     await expect(
-      page.getByRole('region', { name: 'Journal activity grid' }),
+      page.getByRole('heading', { name: 'What stands out' }),
     ).toHaveCount(0);
-    await expect(page.locator('details')).toHaveCount(0);
+    await expect(page.locator('button[aria-expanded]')).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Download the journal' }),
     ).toHaveCount(0);
     await scanInsights(page);
   });
 
-  test(
-    `a year reads out from the keyboard and passes WCAG 2.2 AA with every fold open in ${colorScheme} mode`,
-    { tag: mobileDeviceTag },
-    async ({ page }, testInfo) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      await mountInsightsPage(page, insightsFixtureConfigs.year);
-
-      const activityRegion = page.getByRole('region', {
-        name: 'Journal activity grid',
-      });
-      await activityRegion.focus();
-      await expect(activityRegion).toBeFocused();
-      const previousWeek = page.locator('[data-activity-date="2026-08-19"]');
-      const previousWeekDetails = await previousWeek.getAttribute('title');
-      await page.keyboard.press('ArrowLeft');
-      await expect(
-        page.getByText(previousWeekDetails ?? '', { exact: true }),
-      ).toBeVisible();
-      const hoveredDay = page.locator('[data-activity-date="2026-08-25"]');
-      const hoveredDetails = await hoveredDay.getAttribute('title');
-      await hoveredDay.hover();
-      await expect(
-        page.getByText(hoveredDetails ?? '', { exact: true }),
-      ).toBeVisible();
-      const activityOverflows = await activityRegion.evaluate(
-        (element) => element.scrollWidth > element.clientWidth,
-      );
-      expect(activityOverflows).toBe(testInfo.project.name.includes('mobile'));
-
-      const legend = page
-        .locator('figcaption')
-        .filter({ hasText: 'No writing' });
-      await expect(legend).toBeVisible();
-      await page.getByRole('radio', { name: 'Writing' }).focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(page.getByRole('radio', { name: 'Energy' })).toBeChecked();
-      await expect(legend).toHaveCount(0);
-      await expect(
-        page.locator('figcaption').filter({ hasText: 'Not rated' }),
-      ).toContainText('Drained');
-
-      await page.getByText(everyDayWritten).click();
-      const dayRegion = page.getByRole('region', {
-        name: 'Days written, scrollable',
-      });
-      await dayRegion.focus();
-      await expect(dayRegion).toBeFocused();
-
-      await openFold(page, 'Entry length');
-      const sizeChart = page.getByRole('region', { name: 'Entry size chart' });
-      await sizeChart.focus();
-      await page.keyboard.press('ArrowLeft');
-      await expect(sizeChart).toBeFocused();
-      await expect(sizeChart).toHaveAttribute('aria-describedby');
-
-      await openEveryFold(page);
-      await scanInsights(page);
-    },
-  );
-
-  test(`all time is a grid of months the arrow keys walk, and passes WCAG 2.2 AA in ${colorScheme} mode`, async ({
-    page,
-  }) => {
+  test(`a year passes WCAG 2.2 AA with every question open in ${colorScheme} mode`, {
+    tag: mobileDeviceTag,
+  }, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    await mountInsightsPage(page, insightsFixtureConfigs.allTime);
-    const months = page.getByRole('link', { name: monthDetails });
-    const stop = months.and(page.locator('[tabindex="0"]'));
-    await expect(stop).toHaveCount(1);
-    await expect(stop).toHaveAccessibleName(august2026);
-
-    await stop.focus();
-    await page.keyboard.press('ArrowLeft');
-    const july = page.getByRole('link', { name: july2026 });
-    await expect(july).toBeFocused();
-    await expect(july).toHaveAttribute('tabindex', '0');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('link', { name: july2025 })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(months.and(page.locator(':focus'))).toHaveCount(0);
-
-    await openEveryFold(page);
+    await mountInsightsPage(page, insightsFixtureConfigs.year);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Insights: 2026' }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'What stands out' })
+        .locator('> ul > li'),
+    ).toHaveCount(3);
+    await scanInsights(page);
+    await openEveryQuestion(page);
     await scanInsights(page);
   });
 
-  for (const name of ['week', 'month'] as const) {
-    test(`a ${name} passes WCAG 2.2 AA with every fold open in ${colorScheme} mode`, async ({
+  for (const name of ['allTime', 'month', 'week'] as const) {
+    test(`${name} passes WCAG 2.2 AA with every question open in ${colorScheme} mode`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await mountInsightsPage(page, insightsFixtureConfigs[name]);
-      await expect(
-        page.getByRole('region', { name: 'Ratings chart' }),
-      ).toBeVisible();
-      await openEveryFold(page);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await openEveryQuestion(page);
       await scanInsights(page);
     });
   }
 }
 
-test('the week charts read each day out from the keyboard', async ({
+test('a question opens in place and closes again from the keyboard', async ({
   page,
 }) => {
-  await mountInsightsPage(page, insightsFixtureConfigs.week);
-  const ratings = page.getByRole('region', { name: 'Ratings chart' });
-  await ratings.focus();
-  await ratings.press('Home');
-  await expect(
-    page.getByText(
-      'Monday, October 26, 2026 · Energy: Fresh · Progress: A lot · Would repeat: Yes · Closed',
-    ),
-  ).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountInsightsPage(page, insightsFixtureConfigs.year);
+  const { button, panel } = question(page, 'When does the light go out?');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toHaveCount(0);
 
-  await openFold(page, 'Screen time');
-  const screenTime = page.getByRole('region', { name: 'Screen time chart' });
-  await screenTime.focus();
-  await screenTime.press('ArrowLeft');
-  await expect(
-    page.getByText('Thursday, October 29, 2026 · 8 h 25 min at the screen'),
-  ).toBeVisible();
-  await screenTime.press('ArrowLeft');
-  await expect(
-    page.getByText('Wednesday, October 28, 2026 · No report'),
-  ).toBeVisible();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel.getByRole('heading', { name: 'The night' })).toBeVisible();
+  // The night is a picture, and says in words what it shows.
+  await expect(panel.getByRole('img')).toHaveAccessibleName(closeTimes);
+  await expect(button).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toHaveCount(0);
 });
 
-test('a change of metrics version is said, and the totals leave the old days out', async ({
+test('a day a finding names is a link to that day, large enough to press', async ({
+  page,
+}) => {
+  await page.setViewportSize(phone);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountInsightsPage(page, insightsFixtureConfigs.year);
+  const { button, panel } = question(
+    page,
+    'How long were the runs and the gaps?',
+  );
+  await button.click();
+  const days = panel.getByRole('link');
+  await expect(days.first()).toHaveAttribute('href', dayAddress);
+  await expect(days.first()).toHaveAccessibleName(someName);
+  const sizes = await days.evaluateAll((links) =>
+    links.map((link) => {
+      const { height, width } = link.getBoundingClientRect();
+      return { height, width };
+    }),
+  );
+  expect(sizes.length).toBeGreaterThan(1);
+  expect(
+    sizes.every(
+      ({ height, width }) =>
+        height >= smallestTarget && width >= smallestTarget,
+    ),
+  ).toBe(true);
+});
+
+test('a week shows its seven days, and the ones that have begun open', async ({
   page,
 }) => {
   await mountInsightsPage(page, insightsFixtureConfigs.week);
-  await openFold(page, 'Screen time');
-  await expect(
-    page.getByText(
-      'The metrics were measured differently on 1 day of this week',
-      { exact: false },
-    ),
-  ).toBeVisible();
-  const totals = page
-    .getByRole('definition')
-    .filter({ hasText: '15 h 17 min' });
-  await expect(totals).toContainText('over 2 days, not measured on 1 day');
+  const days = page.getByRole('region', { name: 'Day by day' });
+  await expect(days.getByRole('listitem')).toHaveCount(7);
+  await expect(days.getByRole('link')).toHaveCount(5);
+  const monday = days.getByRole('link', { name: mondayOfTheWeek });
+  await expect(monday).toHaveAccessibleName(mondaysWords);
+  await expect(monday).toHaveAttribute('href', dayAddress);
+});
 
-  await openFold(page, 'Day by day');
+test('a month shows a window a day, each begun day named by its date', async ({
+  page,
+}) => {
+  await page.setViewportSize(phone);
+  await mountInsightsPage(page, insightsFixtureConfigs.month);
+  const days = page.getByRole('region', { name: 'Day by day' });
+  await expect(days.getByRole('listitem')).toHaveCount(31);
+  await expect(days.getByRole('link')).toHaveCount(30);
   await expect(
+    days.getByRole('link', { name: 'Thursday, October 1, 2026' }),
+  ).toHaveAttribute('href', dayAddress);
+  // On a phone the windows stand in three lines, so that from one to the
+  // next is a finger's width.
+  const lefts = await days
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().left),
+    );
+  const [first, second] = lefts;
+  expect((second ?? 0) - (first ?? 0)).toBeGreaterThanOrEqual(smallestTarget);
+});
+
+/*
+ * The windows light up when the page opens. Nothing moves for a reader who
+ * asked for less motion: the pictures are simply there.
+ */
+test('the windows light up on arrival, and stand still under reduced motion', async ({
+  page,
+}) => {
+  const animations = () =>
     page
-      .getByRole('region', { name: 'Day by day' })
-      .getByText('Measured differently from here, under metrics version 2'),
-  ).toBeVisible();
+      .locator('[data-finding-light]')
+      .evaluateAll((windows) =>
+        windows
+          .slice(0, 40)
+          .map((element) => getComputedStyle(element).animationName),
+      );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await mountInsightsPage(page, insightsFixtureConfigs.year);
+  const moving = await animations();
+  expect(moving.length).toBeGreaterThan(0);
+  expect(moving.every((name) => name !== 'none')).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountInsightsPage(page, insightsFixtureConfigs.year);
+  const still = await animations();
+  expect(still.length).toBeGreaterThan(0);
+  expect(still.every((name) => name === 'none')).toBe(true);
 });
 
 /*
@@ -226,29 +220,13 @@ const sidewaysOverflow = (page: playwright.Page): Promise<number> =>
       document.documentElement.clientWidth,
   );
 
-for (const name of ['year', 'allTime'] as const) {
-  test(`the ${name} picture fits a phone`, async ({ page }) => {
+for (const name of ['year', 'allTime', 'month', 'week'] as const) {
+  test(`${name} fits a phone with every question open`, async ({ page }) => {
     await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await mountInsightsPage(page, insightsFixtureConfigs[name]);
-    await openEveryFold(page);
+    await openEveryQuestion(page);
     expect(await sidewaysOverflow(page)).toBe(0);
-  });
-}
-
-for (const name of ['week', 'month'] as const) {
-  test(`the ${name} fits a phone, with only the day table scrolling sideways`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(phone);
-    await mountInsightsPage(page, insightsFixtureConfigs[name]);
-    await openEveryFold(page);
-    expect(await sidewaysOverflow(page)).toBe(0);
-    const table = page.getByRole('region', { name: 'Day by day' });
-    await table.focus();
-    await table.press('ArrowRight');
-    await expect
-      .poll(() => table.evaluate((element) => element.scrollLeft))
-      .toBeGreaterThan(0);
   });
 }
 
@@ -260,16 +238,15 @@ const controlPositions = async (page: playwright.Page) => {
     }
     return bounds;
   };
-  const heading = page.getByRole('heading', { level: 1 });
   const switcher = await box(
     page.getByRole('navigation', { name: 'Insights range' }),
   );
-  // The pair of arrows, or the empty places of an arrow that cannot step.
-  const steps = await box(heading.locator('xpath=preceding-sibling::div[1]'));
-  const title = await box(heading);
+  const title = await box(page.getByRole('heading', { level: 1 }));
   return {
     switcher: { x: switcher.x, y: switcher.y, width: switcher.width },
-    steps,
+    // The arrow that steps back, and the one that steps on or its empty place.
+    previous: await box(page.getByRole('link', { name: previousStep })),
+    next: await box(page.getByRole('link', { name: nextStep })),
     title: { x: title.x, y: title.y },
   };
 };
@@ -277,7 +254,7 @@ const controlPositions = async (page: playwright.Page) => {
 /*
  * The controls stay where the hand left them: changing the range must not
  * move the switcher or the step arrows, whatever the length of the range's
- * name — the shifting buttons were what made the old Review tab tiring.
+ * name. The shifting buttons were what made the old Review tab tiring.
  */
 test('the switcher and the step arrows hold their place from one range to another', async ({
   page,

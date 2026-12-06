@@ -14,12 +14,14 @@ const cssViewportByProject: Record<string, number> = {
   'desktop-chromium': desktopViewportWidth,
   'mobile-chromium': mobileViewportWidth,
 };
-const headingLevelThreeSize = 28.8;
-const headingLevelFourSize = 24.3;
-const headingLevelFiveSize = 20.7;
-const headingLevelSixSize = 18;
+// The evening is set at 20px, and its headings step up from that.
+const headingLevelThreeSize = 32;
+const headingLevelFourSize = 27;
+const headingLevelFiveSize = 23;
+const headingLevelSixSize = 20;
 const colorSchemes = ['light', 'dark'] as const;
-const displayTypeface = 'Fraunces Variable';
+// Headings stand in the sans face, apart from the serif the day is written in.
+const headingTypeface = 'Signika Variable';
 const levelSixWeight = '600';
 const subordinateHeadingSizes = [
   headingLevelThreeSize,
@@ -64,7 +66,7 @@ test(
       subordinateHeadingSizes,
     );
     expect(
-      headingStyles.every(({ family }) => family.includes(displayTypeface)),
+      headingStyles.every(({ family }) => family.includes(headingTypeface)),
     ).toBe(true);
     expect(headingStyles.at(-1)?.weight).toBe(levelSixWeight);
     await Promise.all(

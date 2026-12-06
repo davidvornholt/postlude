@@ -19,7 +19,7 @@
  * the date it is asked about.
  */
 
-import { monthYearLabel } from './activity-labels.ts';
+import { monthYearLabel } from './insights-labels.ts';
 import {
   daysBetweenJournalDates,
   formatJournalDate,

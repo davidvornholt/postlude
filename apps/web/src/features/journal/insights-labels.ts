@@ -3,8 +3,16 @@ import {
   progressOptions,
   repeatDayOptions,
 } from './evening-labels.ts';
-import { type JournalDate, journalDateWeekday } from './journal-day.ts';
-import { journalNumberLabel, journalWeekdayLabel } from './journal-labels.ts';
+import {
+  type JournalDate,
+  journalDateWeekday,
+  parseJournalDate,
+} from './journal-day.ts';
+import {
+  journalMonthLabel,
+  journalNumberLabel,
+  journalWeekdayLabel,
+} from './journal-labels.ts';
 import type { Energy, Progress, RepeatDay } from './schemas/day-rating.ts';
 
 const minutesPerHour = 60;
@@ -18,6 +26,12 @@ export const durationLabel = (minutes: number): string => {
   }
   const hourText = `${journalNumberLabel(hours)} h`;
   return rest === 0 ? hourText : `${hourText} ${rest} min`;
+};
+
+/** "October 2026", for the month a date lies in. */
+export const monthYearLabel = (date: JournalDate): string => {
+  const { year, month } = parseJournalDate(date);
+  return `${journalMonthLabel(month)} ${year}`;
 };
 
 export const weekdayAbbreviation = (date: JournalDate): string =>

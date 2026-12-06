@@ -130,7 +130,9 @@ const AppShell = () => {
           frame the shell has already closed around it, so each page sets the
           shared frame and its own room above and below. */}
       <main
-        className="flex flex-1 flex-col"
+        // Focus is moved here after a step so reading starts at the page, and
+        // a ring around the whole page would mark nothing a reader can press.
+        className="flex flex-1 flex-col outline-none"
         id={mainId}
         ref={mainRef}
         tabIndex={-1}

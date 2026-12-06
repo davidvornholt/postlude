@@ -9,28 +9,35 @@
  * and what happened away from the screen. Closing needs energy and progress
  * and asks an agent for its note.
  *
+ * The day is closed by pressing and holding its control, which lets a blind
+ * down over the page (`use-close-hold.ts`). A closed day shows each of these
+ * parts as one line: the three answers as a swatch and a word, and the time
+ * the day was closed beside the way to reopen it.
+ *
  * A day that hasn't begun by the server's clock can't be rated at all, and an
  * evening that couldn't be read leaves a line saying so where the ratings go.
  * Either way there is nothing to close.
  */
 
-import { type ReactNode, useId } from 'react';
+import { type RefObject, useId, useLayoutEffect, useRef } from 'react';
 
 import { Button } from '#/shared/ui/action.tsx';
-import {
-  readingMeasureClass,
-  sectionHeadingClass,
-} from '#/shared/ui/design-classes.ts';
-import { PageFrame } from '#/shared/ui/page-frame.tsx';
+import { focusRingClass } from '#/shared/ui/design-classes.ts';
+import { closedSinceLabel } from '../clock-time.ts';
 import {
   energyOptions,
   progressOptions,
+  type RatingOption,
   repeatDayOptions,
 } from '../evening-labels.ts';
-import { canCloseDay } from '../schemas/day-rating.ts';
+import type { JournalDate } from '../journal-day.ts';
+import { canCloseDay, type DayRating } from '../schemas/day-rating.ts';
 import { AgentNote } from './agent-note.tsx';
 import { DayReport } from './day-report.tsx';
+import { DayRow } from './day-row.tsx';
+import { MiniWindow } from './day-window.tsx';
 import { RatingScale } from './rating-scale.tsx';
+import type { CloseHold, ClosePress } from './use-close-hold.ts';
 import type { Evening, EveningFailure } from './use-evening.ts';
 
 const LONGEST_CLOSE_HINT = 'Rate energy and progress above to close the day.';
@@ -43,57 +50,6 @@ const closeHint = (energy: boolean, progress: boolean): string | undefined => {
     return 'Rate progress above to close the day.';
   }
   return progress ? 'Rate energy above to close the day.' : LONGEST_CLOSE_HINT;
-};
-
-/**
- * The button that closes the day, or reopens it, and a line under it saying
- * what is still to rate. The line is always as tall as its longest wording
- * wraps to, so rating the day never moves the note below it.
- */
-const CloseButton = ({ evening }: { readonly evening: Evening }) => {
-  const hintId = useId();
-  const { rating, busy } = evening;
-  const closed = rating.closedAt !== null;
-  const hint = closed
-    ? undefined
-    : closeHint(rating.energy !== null, rating.progress !== null);
-  return (
-    <>
-      <div className="flex min-h-11 flex-wrap items-center gap-x-6 gap-y-3">
-        {closed ? (
-          <>
-            <p className="text-ink">This day is closed.</p>
-            <Button
-              aria-busy={busy === 'reopening'}
-              disabled={busy !== undefined}
-              onClick={evening.reopen}
-              variant="quiet"
-            >
-              {busy === 'reopening' ? 'Reopening…' : 'Reopen the day'}
-            </Button>
-          </>
-        ) : (
-          <Button
-            aria-busy={busy === 'closing'}
-            aria-describedby={hint === undefined ? undefined : hintId}
-            className="border border-transparent disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:text-ink-muted disabled:hover:bg-transparent"
-            disabled={!canCloseDay(rating) || busy !== undefined}
-            onClick={evening.close}
-          >
-            {busy === 'closing' ? 'Closing…' : 'Close the day'}
-          </Button>
-        )}
-      </div>
-      <p className="mt-2 grid text-ink-muted text-sm">
-        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-          {LONGEST_CLOSE_HINT}
-        </span>
-        <span className="col-start-1 row-start-1" id={hintId}>
-          {hint}
-        </span>
-      </p>
-    </>
-  );
 };
 
 const FailureLine = ({
@@ -111,62 +67,173 @@ const FailureLine = ({
 );
 
 /**
- * The room above a part. The ratings open the evening, right under the morning
- * scripture, and stand much further from it than the evening's parts stand
- * from each other, so the evening reads as a later part of the day and not as
- * the next thing to do in the morning. Still not so far that its heading
- * leaves the first screen of an empty day. The room is the only divider,
- * because the scripture's own ground already ends in an edge.
+ * The control that closes the day, and a line under it for what is still to
+ * rate and for what the hold is doing. The line is always as tall as its
+ * longest wording wraps to, so nothing below it moves.
+ *
+ * While the blind is coming down the control and its line are lifted above
+ * it, on a ground of their own, so the press that holds the blind is never
+ * covered by it. Once the hold is complete they go under the blind with the
+ * rest of the page.
  */
-const sectionSpace = {
-  opensEvening: 'pt-24 sm:pt-32',
-  follows: 'pt-12',
-} as const;
-
-const EveningSection = ({
-  title,
-  intro,
-  space,
-  children,
+const CloseTile = ({
+  evening,
+  hold,
 }: {
-  readonly title: string;
-  readonly intro: string;
-  readonly space: keyof typeof sectionSpace;
-  readonly children: ReactNode;
+  readonly evening: Evening;
+  readonly hold: CloseHold;
 }) => {
-  const headingId = useId();
+  const hintId = useId();
+  const howId = useId();
+  const { rating, busy } = evening;
+  const hint = closeHint(rating.energy !== null, rating.progress !== null);
+  const lifted =
+    hold.phase === 'holding' ||
+    hold.phase === 'auto' ||
+    hold.phase === 'returning';
   return (
-    <PageFrame
-      aria-labelledby={headingId}
-      as="section"
-      className={sectionSpace[space]}
-    >
-      <div className={readingMeasureClass}>
-        <h2
-          className={[sectionHeadingClass, 'text-ink'].join(' ')}
-          id={headingId}
+    <div className="mt-4">
+      <div className={lifted ? 'relative z-50 -m-3 bg-room p-3' : ''}>
+        <button
+          aria-busy={busy === 'closing'}
+          aria-describedby={hint === undefined ? howId : hintId}
+          className={[
+            'group/close relative flex h-14 w-full cursor-pointer touch-none select-none items-center justify-between gap-4 bg-sill px-5 text-left font-medium text-ink [--hold:0] [-webkit-touch-callout:none]',
+            'disabled:cursor-not-allowed disabled:border disabled:border-border-strong disabled:bg-transparent disabled:text-ink-muted',
+            focusRingClass,
+          ].join(' ')}
+          disabled={!canCloseDay(rating) || busy !== undefined}
+          ref={hold.tileRef}
+          type="button"
+          {...hold.tileHandlers}
         >
-          {title}
-        </h2>
-        <p className="mt-2 text-pretty text-ink-muted">{intro}</p>
-        {children}
+          <span>{busy === 'closing' ? 'Closing…' : 'Close the day'}</span>
+          {/* How to press it, in the words for the hand that is on it: a
+              pointer holds, a keyboard presses once. The name stays "Close
+              the day"; the description below says both. */}
+          <span
+            aria-hidden="true"
+            className="font-normal text-sm group-disabled/close:hidden"
+          >
+            <span className="group-focus-visible/close:hidden">
+              Press and hold
+            </span>
+            <span className="hidden group-focus-visible/close:inline">
+              Press Enter
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[5px] origin-left scale-x-(--hold) bg-ink group-disabled/close:hidden"
+          />
+        </button>
+        <p className="mt-3 grid text-ink-muted text-sm">
+          <span
+            aria-hidden="true"
+            className="invisible col-start-1 row-start-1"
+          >
+            {LONGEST_CLOSE_HINT}
+          </span>
+          <span className="col-start-1 row-start-1" id={hintId}>
+            {hold.message === undefined ? hint : null}
+          </span>
+          <span
+            aria-live="polite"
+            className="col-start-1 row-start-1"
+            role="status"
+          >
+            {hold.message}
+          </span>
+        </p>
+        <span className="sr-only" id={howId}>
+          Press and hold to close the day, or press Enter.
+        </span>
       </div>
-    </PageFrame>
+    </div>
   );
 };
 
-const Ratings = ({
+/** A closed day's line: that it is closed, since when, and the way to reopen it. */
+const ClosedLine = ({
   evening,
-  onToWriting,
+  date,
+  timeZone,
+  reopenRef,
+  onReopen,
 }: {
   readonly evening: Evening;
-  readonly onToWriting: () => void;
+  readonly date: JournalDate;
+  readonly timeZone: string | undefined;
+  readonly reopenRef: RefObject<HTMLButtonElement | null>;
+  readonly onReopen: () => void;
 }) => {
   const { rating, busy } = evening;
-  const locked =
-    rating.closedAt !== null || busy === 'closing' || busy === 'reopening';
   return (
-    <div className="mt-8">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2">
+      <p className="font-medium text-ink">This day is closed.</p>
+      {rating.closedAt === null || timeZone === undefined ? null : (
+        <p className="text-ink-muted text-sm tabular-nums">
+          {closedSinceLabel(rating.closedAt, timeZone, date)}
+        </p>
+      )}
+      <Button
+        aria-busy={busy === 'reopening'}
+        className="border border-border-strong px-4 font-medium text-ink hover:border-ink"
+        disabled={busy !== undefined}
+        onClick={onReopen}
+        ref={reopenRef}
+        variant="plain"
+      >
+        {busy === 'reopening' ? 'Reopening…' : 'Reopen the day'}
+      </Button>
+    </div>
+  );
+};
+
+/** One answer of a closed day: what was asked, the answer's light, and its word. */
+const Answer = <Value extends string>({
+  name,
+  options,
+  value,
+}: {
+  readonly name: string;
+  readonly options: ReadonlyArray<RatingOption<Value>>;
+  readonly value: Value | null;
+}) => {
+  const answer = options.find((option) => option.value === value);
+  return answer === undefined ? null : (
+    <div className="flex items-center gap-2.5">
+      <dt className="text-ink-muted">{name}</dt>
+      <dd className="flex items-center gap-2.5 font-medium text-ink">
+        {/* The frame is the window's dark glass, which keeps the palest
+            light apart from the room by day. */}
+        <MiniWindow
+          className="h-3.5 w-[22px] border border-pane"
+          light={answer.step}
+        />
+        {answer.label}
+      </dd>
+    </div>
+  );
+};
+
+const RatingSummary = ({ rating }: { readonly rating: DayRating }) => (
+  <dl className="flex min-h-11 flex-wrap items-center gap-x-7 gap-y-1">
+    <Answer name="Energy" options={energyOptions} value={rating.energy} />
+    <Answer name="Progress" options={progressOptions} value={rating.progress} />
+    <Answer
+      name="Repeat it?"
+      options={repeatDayOptions}
+      value={rating.repeatDay}
+    />
+  </dl>
+);
+
+const Ratings = ({ evening }: { readonly evening: Evening }) => {
+  const { rating, busy } = evening;
+  const locked = busy === 'closing' || busy === 'reopening';
+  return (
+    <>
       <RatingScale
         disabled={locked}
         legend="Energy"
@@ -190,17 +257,11 @@ const Ratings = ({
         options={repeatDayOptions}
         value={rating.repeatDay}
       />
-      <div className="sm:pl-44">
-        <FailureLine failure={evening.failure} part="ratings" />
-      </div>
-      <DayReport
-        onToWriting={onToWriting}
-        unlocked={rating.energy !== null && rating.progress !== null}
-        wrap={evening.wrap}
-      />
-    </div>
+    </>
   );
 };
+
+const ratingsTitle = 'Rate the day';
 
 const ratingsIntro =
   'Rate it before you read the report, so its numbers can’t sway how the day felt.';
@@ -221,62 +282,217 @@ export const EveningRatings = ({
 }) => {
   if (!begun || evening === undefined) {
     return (
-      <EveningSection
-        intro={ratingsIntro}
-        space="opensEvening"
-        title="Rate the day"
-      >
-        <p className="mt-8 text-ink-muted">
+      <DayRow title={ratingsTitle}>
+        <p className="text-pretty text-ink-muted">
           {begun
             ? unavailableMessage
             : 'This day has not begun yet. Rate it once it has.'}
         </p>
-      </EveningSection>
+      </DayRow>
     );
   }
+  const { rating } = evening;
+  const closed = rating.closedAt !== null;
   return (
-    <EveningSection
-      intro={
-        evening.rating.closedAt === null
-          ? ratingsIntro
-          : 'The day is closed. To change a rating, reopen it below the writing.'
-      }
-      space="opensEvening"
-      title="Rate the day"
-    >
-      <Ratings evening={evening} onToWriting={onToWriting} />
-    </EveningSection>
+    <>
+      <DayRow offset={closed ? 'control' : 'text'} title={ratingsTitle}>
+        {closed ? (
+          <RatingSummary rating={rating} />
+        ) : (
+          <>
+            <p className="text-pretty text-ink-muted">{ratingsIntro}</p>
+            <Ratings evening={evening} />
+          </>
+        )}
+        <FailureLine failure={evening.failure} part="ratings" />
+      </DayRow>
+      <DayReport
+        closed={closed}
+        onToWriting={onToWriting}
+        unlocked={rating.energy !== null && rating.progress !== null}
+        wrap={evening.wrap}
+      />
+    </>
   );
+};
+
+/** How long a row takes to fold or unfold (`collapsible.tsx`), and a moment more. */
+const foldMs = 340;
+
+/** Whether rows fold at once, as they do for a reader who asks for less motion. */
+const foldsAtOnce = (): boolean =>
+  typeof globalThis.requestAnimationFrame !== 'function' ||
+  (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true);
+
+/**
+ * Keeps an element at one height of the window while the rows above it fold
+ * or unfold, by scrolling the page along with them, and leaves it whole in
+ * the window. Returns how to stop.
+ */
+const keepInPlace = (element: HTMLElement, top: number): (() => void) => {
+  let frame = 0;
+  const until = foldsAtOnce() ? 0 : performance.now() + foldMs;
+  const follow = () => {
+    globalThis.scrollBy?.({
+      behavior: 'instant',
+      left: 0,
+      top: element.getBoundingClientRect().top - top,
+    });
+    if (performance.now() < until) {
+      frame = requestAnimationFrame(follow);
+    } else {
+      element.scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+  follow();
+  return () => cancelAnimationFrame(frame);
+};
+
+/** Where the Reopen control stood and whether it held focus when it was pressed. */
+type ReopenPress = { readonly focused: boolean; readonly top: number };
+
+/** Shows a day just closed from its top, and returns how to stop looking for the control. */
+const showClosedDay = (
+  press: ClosePress,
+  reopenRef: RefObject<HTMLButtonElement | null>,
+): (() => void) | undefined => {
+  globalThis.scrollTo?.({ behavior: 'instant', left: 0, top: 0 });
+  if (!press.focused) {
+    return;
+  }
+  reopenRef.current?.focus({ preventScroll: true });
+  if (press.held) {
+    // A pointer follows the eye, so the day is left showing from its top.
+    return;
+  }
+  // A keyboard works where focus is, so the control is brought into view if
+  // the fold left it below the window. The rows above are still folding, so
+  // it is looked for once they have come to rest.
+  const timer = setTimeout(
+    () => reopenRef.current?.scrollIntoView?.({ block: 'nearest' }),
+    foldsAtOnce() ? 0 : foldMs,
+  );
+  return () => clearTimeout(timer);
+};
+
+/** Keeps the control of a day just reopened where it was pressed, and returns how to stop. */
+const showReopenedDay = (
+  press: ReopenPress,
+  tile: HTMLButtonElement,
+): (() => void) => {
+  if (press.focused) {
+    tile.focus({ preventScroll: true });
+  }
+  return keepInPlace(tile, press.top);
+};
+
+/**
+ * Closing or reopening the day replaces the control that was pressed with the
+ * other one, and folds or unfolds the rows above it.
+ *
+ * A day closed here is shown from its top, so the blind rises on the whole
+ * folded day and not on wherever the long page had been left. A day reopened
+ * here keeps the control at the height it was pressed at while the page
+ * unfolds above it. When focus was on the pressed control, it moves to the
+ * one that took its place, so a keyboard stays where it was working.
+ */
+const usePlaceAcrossClosing = (
+  closed: boolean,
+  closePressRef: RefObject<ClosePress | undefined>,
+  tileRef: RefObject<HTMLButtonElement | null>,
+  reopenRef: RefObject<HTMLButtonElement | null>,
+): (() => void) => {
+  const reopenPressRef = useRef<ReopenPress | undefined>(undefined);
+  const wasClosedRef = useRef(closed);
+  const settleRef = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (wasClosedRef.current === closed) {
+      return;
+    }
+    wasClosedRef.current = closed;
+    settleRef.current?.();
+    settleRef.current = undefined;
+    const closePress = closePressRef.current;
+    const reopenPress = reopenPressRef.current;
+    closePressRef.current = undefined;
+    reopenPressRef.current = undefined;
+    const tile = tileRef.current;
+    if (closed && closePress !== undefined) {
+      settleRef.current = showClosedDay(closePress, reopenRef);
+    } else if (!closed && reopenPress !== undefined && tile !== null) {
+      settleRef.current = showReopenedDay(reopenPress, tile);
+    }
+  }, [closed, closePressRef, tileRef, reopenRef]);
+  useLayoutEffect(() => () => settleRef.current?.(), []);
+  return () => {
+    const reopen = reopenRef.current;
+    reopenPressRef.current =
+      reopen === null
+        ? undefined
+        : {
+            focused: document.activeElement === reopen,
+            top: reopen.getBoundingClientRect().top,
+          };
+  };
 };
 
 export const EveningClosing = ({
   evening,
   journalIsEmpty,
+  hold,
+  date,
+  timeZone,
 }: {
   readonly evening: Evening;
   readonly journalIsEmpty: boolean;
+  readonly hold: CloseHold;
+  readonly date: JournalDate;
+  /** The zone the journal keeps its clock in, when it is known. */
+  readonly timeZone: string | undefined;
 }) => {
   const { rating, busy } = evening;
+  const closed = rating.closedAt !== null;
+  const reopenRef = useRef<HTMLButtonElement>(null);
+  const noteReopening = usePlaceAcrossClosing(
+    closed,
+    hold.closePressRef,
+    hold.tileRef,
+    reopenRef,
+  );
   return (
-    <EveningSection
-      intro="When the writing is done, close the day."
-      space="follows"
-      title="End of the day"
-    >
-      <div className="mt-8">
-        <CloseButton evening={evening} />
+    <>
+      <DayRow offset={closed ? 'control' : 'text'} title="End of the day">
+        {closed ? (
+          <ClosedLine
+            date={date}
+            evening={evening}
+            onReopen={() => {
+              noteReopening();
+              evening.reopen();
+            }}
+            reopenRef={reopenRef}
+            timeZone={timeZone}
+          />
+        ) : (
+          <>
+            <p className="text-ink-muted">
+              When the writing is done, close the day.
+            </p>
+            <CloseTile evening={evening} hold={hold} />
+          </>
+        )}
         <FailureLine failure={evening.failure} part="closing" />
-      </div>
-      <div className="mt-12">
+      </DayRow>
+      <DayRow title="Agent note">
         <AgentNote
           blocked={busy !== undefined && busy !== 'regenerating'}
-          closed={rating.closedAt !== null}
+          closed={closed}
           journalIsEmpty={journalIsEmpty}
           note={evening.agentNote}
           onRegenerate={evening.regenerate}
           regenerating={busy === 'regenerating'}
         />
-      </div>
-    </EveningSection>
+      </DayRow>
+    </>
   );
 };

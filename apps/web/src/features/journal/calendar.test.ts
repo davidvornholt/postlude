@@ -5,8 +5,12 @@ import {
   calendarWeeks,
   datesInMonth,
   firstDateOfMonth,
+  frontWeeks,
   isJournalMonth,
+  isJournalYear,
   journalMonthLabel,
+  journalYearOf,
+  monthsInYear,
   shiftJournalMonth,
 } from './calendar.ts';
 
@@ -14,6 +18,10 @@ const sundayColumn = 6;
 const decemberDayCount = 31;
 const novemberDayCount = 30;
 const daysPerWeek = 7;
+const novemberWeekCount = 6;
+const februaryWeekCount = 4;
+const saturdayColumn = 5;
+const monthsPerYear = 12;
 
 describe('journal calendar months', () => {
   it('validates and names supported months', () => {
@@ -61,5 +69,56 @@ describe('journal calendar months', () => {
     expect(weeks.flat().filter((day) => day !== undefined)).toHaveLength(
       novemberDayCount,
     );
+  });
+
+  it('fills a front out to whole weeks with the neighbouring months’ days', () => {
+    const weeks = frontWeeks('2026-11');
+
+    // November 2026 starts on a Sunday and ends on a Monday.
+    expect(weeks).toHaveLength(novemberWeekCount);
+    expect(weeks.every((week) => week.length === daysPerWeek)).toBe(true);
+    expect(weeks[0]).toEqual([
+      '2026-10-26',
+      '2026-10-27',
+      '2026-10-28',
+      '2026-10-29',
+      '2026-10-30',
+      '2026-10-31',
+      '2026-11-01',
+    ]);
+    expect(weeks.at(-1)?.[0]).toBe('2026-11-30');
+    expect(weeks.at(-1)?.at(-1)).toBe('2026-12-06');
+  });
+
+  it('adds no week to a front whose month fills whole weeks', () => {
+    // February 2027 starts on a Monday and has 28 days.
+    const weeks = frontWeeks('2027-02');
+
+    expect(weeks).toHaveLength(februaryWeekCount);
+    expect(weeks[0]?.[0]).toBe('2027-02-01');
+    expect(weeks.at(-1)?.at(-1)).toBe('2027-02-28');
+  });
+
+  it('ends the last supported front on the last supported day', () => {
+    const last = frontWeeks('9999-12').at(-1);
+
+    // The journal's last day is a Friday, so two cells after it stay empty.
+    expect(last?.slice(0, saturdayColumn).at(-1)).toBe('9999-12-31');
+    expect(last?.slice(saturdayColumn)).toEqual([undefined, undefined]);
+    expect(frontWeeks('0001-01')[0]?.[0]).toBe('0001-01-01');
+  });
+
+  it('lists a year’s months and knows which years the journal can hold', () => {
+    const months = monthsInYear(2026);
+
+    expect(months).toHaveLength(monthsPerYear);
+    expect(months[0]).toBe('2026-01');
+    expect(months.at(-1)).toBe('2026-12');
+    expect(monthsInYear(1)[0]).toBe('0001-01');
+    expect(journalYearOf('2026-08-19')).toBe(2026);
+    expect(isJournalYear(2026)).toBe(true);
+    expect(isJournalYear(0)).toBe(false);
+    expect(isJournalYear(10_000)).toBe(false);
+    expect(isJournalYear(2026.5)).toBe(false);
   });
 });

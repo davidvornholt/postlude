@@ -1,9 +1,9 @@
 /**
  * That every page under the shell sets the same frame around itself.
  *
- * The shell does not set one, because the morning scripture's deep register has
- * to reach the viewport edges and cannot do that from inside a frame the shell
- * has already closed around the page. So each page sets the shared frame itself
+ * The shell does not set one, because a day's room has to reach the viewport
+ * edges and cannot do that from inside a frame the shell has already closed
+ * around the page. So each page sets the shared frame itself
  * — and a frame nothing central sets is one a page can silently lose, since
  * dropping a wrapper is a one-line edit that looks like tidying.
  *
@@ -22,7 +22,7 @@ import { expect, it } from 'bun:test';
 import type { JournalEntry } from '#/features/journal/schemas/entry.ts';
 import {
   emptyEvening,
-  noWrittenDays,
+  emptyWeek,
   unansweredEveningActions,
 } from '#/features/journal/testing/evening-view.ts';
 import {
@@ -34,7 +34,7 @@ import { InsightsPage } from '#/features/journal/ui/insights-page.tsx';
 import { renderInRouter } from '#/shared/testing/render-in-router.tsx';
 import { countRecipe } from '#/shared/testing/rendered-html.ts';
 
-const expectedPageFrame = 'mx-auto w-full max-w-4xl px-5 sm:px-8';
+const expectedPageFrame = 'mx-auto w-full max-w-[80rem] px-5 sm:px-12';
 
 const emptyDay: JournalEntry = {
   date: '2026-08-26',
@@ -58,9 +58,9 @@ const today = await renderInRouter(
     entry={emptyDay}
     evening={emptyEvening(emptyDay.date)}
     eveningActions={unansweredEveningActions}
-    readWrittenDays={noWrittenDays}
     save={neverSaves}
     today={emptyDay.date}
+    week={emptyWeek}
   />,
 );
 const insightsSeed = 20_260_826;
@@ -76,27 +76,32 @@ const insights = await renderInRouter(
 );
 
 /*
- * Eight frames: the date at the top; the morning's bar and its writing inside
- * the deep register's edge-to-edge ground; the day's ratings; the evening's
- * bar and its writing; the end of the day; and the same date in earlier years.
- * The register sets its own rather than sharing the page's, which is the whole
- * reason the shell sets none — a ground that has to reach the viewport edges
- * cannot do it from inside a frame.
+ * Twelve frames. On the wall, the week above the day. In the room, the cord
+ * of the blind and the date, and then one for each row and for each of the two
+ * bars of writing tools: the morning's tools and the morning scripture, the
+ * ratings, the day report, the evening's tools and the evening, the end of the
+ * day, the agent note, and the same date in earlier years. Each sets its own
+ * rather than sharing one around the page, which is the whole reason the shell
+ * sets none: the room's ground has to reach the viewport edges, and cannot do
+ * it from inside a frame.
  */
-const writingPageFrames = 8;
+const writingPageFrames = 12;
 
 it('wraps the writing page in the shared frame', () => {
   expect(countRecipe(today, expectedPageFrame)).toBe(writingPageFrames);
 });
 
 /*
- * The register's ground is a sibling of the frames rather than a child of one,
- * and its own frame is inside it. Wrapping the page in a single frame instead
- * would leave the panel inset, which reads as a card — the one thing the design
- * has none of — and would add an unwanted outer wrapper.
+ * The room's ground follows the week's frame and its sill as their sibling,
+ * not as a child of a frame, and the rows' frames are inside it. Wrapping the
+ * page in a single frame instead would leave the room inset, which reads as a
+ * card, the one thing the design has none of.
  */
-it('renders the deep register on its own ground', () => {
-  expect(today).toContain('bg-deep-ground');
+const roomAfterTheWeek =
+  /<\/nav><\/div><div[^>]*\bbg-sill\b[^>]*><\/div><div[^>]*\bbg-room\b[^>]*>/u;
+
+it('sets the room on its own ground, outside any frame', () => {
+  expect(today).toMatch(roomAfterTheWeek);
 });
 
 /*

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { eveningConnectionMessage } from '../src/features/journal/evening-failure.ts';
 import {
   choose,
+  closeDay,
   eveningCalls,
   holdEveningCalls,
   mountEvening,
@@ -98,9 +99,13 @@ for (const colorScheme of colorSchemes) {
     await expect(partly).not.toBeChecked();
     await expect(close).toBeEnabled();
 
-    await close.click();
+    await closeDay(page);
     await expect(page.getByText('This day is closed.')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Okay' })).toBeDisabled();
+    // A closed day states its ratings and no longer offers them.
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(
+      page.getByRole('definition').filter({ hasText: 'Okay' }),
+    ).toBeVisible();
     await expect(
       page.getByText('An agent is writing a note on this day.'),
     ).toBeVisible();
@@ -260,12 +265,14 @@ test('a rating chosen after coming back to the day outlasts the ones before it',
 test('coming back to a day shows the calls that landed while it was read again', async ({
   page,
 }) => {
+  // With reduced motion the day closes at once, with no blind to wait for.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await mountEvening(page, 'report');
   await holdEveningCalls(page, 'rate:energy=okay');
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Energy', 'Fresh');
   await choose(page, 'Progress', 'Solid');
-  await page.getByRole('button', { name: 'Close the day' }).click();
+  await closeDay(page);
 
   // The day is read again while Okay is on its way, and that read answers only
   // once Okay and every call behind it have landed.
@@ -282,7 +289,9 @@ test('coming back to a day shows the calls that landed while it was read again',
   await expect(
     page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Fresh' })).toBeChecked();
+  await expect(
+    page.getByRole('definition').filter({ hasText: 'Fresh' }),
+  ).toBeVisible();
   await expect(page.getByText('This day is closed.')).toBeVisible();
   await expect
     .poll(() => eveningCalls(page))
@@ -294,11 +303,13 @@ test('coming back to a day shows the calls that landed while it was read again',
 test('a late answer about an earlier note does not replace the one asked for since', async ({
   page,
 }) => {
+  // With reduced motion the day closes at once, with no blind to wait for.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await mountEvening(page, 'report');
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
   await holdEveningCalls(page, 'read');
-  await page.getByRole('button', { name: 'Close the day' }).click();
+  await closeDay(page);
 
   // The page looks at the note once it is written, but the answer is slow,
   // and meanwhile the day is reopened and closed, which asks for a new note.
@@ -306,7 +317,7 @@ test('a late answer about an earlier note does not replace the one asked for sin
     .poll(() => eveningCalls(page), { timeout: 8000 })
     .toBe('rate:energy=okay rate:progress=solid close read');
   await page.getByRole('button', { name: 'Reopen the day' }).click();
-  await page.getByRole('button', { name: 'Close the day' }).click();
+  await closeDay(page);
   await expect(page.getByText('This day is closed.')).toBeVisible();
   await releaseEveningCalls(page, 'read');
 

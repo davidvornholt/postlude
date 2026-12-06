@@ -7,45 +7,35 @@
  * felt — so an unguarded one would leak the shape of a private journal to
  * anyone who found the address.
  *
- * The streaks are counted over the whole history rather than over the range,
- * because a run that started before the range is still the run the writer is
- * on. The longest entry and the same range a year earlier come from that
- * history too, so a record is measured against the whole journal and last
- * year's writing needs no second read. Whether each section was first used on the day it is about is decided
- * here rather than in the browser, because the comparison needs the configured
- * zone — and the browser's zone is whatever a phone was carried into last week.
- *
- * The day metrics are cut down to the numbers the page adds up before they
- * leave, and the categories are added up here, so a year or more of reports
- * does not travel to the browser to become one bar chart.
+ * Every stored day is read whatever the range, because a finding looks past
+ * its range: a week is set against the eight weeks before it, a word is new
+ * only against every earlier evening, and a record is one against the whole
+ * journal. The findings are worked out here (`insights-view-of.ts`) rather
+ * than in the browser, so neither years of days nor a word of the journal's
+ * text travel to it, only the answers and the few words they name. The times
+ * of day are read against the configured zone here too, because the browser's
+ * zone is whatever a phone was carried into last week.
  */
 
 import { createServerFn } from '@tanstack/react-start';
 import { Effect } from 'effect';
 
 import { sessionRequired } from '#/shared/auth/auth-middleware.ts';
-import { env } from '#/shared/env.ts';
-import { activityDayOf } from '../activity.ts';
-import { categoryTotals, comparableDays, measuresOf } from '../day-measures.ts';
 import { rangeOfSearch } from '../insights-address.ts';
+import { insightsDayOf } from '../insights-day.ts';
 import { rangeDates } from '../insights-range.ts';
-import {
-  longestEntry,
-  writtenOutside,
-  yearAgoOf,
-} from '../insights-records.ts';
-import type { InsightsDay, InsightsView } from '../insights-view.ts';
+import type { InsightsView } from '../insights-view.ts';
+import { insightsViewOf } from '../insights-view-of.ts';
 import type { JournalDate } from '../journal-day.ts';
-import { type DayOverview, dayRangeLimit } from '../schemas/day-overview.ts';
-import type { EntrySummary } from '../schemas/entry-summary.ts';
+import { dayRangeLimit } from '../schemas/day-overview.ts';
 import { decodeInsightsQuery } from '../schemas/insights-query.ts';
-import { journalStreak, scriptureStreak } from '../streaks.ts';
 import { AgentAreaRepository } from './agent-area-repository.ts';
 import { EntryRepository } from './entry-repository.ts';
+import { EveningTexts } from './evening-texts.ts';
 import { currentJournalDate } from './journal-fns.ts';
 import { runJournalEffect } from './journal-runtime.ts';
 
-/** The range's dates in pieces the day listing accepts in one call. */
+/** The dates in pieces the day listing accepts in one call. */
 const chunksOf = (
   dates: ReadonlyArray<JournalDate>,
 ): ReadonlyArray<readonly [JournalDate, JournalDate]> => {
@@ -61,25 +51,6 @@ const chunksOf = (
   return chunks;
 };
 
-const insightsDayOf = (
-  overview: DayOverview,
-  summary: EntrySummary | undefined,
-): InsightsDay => ({
-  date: overview.date,
-  // The summary holds only days with something to show, so a day without one
-  // counts nothing even if a cleared row is still stored for it.
-  journalWords: summary?.journalWordCount ?? 0,
-  scriptureWords: summary?.scriptureWordCount ?? 0,
-  hasScripture: summary?.hasScripture ?? false,
-  scriptureBook: summary?.scriptureBook ?? null,
-  energy: overview.rating.energy,
-  progress: overview.rating.progress,
-  repeatDay: overview.rating.repeatDay,
-  closed: overview.closedAt !== null,
-  metrics:
-    overview.dayMetrics === null ? null : measuresOf(overview.dayMetrics),
-});
-
 export const readInsightsFn = createServerFn({ method: 'GET' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeInsightsQuery(input ?? {}))
@@ -89,6 +60,10 @@ export const readInsightsFn = createServerFn({ method: 'GET' })
       Effect.gen(function* () {
         const entries = yield* EntryRepository;
         const areas = yield* AgentAreaRepository;
+        const evenings = yield* EveningTexts;
+        // Read when the function runs rather than when this module is
+        // imported, so a route can be loaded where no environment is set.
+        const { env } = yield* Effect.promise(() => import('#/shared/env.ts'));
         const {
           earliest: firstWritten,
           summaries,
@@ -104,34 +79,32 @@ export const readInsightsFn = createServerFn({ method: 'GET' })
             ? firstRatedOrMeasured
             : firstWritten;
         const range = rangeOfSearch(data, today, earliest);
-        const overviews = (yield* Effect.forEach(
-          chunksOf(rangeDates(range)),
-          ([from, to]) => areas.listDays(from, to),
-        )).flat();
+        const overviews =
+          earliest === undefined
+            ? []
+            : (yield* Effect.forEach(
+                chunksOf(
+                  rangeDates({ kind: 'all', from: earliest, to: today }),
+                ),
+                ([from, to]) => areas.listDays(from, to),
+              )).flat();
         const summaryByDate = new Map(
           summaries.map((summary) => [summary.date, summary]),
         );
-        const history = summaries.map(activityDayOf(env.JOURNAL_TIME_ZONE));
-
-        return {
+        return insightsViewOf({
           range,
           today,
           earliest,
-          days: overviews.map((overview) =>
-            insightsDayOf(overview, summaryByDate.get(overview.date)),
-          ),
-          categories: categoryTotals(
-            comparableDays(
-              overviews.map((overview) => ({ metrics: overview.dayMetrics })),
+          journal: overviews.map((overview) =>
+            insightsDayOf(
+              overview,
+              summaryByDate.get(overview.date),
+              env.JOURNAL_TIME_ZONE,
             ),
           ),
-          journalStreak: journalStreak(history, today),
-          scriptureStreak: scriptureStreak(history, today),
-          longestEntry: longestEntry(history, today),
-          writtenOutside: writtenOutside(range, history, today),
-          yearAgo: yearAgoOf(range, history, today),
+          texts: yield* evenings.listThrough(today),
           exportAvailable,
-        };
+        });
       }),
     );
   });
