@@ -81,6 +81,18 @@ it('leaves out only the split word where a mark joins it to the next', () => {
   ).toEqual(['… kein [Problem] ja …']);
 });
 
+it('keeps the marks that belong to the words it keeps', () => {
+  expect(
+    read([
+      cut('within', 'within')(
+        'tern −5 Grad vor dem ',
+        '[Termin]',
+        ' und nur 5% ges',
+      ),
+    ]),
+  ).toEqual(['… −5 Grad vor dem [Termin] und nur 5% …']);
+});
+
 it('leaves out a word the cut ended in the middle of', () => {
   expect(
     read([cut('none', 'within')('Der ', '[Kaffee]', ' und der Reg')]),

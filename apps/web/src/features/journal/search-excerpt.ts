@@ -128,12 +128,18 @@ const smallLetterStart = /^\p{Ll}/u;
 const sentenceEnd = /[.!?…:;\p{Pe}\p{Pf}"'»]\s*$/u;
 /**
  * The half word a cut left at the start, and what separates it from the next
- * word. It stops at the first word after it, so a word joined by a mark, such
- * as "kein" in "gestern/kein", stays.
+ * word: the marks that end it up to a space, or a mark that joins it to the
+ * next word. So "kein" in "gestern/kein" stays, and so does the sign in
+ * "gestern −5".
  */
-const halfFirstWord = /^[\p{L}\p{M}\p{N}]+[^\p{L}\p{M}\p{N}]+/u;
-/** The half word a cut left at the end, with what separates it from the word before. */
-const halfLastWord = /[^\p{L}\p{M}\p{N}]+[\p{L}\p{M}\p{N}]+$/u;
+const halfFirstWord =
+  /^[\p{L}\p{M}\p{N}]+(?:[^\p{L}\p{M}\p{N}\s]*\s+|[^\p{L}\p{M}\p{N}\s]+(?=[\p{L}\p{M}\p{N}]))/u;
+/**
+ * The half word a cut left at the end, with what separates it from the word
+ * before, read the same way from the other side, so "5%" in "5% ges" stays.
+ */
+const halfLastWord =
+  /(?:\s+[^\p{L}\p{M}\p{N}\s]*|(?<=[\p{L}\p{M}\p{N}])[^\p{L}\p{M}\p{N}\s]+)[\p{L}\p{M}\p{N}]+$/u;
 
 const withoutHalfStart = (
   segment: ExcerptSegment,
