@@ -1,12 +1,16 @@
 /**
- * The four places of the app. Today is the room of the current journal day and
- * is marked only while that room is shown. The calendar is every day seen from
- * outside, a month or a year of them, so it is also the place a reader is in
- * while any other day's room is open: that room was entered from the calendar
- * and pulling back from it leads there.
+ * The four places of the app, each a page of one kind. Today is the room of
+ * the current journal day, and the calendar is every day seen from outside, a
+ * month or a year of them. A place is marked only while its own page is
+ * shown. The room of another day is none of the four: it is reached from the
+ * week above a room or from the calendar, and the week marks it.
+ *
+ * While a room is open, the calendar opens on that day's month with the day's
+ * window marked, so stepping back from a day leads to the same place whether
+ * it is done here, with the link under the date, or with Escape.
  */
 
-import { useRouterState } from '@tanstack/react-router';
+import type { LinkProps } from '@tanstack/react-router';
 import type { MouseEvent } from 'react';
 import { NavigationLink } from '#/shared/ui/navigation-link.tsx';
 
@@ -17,29 +21,47 @@ const navItems = [
   { to: '/search', label: 'Search' },
 ] as const;
 
+/** A day whose room is open: the month it stands in, and the day itself. */
+export type OpenDay = { readonly month: string; readonly day: string };
+
 type MainNavigationProps = {
   readonly insightsPending: boolean;
   readonly onOpenInsights: (
     event: MouseEvent<HTMLAnchorElement>,
   ) => Promise<void>;
   readonly onPrepareInsights: () => void;
+  /** The day whose room is being shown, if one is. */
+  readonly openDay: OpenDay | undefined;
+  /** How the step back from a room to its month is shown. */
+  readonly stepBack: LinkProps['viewTransition'];
 };
 
 type NavigationItemProps = MainNavigationProps & {
   readonly item: (typeof navItems)[number];
-  /** A day other than today is open. */
-  readonly inAnotherDay: boolean;
 };
 
-const dayPathPrefix = '/day/';
-
 const NavigationItem = ({
-  inAnotherDay,
   insightsPending,
   item,
   onOpenInsights,
   onPrepareInsights,
+  openDay,
+  stepBack,
 }: NavigationItemProps) => {
+  if (item.to === '/calendar') {
+    return (
+      <li>
+        <NavigationLink
+          preload={item.preload}
+          search={openDay}
+          to={item.to}
+          viewTransition={openDay === undefined ? undefined : stepBack}
+        >
+          {item.label}
+        </NavigationLink>
+      </li>
+    );
+  }
   const insights = item.to === '/insights';
   return (
     <li className={insights ? 'relative' : undefined}>
@@ -51,7 +73,6 @@ const NavigationItem = ({
         onPointerEnter={insights ? onPrepareInsights : undefined}
         preload={'preload' in item ? item.preload : undefined}
         to={item.to}
-        within={item.to === '/calendar' && inAnotherDay}
       >
         {item.label}
       </NavigationLink>
@@ -70,31 +91,15 @@ const NavigationItem = ({
   );
 };
 
-export const MainNavigation = ({
-  insightsPending,
-  onOpenInsights,
-  onPrepareInsights,
-}: MainNavigationProps) => {
-  const inAnotherDay = useRouterState({
-    select: (state) => state.location.pathname.startsWith(dayPathPrefix),
-  });
-  return (
-    // The places wrap onto a second line on a phone rather than scroll sideways,
-    // where the last of them would sit past the edge with nothing to say so.
-    // The gap between two places is where the current one's window hangs.
-    <nav aria-label="Main" className="max-w-full">
-      <ul className="flex flex-wrap items-center gap-x-9 pl-5">
-        {navItems.map((item) => (
-          <NavigationItem
-            inAnotherDay={inAnotherDay}
-            insightsPending={insightsPending}
-            item={item}
-            key={item.to}
-            onOpenInsights={onOpenInsights}
-            onPrepareInsights={onPrepareInsights}
-          />
-        ))}
-      </ul>
-    </nav>
-  );
-};
+export const MainNavigation = (props: MainNavigationProps) => (
+  // The places wrap onto a second line on a phone rather than scroll sideways,
+  // where the last of them would sit past the edge with nothing to say so.
+  // The gap between two places is where the current one's window hangs.
+  <nav aria-label="Main" className="max-w-full">
+    <ul className="flex flex-wrap items-center gap-x-9 pl-5">
+      {navItems.map((item) => (
+        <NavigationItem key={item.to} {...props} item={item} />
+      ))}
+    </ul>
+  </nav>
+);

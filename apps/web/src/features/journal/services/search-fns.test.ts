@@ -94,6 +94,13 @@ it('attributes canonical dotted I and final sigma matches to original prose', ()
   ).toEqual(['İstanbul', 'τελικός']);
 });
 
+it('takes a month to list and refuses what is not one', () => {
+  const decode = Schema.decodeUnknownResult(SearchQuery);
+  expect(decode({ q: 'rain', month: '2026-03' })._tag).toBe('Success');
+  expect(decode({ q: 'rain', month: '2026-13' })._tag).toBe('Failure');
+  expect(decode({ q: 'rain', month: '2026-03-01' })._tag).toBe('Failure');
+});
+
 it('keeps the query length contract shared and fail-closed', () => {
   const decode = Schema.decodeUnknownResult(SearchQuery);
   expect(decode({ q: 'x'.repeat(searchQueryLengthLimit) })._tag).toBe(

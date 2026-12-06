@@ -4,6 +4,7 @@ import {
   Outlet,
   redirect,
   useRouter,
+  useRouterState,
 } from '@tanstack/react-router';
 import {
   type MouseEvent,
@@ -18,14 +19,20 @@ import {
   preloadInsightsNavigation,
   prepareInsightsNavigation,
 } from '#/features/journal/browser-insights-navigation.ts';
-import type { JournalDate } from '#/features/journal/journal-day.ts';
+import { journalMonthOf } from '#/features/journal/calendar.ts';
+import {
+  isJournalDate,
+  type JournalDate,
+} from '#/features/journal/journal-day.ts';
+import { forgetSearch } from '#/features/journal/search-memory.ts';
 import { InsightsNavigationFailure } from '#/features/journal/ui/insights-navigation-failure.tsx';
+import { zoomOut } from '#/features/journal/ui/zoom.ts';
 import { authClient } from '#/shared/auth/auth-client.ts';
 import { rejectAuthError } from '#/shared/auth/auth-response.ts';
 import { hasAuthorizedSessionFn } from '#/shared/auth/session-fn.ts';
 import { Button } from '#/shared/ui/action.tsx';
 import { BrandLink } from '#/shared/ui/brand-link.tsx';
-import { MainNavigation } from '#/shared/ui/main-navigation.tsx';
+import { MainNavigation, type OpenDay } from '#/shared/ui/main-navigation.tsx';
 import { PageFrame } from '#/shared/ui/page-frame.tsx';
 import { InsideMainLandmark } from '#/shared/ui/router-fallbacks.tsx';
 
@@ -36,9 +43,35 @@ import { InsideMainLandmark } from '#/shared/ui/router-fallbacks.tsx';
 const skipLinkClass =
   'sr-only text-ink text-sm focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:border focus:border-ink focus:bg-background focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ink';
 
+/**
+ * The date in what the page's route loaded, if it loaded a day. Only the two
+ * routes that show a room load an entry, so this is how the bar knows a room
+ * is open, and which one, without asking which day today is.
+ */
+const loadedDay = (loaderData: unknown): JournalDate | undefined => {
+  if (typeof loaderData !== 'object' || loaderData === null) {
+    return;
+  }
+  const entry: unknown = Reflect.get(loaderData, 'entry');
+  if (typeof entry !== 'object' || entry === null) {
+    return;
+  }
+  const date: unknown = Reflect.get(entry, 'date');
+  return typeof date === 'string' && isJournalDate(date) ? date : undefined;
+};
+
+/** The day whose room is being shown: today's at `/`, or another day's. */
+const useOpenDay = (): OpenDay | undefined => {
+  const day = useRouterState({
+    select: (state) => loadedDay(state.matches.at(-1)?.loaderData),
+  });
+  return day === undefined ? undefined : { month: journalMonthOf(day), day };
+};
+
 const AppShell = () => {
   const mainId = useId();
   const router = useRouter();
+  const openDay = useOpenDay();
   const [blockedInsightsDay, setBlockedInsightsDay] = useState<
     JournalDate | undefined
   >();
@@ -52,7 +85,12 @@ const AppShell = () => {
   const signOutStartedRef: RefObject<boolean> = useRef(false);
   const signOutMutation = useMutation({
     mutationFn: () => authClient.signOut().then(rejectAuthError),
-    onSuccess: () => router.navigate({ to: '/login' }),
+    onSuccess: () => {
+      // The last search answer holds lines of the journal, and this step to
+      // the sign-in page does not reload the script that remembers it.
+      forgetSearch();
+      return router.navigate({ to: '/login' });
+    },
     onSettled: () => {
       signOutStartedRef.current = false;
     },
@@ -114,6 +152,8 @@ const AppShell = () => {
             insightsPending={insightsNavigationPending}
             onOpenInsights={openInsights}
             onPrepareInsights={preloadInsightsNavigation}
+            openDay={openDay}
+            stepBack={zoomOut}
           />
         </PageFrame>
       </header>

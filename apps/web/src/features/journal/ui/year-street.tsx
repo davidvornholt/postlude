@@ -15,7 +15,7 @@
  */
 
 import { Link } from '@tanstack/react-router';
-import { type MouseEvent, useState } from 'react';
+import { useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { ActionLink } from '#/shared/ui/action-link.tsx';
@@ -55,7 +55,7 @@ import {
   UnavailableStep,
 } from './period-heading.tsx';
 import { WindowLegend } from './window-legend.tsx';
-import { frontTransitionClass, zoomIn } from './zoom.ts';
+import { frontTransitionClass, opensHere, zoomIn } from './zoom.ts';
 
 /* A house in whole pixels: seven windows a week, each 9 wide and 48 high. */
 const daysPerWeek = 7;
@@ -164,12 +164,6 @@ const House = ({
     </svg>
   );
 };
-
-/** A click that opens the month here, and not in another tab or window. */
-const opensHere = (event: MouseEvent): boolean =>
-  !event.defaultPrevented &&
-  event.button === 0 &&
-  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 const isWritten = (day: CalendarYearDay): boolean => dayWords(day) > 0;
 

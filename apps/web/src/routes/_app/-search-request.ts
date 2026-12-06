@@ -1,10 +1,14 @@
+import {
+  isJournalMonth,
+  type JournalMonth,
+} from '#/features/journal/calendar.ts';
 import { searchFailureKind } from '#/features/journal/errors/search-errors.ts';
 import { searchQueryLengthLimit } from '#/features/journal/search-contract.ts';
 import { searchResponseOf } from '#/features/journal/services/search-response.ts';
 import type {
   SearchCall,
   SearchPageView,
-} from '#/features/journal/ui/search-page.tsx';
+} from '#/features/journal/ui/search-state.ts';
 
 export type SearchServerContext = {
   readonly searchView: SearchPageView;
@@ -15,13 +19,24 @@ type SearchPostInput<Result> = {
   readonly next: (options: { readonly context: SearchServerContext }) => Result;
 };
 
-const queryFrom = async (request: Request): Promise<string> => {
-  const value = (await request.formData()).get('q');
-  return typeof value === 'string' ? value : '';
+type SearchRequest = {
+  readonly query: string;
+  /** The month a house on the street asked for, when one submitted the form. */
+  readonly month?: JournalMonth;
+};
+
+const requestFrom = async (request: Request): Promise<SearchRequest> => {
+  const form = await request.formData();
+  const query = form.get('q');
+  const month = form.get('month');
+  return {
+    query: typeof query === 'string' ? query : '',
+    ...(typeof month === 'string' && isJournalMonth(month) ? { month } : {}),
+  };
 };
 
 const searchView = async (
-  query: string,
+  { query, month }: SearchRequest,
   search: SearchCall,
 ): Promise<SearchPageView> => {
   if (query.length > searchQueryLengthLimit) {
@@ -30,7 +45,10 @@ const searchView = async (
   try {
     const response = searchResponseOf(
       await search({
-        data: query === '' ? {} : { q: query },
+        data: {
+          ...(query === '' ? {} : { q: query }),
+          ...(month === undefined ? {} : { month }),
+        },
       }),
     );
     return response.state === 'answered'
@@ -52,7 +70,9 @@ export const handleSearchPost = async <Result>(
   search: SearchCall,
 ): Promise<Result> =>
   next({
-    context: { searchView: await searchView(await queryFrom(request), search) },
+    context: {
+      searchView: await searchView(await requestFrom(request), search),
+    },
   });
 
 /**
@@ -77,5 +97,5 @@ export const loadSearchView = (
   addressQuery = '',
 ): SearchPageView | Promise<SearchPageView> => {
   const context = serverContext as SearchServerContext | undefined;
-  return context?.searchView ?? searchView(addressQuery, search);
+  return context?.searchView ?? searchView({ query: addressQuery }, search);
 };

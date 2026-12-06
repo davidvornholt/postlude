@@ -1,4 +1,4 @@
-import type { SearchPageView } from '../src/features/journal/ui/search-page.tsx';
+import type { SearchPageView } from '../src/features/journal/ui/search-state.ts';
 
 export type SearchFixtureOutcome =
   | 'authentication'

@@ -8,7 +8,8 @@ import {
 
 const colorSchemes = ['light', 'dark'] as const;
 const resultLink = /Sunday, March 1, 2026/u;
-const limitedLabel = /The first 1 day holding/u;
+const limitedLabel = /The first 1 day is listed/u;
+const februaryLink = /Tuesday, February 10, 2026/u;
 const overLimitLength = 201;
 
 const searchFor = async (
@@ -103,6 +104,39 @@ for (const colorScheme of colorSchemes) {
     await searchFor(page, 'rain');
     await expect(page.getByText(limitedLabel)).toBeVisible();
     await scanSearch(page);
+  });
+
+  test(`a house lists its month and passes WCAG 2.2 AA in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await mountSearchPage(page, 'limited');
+    // At rest the street is a picture of the journal, and nothing on it acts.
+    await expect(
+      page.getByRole('button', { name: 'February 2026' }),
+    ).toHaveCount(0);
+    await searchFor(page, 'rain');
+    await expect(page.getByText(limitedLabel)).toBeVisible();
+    const house = page.getByRole('button', {
+      name: 'February 2026, 1 day found',
+    });
+    await expect(house).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('link', { name: februaryLink })).toHaveCount(0);
+
+    await house.click();
+    await expect(
+      page.getByText('3 days found. 1 is in February 2026.'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: februaryLink })).toBeVisible();
+    await expect(page.getByRole('link', { name: resultLink })).toHaveCount(0);
+    await expect(house).toHaveAttribute('aria-pressed', 'true');
+    await expect(house).toBeFocused();
+    expect(page.url()).not.toContain('rain');
+    await scanSearch(page);
+
+    await page.getByRole('button', { name: 'List all days' }).click();
+    await expect(page.getByText(limitedLabel)).toBeVisible();
+    await expect(page.getByRole('link', { name: resultLink })).toBeVisible();
   });
 
   test(`the pending search is unambiguous and passes WCAG 2.2 AA in ${colorScheme} mode`, async ({

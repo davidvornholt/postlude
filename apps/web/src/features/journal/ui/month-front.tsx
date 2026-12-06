@@ -14,7 +14,7 @@
  */
 
 import { Link } from '@tanstack/react-router';
-import { type ComponentProps, type MouseEvent, useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
@@ -28,7 +28,12 @@ import { journalCountLabel } from '../journal-labels.ts';
 import type { CalendarDay } from '../services/calendar-fns.ts';
 import { windowLookOf } from '../window-light.ts';
 import { DayWindow } from './day-window.tsx';
-import { frontTransitionClass, roomTransitionClass, zoomIn } from './zoom.ts';
+import {
+  frontTransitionClass,
+  opensHere,
+  roomTransitionClass,
+  zoomIn,
+} from './zoom.ts';
 
 const weekdays = [
   ['Mon', 'Monday'],
@@ -81,12 +86,6 @@ const dayName = (
   }
   return parts.join(', ');
 };
-
-/** A click that opens the day here, and not in another tab or window. */
-const opensHere = (event: MouseEvent): boolean =>
-  !event.defaultPrevented &&
-  event.button === 0 &&
-  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 const labelTone = (
   isToday: boolean,

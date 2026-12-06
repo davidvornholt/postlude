@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { JournalMonthSchema } from './schemas/calendar-query.ts';
 import { JournalDateSchema } from './schemas/entry.ts';
 import type { SearchMatch } from './services/entry-search.ts';
 
@@ -12,6 +13,8 @@ export const SearchQuery = Schema.Struct({
   q: Schema.optional(
     Schema.String.check(Schema.isMaxLength(searchQueryLengthLimit)),
   ),
+  /** A month to narrow the listed days to. Every day found is still named. */
+  month: Schema.optional(JournalMonthSchema),
 });
 
 export type SearchQueryParams = Schema.Schema.Type<typeof SearchQuery>;
@@ -58,8 +61,16 @@ export const SearchResults = Schema.Struct({
   today: JournalDateSchema,
   /** The words it was reduced to; empty means nothing was actually asked. */
   terms: Schema.Array(Schema.String),
+  /**
+   * Every day that holds the words, oldest first, by its date alone. The
+   * journal's street lights these, whichever of them are listed.
+   */
+  found: Schema.Array(JournalDateSchema),
+  /** The month the listed days were narrowed to, when they were. */
+  month: Schema.optional(JournalMonthSchema),
+  /** The listed days, with the lines that explain each match. */
   hits: Schema.Array(SearchHit),
-  /** There were at least this many; the page stopped counting at the limit. */
+  /** More days hold the words than are listed; the list stopped at its limit. */
   limited: Schema.Boolean,
 });
 export type SearchResults = Schema.Schema.Type<typeof SearchResults>;

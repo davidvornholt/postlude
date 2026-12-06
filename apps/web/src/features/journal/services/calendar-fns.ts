@@ -51,6 +51,13 @@ export type CalendarYearView = {
   readonly year: number;
 };
 
+/** Every day of the journal with writing or a rating, as its window alone. */
+export type JournalStreetView = {
+  readonly days: ReadonlyArray<CalendarYearDay>;
+  readonly earliest: JournalDate | undefined;
+  readonly today: JournalDate;
+};
+
 const hasScripture = (entry: EntryPreview | undefined): boolean =>
   entry !== undefined &&
   (entry.scriptureReference !== undefined ||
@@ -132,6 +139,18 @@ const firstMonthOfYear = 1;
 const lastMonthOfYear = 12;
 const lastDayOfDecember = 31;
 
+const yearDayOf = ({
+  date,
+  journalWords,
+  scriptureWords,
+  energy,
+}: DayLight): CalendarYearDay => ({
+  date,
+  journalWords,
+  scriptureWords,
+  energy,
+});
+
 export const readCalendarYearFn = createServerFn({ method: 'GET' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeCalendarYearQuery(input))
@@ -152,14 +171,39 @@ export const readCalendarYearFn = createServerFn({ method: 'GET' })
           today,
           year,
           earliest: calendar.earliest,
-          days: calendar.lights.map(
-            ({ date, journalWords, scriptureWords, energy }) => ({
-              date,
-              journalWords,
-              scriptureWords,
-              energy,
-            }),
-          ),
+          days: calendar.lights.map(yearDayOf),
+        };
+      }),
+    );
+  });
+
+const firstJournalDate = formatJournalDate({
+  year: 1,
+  month: firstMonthOfYear,
+  day: 1,
+});
+
+/**
+ * The whole journal as windows, from its first day to today, for the street
+ * the search page stands on. It reads what a year's street reads, a few
+ * numbers a day and no prose, so every year of it stays small.
+ */
+export const readJournalStreetFn = createServerFn({ method: 'GET' })
+  .middleware([sessionRequired])
+  .handler((): Promise<JournalStreetView> => {
+    const today = currentJournalDate();
+    return runJournalEffect(
+      Effect.gen(function* () {
+        const entries = yield* EntryRepository;
+        const calendar = yield* entries.readCalendarYear({
+          from: firstJournalDate,
+          to: today,
+          today,
+        });
+        return {
+          today,
+          earliest: calendar.earliest,
+          days: calendar.lights.map(yearDayOf),
         };
       }),
     );

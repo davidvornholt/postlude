@@ -61,6 +61,7 @@ const publicServerFunctions = [
 const privateServerFunctions = [
   ['calendar-fns.ts', 'readCalendarFn'],
   ['calendar-fns.ts', 'readCalendarYearFn'],
+  ['calendar-fns.ts', 'readJournalStreetFn'],
   ['evening-fns.ts', 'closeDayFn'],
   ['evening-fns.ts', 'readEveningFn'],
   ['evening-fns.ts', 'regenerateAgentNoteFn'],

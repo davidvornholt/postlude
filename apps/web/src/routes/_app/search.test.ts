@@ -18,6 +18,7 @@ const answered = (query: string): SearchResults => ({
   query,
   today,
   terms: query === '' ? [] : [query],
+  found: [],
   hits: [],
   limited: false,
 });
@@ -58,11 +59,14 @@ const { handleSearchPost, loadSearchView, searchAddressQuery } = await import(
   './-search-request.ts'
 );
 
-const submit = (query: string) =>
+const submit = (query: string, month?: string) =>
   handleSearchPost(
     {
       request: new Request('https://postlude.test/search', {
-        body: new URLSearchParams({ q: query }),
+        body: new URLSearchParams({
+          q: query,
+          ...(month === undefined ? {} : { month }),
+        }),
         method: 'POST',
       }),
       next: (options) => ({
@@ -97,6 +101,15 @@ it('passes a native POST search to the normal page loader without a URL query', 
     state: 'answered',
     results: { query: 'private rain' },
   });
+});
+
+it('passes the month a house posted, and drops what is not a month', async () => {
+  await submit('rain', '2026-03');
+  await submit('rain', 'March');
+  expect(searches).toEqual([
+    { data: { q: 'rain', month: '2026-03' } },
+    { data: { q: 'rain' } },
+  ]);
 });
 
 it('answers the words of a ?q= address when no POST came in', async () => {

@@ -111,9 +111,11 @@ const calendarRoute = createRoute({
   path: '/calendar',
 });
 
+// A day's route loads its entry, which is how the shell learns a room is open.
 const dayRoute = createRoute({
   component: pageComponent,
   getParentRoute: () => shellRoute,
+  loader: ({ params }) => ({ entry: { date: params.date } }),
   path: '/day/$date',
 });
 
@@ -222,17 +224,31 @@ it('marks only one page as current away from home', async () => {
 });
 
 /*
- * A day other than today is a room entered from the calendar, and no link in
- * the bar leads to it. Without this the bar would mark nothing while most of
- * the journal is being read. The calendar is marked as the place, not as the
- * page: `aria-current="page"` on it would say this day is the calendar.
+ * A day other than today is none of the four places, so the bar marks none of
+ * them: a place marked over a page of another kind, the calendar over a day,
+ * says the reader is somewhere they are not. The week above the room marks
+ * the day instead.
  */
-it('marks the calendar while another day is open', async () => {
+it('marks no place while another day is open', async () => {
   const html = await renderAt('/day/2026-03-01');
 
-  expect(markingOf(html, 'Calendar')).toEqual(marked('true'));
+  expect(markingOf(html, 'Calendar')).toEqual(unmarked);
   expect(markingOf(html, 'Today')).toEqual(unmarked);
-  expect(countCurrent(html)).toBe(1);
+  expect(attributeValue(navLink(html, 'Calendar'), 'aria-current')).toBe('');
+});
+
+/*
+ * Stepping back from a room leads to its month with the day's window marked,
+ * whichever way it is done. The bar's link has to agree with the one under
+ * the date, or the same word would lead to two different months.
+ */
+it('opens the calendar on the month of the day that is open', async () => {
+  const html = await renderAt('/day/2026-03-01');
+
+  // The markup escapes the ampersand between the two parts of the address.
+  expect(attributeValue(navLink(html, 'Calendar'), 'href')).toBe(
+    '/calendar?month=2026-03&amp;day=2026-03-01',
+  );
 });
 
 it('marks the calendar as the page on the calendar itself', async () => {

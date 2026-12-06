@@ -20,6 +20,7 @@ const initialResults: SearchResults = {
   query: '',
   today,
   terms: [],
+  found: [],
   hits: [],
   limited: false,
 };

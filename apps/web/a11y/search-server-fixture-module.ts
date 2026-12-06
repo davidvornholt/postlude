@@ -3,22 +3,26 @@ import type {
   SearchResults,
 } from '../src/features/journal/search-contract.ts';
 import { searchTerms } from '../src/features/journal/search-query.ts';
+import type { JournalStreetView } from '../src/features/journal/services/calendar-fns.ts';
 import { searchHitFixture } from '../src/features/journal/testing/search-hit-fixture.ts';
-import type { SearchPageView } from '../src/features/journal/ui/search-page.tsx';
+import type { SearchPageView } from '../src/features/journal/ui/search-state.ts';
 import type {
   SearchFixtureOutcome,
   SearchPageFixtureWindow,
 } from './search-page-fixture-contract.ts';
 
 const today = '2026-08-26';
+const foundDate = '2026-03-01';
+/** The days a limited answer found and had no room to list. */
+const unlistedDates = ['2025-12-14', '2026-02-10'] as const;
 const fixtureDelayMs = 120;
 const words = 42;
 const longTokenRepeat = 45;
 const longToken = `rain${'water'.repeat(longTokenRepeat)}`;
 
-const hit = (query: string): SearchHit =>
+const hit = (query: string, date: string = foundDate): SearchHit =>
   searchHitFixture(searchTerms(query))({
-    date: '2026-03-01',
+    date,
     journalText: `The private ${longToken} returned after dusk.`,
     scriptureText: '',
     scriptureReferenceText: '',
@@ -27,7 +31,7 @@ const hit = (query: string): SearchHit =>
 
 const multiSourceHit = (query: string): SearchHit =>
   searchHitFixture(searchTerms(query))({
-    date: '2026-03-01',
+    date: foundDate,
     journalText: 'Rain returned after dusk.',
     scriptureText: 'Mercy met the morning.',
     scriptureReferenceText: 'Sprüche 12:5',
@@ -36,12 +40,46 @@ const multiSourceHit = (query: string): SearchHit =>
 
 const unicodeHit = (query: string): SearchHit =>
   searchHitFixture(searchTerms(query))({
-    date: '2026-03-01',
+    date: foundDate,
     journalText: 'İstanbul after dusk.',
     scriptureText: 'Μια σκέψη τελικός.',
     scriptureReferenceText: '',
     words,
   });
+
+/** A journal of two years, so the street has a row for each. */
+export const searchFixtureStreet: JournalStreetView = {
+  today,
+  earliest: '2025-11-03',
+  days: [
+    {
+      date: '2025-11-03',
+      journalWords: 310,
+      scriptureWords: 0,
+      energy: 'drained',
+    },
+    {
+      date: '2025-12-14',
+      journalWords: 96,
+      scriptureWords: 40,
+      energy: 'fresh',
+    },
+    {
+      date: '2026-02-10',
+      journalWords: 540,
+      scriptureWords: 0,
+      energy: 'fresh',
+    },
+    { date: foundDate, journalWords: words, scriptureWords: 0, energy: 'okay' },
+    {
+      date: '2026-08-25',
+      journalWords: 0,
+      scriptureWords: 0,
+      energy: 'drained',
+    },
+    { date: today, journalWords: 180, scriptureWords: 25, energy: null },
+  ],
+};
 
 export const searchFixtureAnswer = (
   query: string,
@@ -51,6 +89,7 @@ export const searchFixtureAnswer = (
   query,
   today,
   terms: searchTerms(query),
+  found: limited ? [...unlistedDates, foundDate] : [foundDate],
   hits: [multiSource ? multiSourceHit(query) : hit(query)],
   limited,
 });
@@ -72,6 +111,7 @@ export const searchFixtureView = (
         query,
         today,
         terms: searchTerms(query),
+        found: [],
         hits: [],
         limited: false,
       },
@@ -86,7 +126,7 @@ export const searchFixtureView = (
 export const searchJournalFn = async ({
   data,
 }: {
-  readonly data: { readonly q?: string };
+  readonly data: { readonly q?: string; readonly month?: string };
 }): Promise<unknown> => {
   const config = (globalThis as unknown as SearchPageFixtureWindow)
     .postludeSearchPageFixture;
@@ -111,5 +151,17 @@ export const searchJournalFn = async ({
   if (config.outcome === 'unicode') {
     return { ...searchFixtureAnswer(query, false), hits: [unicodeHit(query)] };
   }
-  return view.results;
+  const { month } = data;
+  if (month === undefined) {
+    return view.results;
+  }
+  // A house was chosen: every found day of its month is listed, in full.
+  return {
+    ...view.results,
+    month,
+    hits: view.results.found
+      .filter((date) => date.startsWith(month))
+      .map((date) => hit(query, date)),
+    limited: false,
+  };
 };

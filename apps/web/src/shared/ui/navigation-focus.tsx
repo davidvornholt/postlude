@@ -50,16 +50,32 @@ const twinOf = (focusKey: string | undefined): HTMLElement | null =>
         `[data-focus-key="${CSS.escape(focusKey)}"]`,
       );
 
+/** A navigation that has finished, and what is known of how it was made. */
+type Move = {
+  readonly previous: Place;
+  readonly current: Place;
+  readonly focusKey: string | undefined;
+  readonly focusWasTaken: boolean;
+  /** Back, Forward or a jump through history, rather than a new step. */
+  readonly returned: boolean;
+};
+
 /**
  * Moves focus for a navigation from one place to the next, and brings a new
  * page's top into view when its landmark is out of sight.
+ *
+ * A move through the browser's history is a return: the router puts the page
+ * back where the reader left it, and that place is kept as long as some of the
+ * landmark is in view. A list left for one of its days is found again at that
+ * day.
  */
-const land = (
-  previous: Place,
-  current: Place,
-  focusKey: string | undefined,
-  focusWasTaken: boolean,
-): void => {
+const land = ({
+  previous,
+  current,
+  focusKey,
+  focusWasTaken,
+  returned,
+}: Move): void => {
   const pageChanged = previous.pathname !== current.pathname;
   const queryChanged = previous.search !== current.search;
   if (!(pageChanged || (queryChanged && focusIsLost(focusWasTaken)))) {
@@ -74,7 +90,8 @@ const land = (
     return;
   }
   const { bottom, top } = main.getBoundingClientRect();
-  if (bottom <= 0 || top >= window.innerHeight || top < 0) {
+  const outOfSight = bottom <= 0 || top >= window.innerHeight;
+  if (outOfSight || (top < 0 && !returned)) {
     window.scrollTo({ behavior: 'auto', left: 0, top: 0 });
   }
 };
@@ -108,6 +125,7 @@ export const NavigationFocus = () => {
   const previousRef = useRef<Place | undefined>(undefined);
   const focusKeyRef = useRef<string | undefined>(undefined);
   const focusWasTakenRef = useRef(false);
+  const returnedRef = useRef(false);
   useEffect(() => {
     const noteFocus = () => {
       focusWasTakenRef.current = true;
@@ -130,10 +148,15 @@ export const NavigationFocus = () => {
         armed = undefined;
       },
     );
+    // Back, Forward and a jump through history are the moves that return.
+    const stopNoting = router.history.subscribe(({ action }) => {
+      returnedRef.current = action.type !== 'PUSH' && action.type !== 'REPLACE';
+    });
     return () => {
       document.removeEventListener('focusin', noteFocus);
       document.removeEventListener('click', arm, { capture: true });
       stopListening();
+      stopNoting();
     };
   }, [router]);
   useEffect(() => {
@@ -148,7 +171,13 @@ export const NavigationFocus = () => {
     if (previous === undefined) {
       return;
     }
-    land(previous, current, focusKey, focusWasTakenRef.current);
+    land({
+      previous,
+      current,
+      focusKey,
+      focusWasTaken: focusWasTakenRef.current,
+      returned: returnedRef.current,
+    });
   }, [location]);
   return null;
 };

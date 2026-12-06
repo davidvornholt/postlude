@@ -15,6 +15,8 @@
  * `page-turn.ts`.
  */
 
+import type { MouseEvent } from 'react';
+
 /** Names a day's room, and that day's window on the month's front. */
 export const roomTransitionClass = '[view-transition-name:day-room]';
 
@@ -37,3 +39,13 @@ export const zoomIn: Zoom = zoom('zoom-in');
 
 /** A step back: from a room to its front, or from a front to the street. */
 export const zoomOut: Zoom = zoom('zoom-out');
+
+/**
+ * Whether a click opens its link here, and not in another tab or window. Only
+ * then is there a step to zoom through, so only then does the thing pressed
+ * take its name.
+ */
+export const opensHere = (event: MouseEvent): boolean =>
+  !event.defaultPrevented &&
+  event.button === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);

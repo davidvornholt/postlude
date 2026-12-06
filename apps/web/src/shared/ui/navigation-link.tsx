@@ -3,34 +3,19 @@ import type { ComponentProps } from 'react';
 
 import { focusRingClass } from './design-classes.ts';
 
-type NavigationAnchorProps = ComponentProps<'a'> & {
-  /**
-   * The place this link stands for is the one being shown, though the link
-   * does not lead to this very page: the calendar while one of its days is
-   * open. The link to the page itself is marked by the router.
-   */
-  readonly within?: boolean;
-};
-
 /**
  * A place in the bar at the top. The one being shown is set in the full ink
  * and a heavier weight, and a small lit window stands before it. The window
  * hangs in the gap between two places, so marking another place moves none
- * of them.
+ * of them. Only the router marks a place, on the link that leads to the page
+ * being shown, so a place is never marked over a page of another kind.
  */
 export const NavigationLink = createLink(
-  ({
-    within = false,
-    className = '',
-    children,
-    ...props
-  }: NavigationAnchorProps) => {
-    const page = props['aria-current'] === 'page';
-    const selected = page || within;
+  ({ className = '', children, ...props }: ComponentProps<'a'>) => {
+    const selected = props['aria-current'] === 'page';
     return (
       <a
         {...props}
-        aria-current={page ? 'page' : within || undefined}
         className={[
           'relative inline-flex min-h-11 items-center text-[0.9375rem] transition-colors duration-150 ease-standard motion-reduce:transition-none',
           selected

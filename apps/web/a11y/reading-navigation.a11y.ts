@@ -4,7 +4,9 @@ import { expect, test } from '@playwright/test';
 
 import { mountInsightsNavigation } from './insights-navigation-test-support.ts';
 
-const calendarUrl = /\/calendar(?:\?.*)?$/u;
+// The fixture opens on a day's room, and the Calendar link of a room leads to
+// that day's month with the day marked.
+const calendarUrl = /\/calendar\?month=2026-08&day=2026-08-25$/u;
 const todayInAddress = /day=2026-08-26/u;
 const currentCalendarMonth = /month=2026-08/u;
 const nextCalendarMonth = /\/calendar\?month=2026-09$/u;
@@ -68,17 +70,32 @@ test('Calendar keeps the marked day and the months in browser history', async ({
 test('A window shows its day at the foot under the pointer and under keyboard focus', async ({
   page,
 }) => {
+  // Without the zoom out of the room, whose picture takes the pointer while
+  // it runs.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCalendar(page);
-  const today = foot(page).getByRole('heading', {
-    name: 'Wednesday, August 26, 2026',
+  const marked = foot(page).getByRole('heading', {
+    name: 'Tuesday, August 25, 2026',
   });
   const pointed = foot(page).getByRole('heading', {
     name: 'Wednesday, August 19, 2026',
   });
   const window = page.getByRole('link', { name: writtenDay });
 
-  // With nothing pointed at, the foot rests on today.
-  await expect(today).toBeVisible();
+  // With nothing pointed at, the foot rests on the marked day, which is the
+  // one the reader came from.
+  await expect(marked).toBeVisible();
+  // On a screen this short the foot stays at the bottom edge and covers the
+  // lower windows. The page is read from its end, where every window is clear
+  // of the foot, so reaching the window scrolls nothing between the two
+  // measurements.
+  await page.evaluate(() =>
+    globalThis.scrollTo({
+      behavior: 'auto',
+      left: 0,
+      top: document.documentElement.scrollHeight,
+    }),
+  );
   const resting = await foot(page).boundingBox();
 
   await window.hover();
@@ -93,12 +110,12 @@ test('A window shows its day at the foot under the pointer and under keyboard fo
   expect(await foot(page).boundingBox()).toEqual(resting);
 
   await page.mouse.move(0, 0);
-  await expect(today).toBeVisible();
+  await expect(marked).toBeVisible();
 
   await window.focus();
   await expect(pointed).toBeVisible();
   await page.getByRole('link', { name: 'Next month' }).focus();
-  await expect(today).toBeVisible();
+  await expect(marked).toBeVisible();
 });
 
 test('A window leads into its day’s room', async ({ page }) => {

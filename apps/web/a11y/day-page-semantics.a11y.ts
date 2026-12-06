@@ -93,21 +93,31 @@ test(
     );
     for (const colorScheme of colorSchemes) {
       await page.emulateMedia({ colorScheme });
-      const accents = await evening
-        .getByRole('checkbox')
-        .evaluateAll((boxes) =>
-          boxes.map((box) => getComputedStyle(box).accentColor),
-        );
-      // A probe resolves the token to the same serialization as `accentColor`.
-      const primary = await page.evaluate(() => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--pl-primary)';
-        document.body.append(probe);
-        const { color } = getComputedStyle(probe);
-        probe.remove();
-        return color;
-      });
-      expect(accents).toEqual(markdownSemanticsChecklist.map(() => primary));
+      // The app draws the box: square, and filled with the primary colour
+      // once it is ticked.
+      const boxes = await evening.getByRole('checkbox').evaluateAll((inputs) =>
+        inputs.map((input) => {
+          const { backgroundColor, borderRadius } = getComputedStyle(input);
+          return { corner: borderRadius, fill: backgroundColor };
+        }),
+      );
+      // A probe resolves each fill to the serialization a box reports.
+      const [primary, empty] = await page.evaluate(() =>
+        ['var(--pl-primary)', 'transparent'].map((fill) => {
+          const probe = document.createElement('span');
+          probe.style.backgroundColor = fill;
+          document.body.append(probe);
+          const { backgroundColor } = getComputedStyle(probe);
+          probe.remove();
+          return backgroundColor;
+        }),
+      );
+      expect(boxes).toEqual(
+        markdownSemanticsChecklist.map((item) => ({
+          corner: '0px',
+          fill: item.checked ? primary : empty,
+        })),
+      );
       await scan(page);
     }
   },

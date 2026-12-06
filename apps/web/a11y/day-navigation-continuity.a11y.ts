@@ -164,6 +164,31 @@ test('a step taken far down a day opens the next one at its top', async ({
   await expectMainFocusInViewport(page);
 });
 
+test('Back returns to the place a page was left at', async ({ page }) => {
+  const left = 400;
+  await mountDayNavigation(page);
+  await markAppShell(page);
+  await page.evaluate((top) => {
+    const main = document.querySelector('main');
+    if (main !== null) {
+      main.style.minHeight = '240vh';
+    }
+    window.scrollTo({ behavior: 'auto', left: 0, top });
+  }, left);
+  expect(await page.evaluate(() => window.scrollY)).toBe(left);
+
+  await page.keyboard.press('ArrowLeft');
+  await expectDay(page, '/day/2026-08-24', 'Monday, August 24, 2026');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // The landmark's top is out of sight here, and the place is kept all the
+  // same: the reader left from it.
+  await page.goBack();
+  await expectDay(page, '/day/2026-08-25', 'Tuesday, August 25, 2026');
+  expect(await page.evaluate(() => window.scrollY)).toBe(left);
+  await expectMainFocusInViewport(page);
+});
+
 const tidiedAddress = /\?from=address$/u;
 
 type FixtureRouter = {

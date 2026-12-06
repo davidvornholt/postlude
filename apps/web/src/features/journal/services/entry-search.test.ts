@@ -14,6 +14,7 @@ import { Effect } from 'effect';
 
 import { searchTerms } from '../search-query.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
+import { type SearchSpan, writingOnly } from './entry-search.ts';
 
 const { withJournal } = journalDatabase();
 
@@ -64,6 +65,67 @@ it('reads the newest day first', async () => {
 it('stops at the number of days it was asked for', async () => {
   const one = 1;
   expect(await datesFor('rain', one)).toEqual(['2026-03-02']);
+});
+
+/** What the street is drawn from, and what one page of the list holds. */
+const foundAndListed = (query: string, limit: number, span?: SearchSpan) =>
+  withJournal(({ entries, search }) =>
+    Effect.gen(function* () {
+      yield* entries.save(draft('2026-02-27', 'Evening. Rain on the roof.'));
+      yield* entries.save(
+        draft('2026-03-01', 'Evening. The rain fell all night.'),
+      );
+      yield* entries.save(
+        draft('2026-03-02', 'Evening. A long walk, and then more rain.'),
+      );
+      yield* entries.save(draft('2026-03-03', 'Evening. Sun, nothing else.'));
+      const found = yield* search.found(asked(query));
+      const listed = yield* search.search(
+        asked(query),
+        limit,
+        writingOnly,
+        span,
+      );
+      return { found, listed: listed.map((match) => match.date) };
+    }),
+  );
+
+/*
+ * The street lights every day that holds the words, so the days found are not
+ * cut off where the list is, and they read in the order the street is built.
+ */
+it('names every day that holds the words, oldest first, past the list’s limit', async () => {
+  const one = 1;
+  expect(await foundAndListed('rain', one)).toEqual({
+    found: ['2026-02-27', '2026-03-01', '2026-03-02'],
+    listed: ['2026-03-02'],
+  });
+  expect((await foundAndListed('rain walk', one)).found).toEqual([
+    '2026-03-02',
+  ]);
+  expect((await foundAndListed('snow', one)).found).toEqual([]);
+});
+
+/* A house lists its own month, and the street keeps every other light. */
+it('lists only the days of a span and still finds the days outside it', async () => {
+  expect(
+    await foundAndListed('rain', plenty, {
+      from: '2026-02-01',
+      to: '2026-02-28',
+    }),
+  ).toEqual({
+    found: ['2026-02-27', '2026-03-01', '2026-03-02'],
+    listed: ['2026-02-27'],
+  });
+  // Both ends of the span belong to it.
+  expect(
+    (
+      await foundAndListed('rain', plenty, {
+        from: '2026-03-01',
+        to: '2026-03-02',
+      })
+    ).listed,
+  ).toEqual(['2026-03-02', '2026-03-01']);
 });
 
 /*
