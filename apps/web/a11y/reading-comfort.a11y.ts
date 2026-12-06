@@ -17,8 +17,10 @@ import {
 import { mountSearchPage, scanSearch } from './search-page-test-support.ts';
 
 const colorSchemes = ['light', 'dark'] as const;
-const deepGround = /^oklch\(0\.[0-4]/u;
-const writtenSummary = /written on \d+ of \d+ days, .* words in all/u;
+/** The widest a line of writing gets on a day: its row's content column. */
+const writingColumnRem = 40;
+// The note under what stands out, or the line that stands there when nothing does.
+const standoutsNote = /A pattern here is not a cause|Nothing lies far enough/u;
 
 const expectKeyboardFocus = async (
   page: playwright.Page,
@@ -40,67 +42,43 @@ const expectKeyboardFocus = async (
 };
 
 for (const colorScheme of colorSchemes) {
-  test(
-    `the writing frame and register preserve reading comfort in ${colorScheme} mode`,
-    { tag: mobileDeviceTag },
-    async ({ page }, testInfo) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      await mountDayPage(page, ['stored']);
+  test(`the day’s frame, room and writing column preserve reading comfort in ${colorScheme} mode`, {
+    tag: mobileDeviceTag,
+  }, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await mountDayPage(page, ['stored']);
 
-      const date = page.getByRole('heading', { level: 1 });
-      const evening = page.getByRole('textbox', { name: 'Evening journal' });
-      await expectPageFrameGeometry(date.locator('xpath=ancestor::header'));
-      // The area, the editor's mount, the frame it shares with its prompt, and
-      // then the measure.
-      await expectReadingMeasureGeometry(
-        page,
-        evening.locator('xpath=../../..'),
-      );
-      await expectKeyboardFocus(
-        page,
-        page.getByRole('link', { name: 'Previous day' }),
-      );
+    // The week stands on the wall, in the page's frame.
+    const week = page.getByRole('navigation', { name: 'Week 35' });
+    await expectPageFrameGeometry(week.locator('..'));
+    // Under it the room runs from edge to edge, on a ground of its own.
+    const room = page.locator('[data-day-room]');
+    await expectViewportBandGeometry(room);
+    const grounds = await room.evaluate((element) => ({
+      room: getComputedStyle(element).backgroundColor,
+      wall: getComputedStyle(document.body).backgroundColor,
+    }));
+    expect(grounds.room).not.toBe(grounds.wall);
 
-      const dateLines = await date.evaluate((element) => {
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const lines = new Set<number>();
-        let text = walker.nextNode();
-        while (text !== null) {
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          // A phone leaves the comma after the weekday to screen readers, in a
-          // one-pixel box that is not a line anyone reads.
-          const shown =
-            (text.parentElement?.getBoundingClientRect().width ?? 0) > 1;
-          for (const rectangle of shown ? range.getClientRects() : []) {
-            lines.add(Math.round(rectangle.top));
-          }
-          text = walker.nextNode();
-        }
-        return lines.size;
-      });
-      // The date's halves never break inside themselves: one line beside the
-      // arrows from a tablet up, and the weekday over the rest on a phone.
-      expect(dateLines).toBe(testInfo.project.name.includes('mobile') ? 2 : 1);
-
-      const register = page
-        .getByRole('heading', {
-          name: 'Morning scripture',
-        })
-        .locator('xpath=../..');
-      await expectViewportBandGeometry(register);
-      await expectPageFrameGeometry(
-        page.getByRole('heading', { name: 'Morning scripture' }).locator('..'),
-      );
-      const registerColors = await register.evaluate((element) => ({
-        ground: getComputedStyle(element).backgroundColor,
-        page: getComputedStyle(document.body).backgroundColor,
-      }));
-      expect(registerColors.ground).not.toBe(registerColors.page);
-      expect(registerColors.ground).toMatch(deepGround);
-      await scan(page);
-    },
-  );
+    // The rows stand in the frame too, and the writing keeps to a column a
+    // line reads well in, inside the screen.
+    const date = page.getByRole('heading', { level: 1 });
+    await expectPageFrameGeometry(date.locator('xpath=ancestor::header/div'));
+    const evening = page.getByRole('textbox', { name: 'Evening journal' });
+    await expectContainedGeometry(evening, room);
+    const columnRem = await evening.evaluate(
+      (element) =>
+        element.getBoundingClientRect().width /
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+    );
+    expect(columnRem).toBeGreaterThan(0);
+    expect(columnRem).toBeLessThanOrEqual(writingColumnRem);
+    await expectKeyboardFocus(
+      page,
+      page.getByRole('link', { name: 'August in the calendar' }),
+    );
+    await scan(page);
+  });
 
   test(`Insights keeps the shared frame and reading measure in ${colorScheme} mode`, async ({
     page,
@@ -109,8 +87,9 @@ for (const colorScheme of colorSchemes) {
     await mountInsightsPage(page, insightsFixtureConfigs.year);
     const ranges = page.getByRole('navigation', { name: 'Insights range' });
     await expect(ranges).toBeVisible();
-    await expectPageFrameGeometry(ranges.locator('..'));
-    await expectReadingMeasureGeometry(page, page.getByText(writtenSummary));
+    // The switcher sits in a column of the header's grid, inside the frame.
+    await expectPageFrameGeometry(ranges.locator('xpath=../../..'));
+    await expectReadingMeasureGeometry(page, page.getByText(standoutsNote));
     await expectKeyboardFocus(
       page,
       page.getByRole('link', { name: 'Previous year' }),

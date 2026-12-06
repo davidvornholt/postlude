@@ -20,6 +20,7 @@ import {
 import { isStored, type SampleDay } from './sample-day.ts';
 import { sampleHistoryDay } from './sample-history.ts';
 import { sampleJournal } from './sample-journal.ts';
+import { sampleMoods } from './sample-mood.ts';
 import { seededRandom } from './sample-random.ts';
 import { recentDayCount, sampleRecentDays } from './sample-recent-days.ts';
 
@@ -84,12 +85,36 @@ export const samplePlan = ({
   const today = journalDateAt(now, timeZone);
   const random = seededRandom(seed);
   const written = writtenHistory(today, seed);
+  const moods = sampleMoods({
+    today,
+    dayCount: historyDays,
+    seed,
+    hasMorning: (date) => {
+      const activity = written.get(date);
+      return (
+        activity !== undefined &&
+        (activity.hasScripture || activity.scriptureWords > 0)
+      );
+    },
+  });
+  const remembered = new Set(anniversaryDates(today));
   const history: Array<SampleDay> = [];
   for (let daysAgo = recentDayCount; daysAgo < historyDays; daysAgo += 1) {
     const date = shiftJournalDate(today, -daysAgo);
-    history.push(
-      sampleHistoryDay({ random, timeZone, date }, daysAgo, written.get(date)),
-    );
+    const mood = moods.get(date);
+    if (mood !== undefined) {
+      history.push(
+        sampleHistoryDay(
+          { random, timeZone, date },
+          {
+            daysAgo,
+            activity: written.get(date),
+            mood,
+            remembered: remembered.has(date),
+          },
+        ),
+      );
+    }
   }
   return {
     today,

@@ -21,11 +21,13 @@ import { DayRatingRepository } from './day-rating-repository.ts';
 import { EntryExport } from './entry-export.ts';
 import { EntryRepository } from './entry-repository.ts';
 import { EntrySearch } from './entry-search.ts';
+import { EveningTexts } from './evening-texts.ts';
 import { JournalImages } from './journal-images.ts';
 
 const repositoriesLayer = Layer.mergeAll(
   EntryRepository.layer,
   EntrySearch.layer,
+  EveningTexts.layer,
   EntryExport.layer,
   JournalImages.layer,
   DayRatingRepository.layer,
@@ -48,6 +50,7 @@ const journalLayer = Layer.provide(
 type JournalServices =
   | EntryRepository
   | EntrySearch
+  | EveningTexts
   | EntryExport
   | JournalImages
   | DayRatingRepository

@@ -10,16 +10,14 @@
  *
  * A week here is the ISO 8601 week — Monday to Sunday, numbered by the week its
  * Thursday falls in, which is what makes a week across New Year belong whole to
- * one year instead of being split between two. The activity map draws its
- * columns Sunday-first because that is how a year of squares is read at a
- * glance; a file name has to mean the same thing outside this app as inside it,
- * and only the ISO week does.
+ * one year instead of being split between two. A file name has to mean the
+ * same thing outside this app as inside it, and only the ISO week does.
  *
  * Nothing here reads a clock or builds an instant. A period is a property of
  * the date it is asked about.
  */
 
-import { monthYearLabel } from './activity-labels.ts';
+import { monthYearLabel } from './insights-labels.ts';
 import {
   daysBetweenJournalDates,
   formatJournalDate,

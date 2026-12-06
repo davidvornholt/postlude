@@ -1,12 +1,9 @@
 import { expect, it } from 'bun:test';
 
 import {
-  activityMarkNames,
   colorTokenNames,
-  deepRegisterFindings,
-  rampFindings,
-  ratingFindings,
-  ratingMarkNames,
+  lightFindings,
+  lightMarkNames,
   schemeDeclarations,
   shadowTokenNames,
   textPairFindings,
@@ -37,11 +34,18 @@ it('declares the type faces once, outside the color schemes', () => {
   const faces = (palette: Record<string, string>) =>
     Object.keys(palette).filter((token) => token.startsWith('--pl-font-'));
   expect(faces(light)).toEqual([
-    '--pl-font-display',
     '--pl-font-sans',
+    '--pl-font-serif',
     '--pl-font-mono',
   ]);
   expect(faces(dark)).toEqual([]);
+});
+
+it('draws light type on the dark wall at a thinner grade than dark type on the pale one', () => {
+  // The grade is a number on the face's own axis, so it follows the scheme
+  // the way a color does, and a scheme without one would inherit the other's.
+  expect(Number(light['--pl-type-grade'])).toBe(0);
+  expect(Number(dark['--pl-type-grade'])).toBeLessThan(0);
 });
 
 it('every mapped Tailwind value resolves to a defined token', () => {
@@ -89,132 +93,57 @@ it('every token pair that can carry normal-size text meets WCAG AA', () => {
   ]).toEqual([]);
 });
 
-it('the activity ramp stays readable as a sequence', () => {
+it('keeps the lights of a window apart and in order for every common kind of color vision', () => {
   expect([
-    ...rampFindings('light', 'light', light, '--pl-background'),
-    ...rampFindings('dark', 'dark', dark, '--pl-background'),
+    ...lightFindings('light', light),
+    ...lightFindings('dark', dark),
   ]).toEqual([]);
 });
 
-it('rejects ramp steps too close to tell apart', () => {
+it('rejects lights that climb too little to keep their order', () => {
   const crowded = {
-    ...light,
-    '--pl-heat-q1': 'oklch(0.6 0.07 155)',
-    '--pl-heat-q2': 'oklch(0.52 0.085 155)',
-    '--pl-heat-q3': 'oklch(0.44 0.09 155)',
-    '--pl-heat-q4': 'oklch(0.36 0.085 155)',
+    ...dark,
+    '--pl-rating-low': 'oklch(0.62 0.105 62)',
+    '--pl-rating-middle': 'oklch(0.69 0.115 72)',
   };
-  expect(rampFindings('crowded', 'light', crowded, '--pl-background')).toEqual([
-    'crowded: --pl-heat-q2 steps only 0.080 in lightness',
-    'crowded: --pl-heat-q3 steps only 0.080 in lightness',
-    'crowded: --pl-heat-q4 steps only 0.080 in lightness',
-  ]);
+  expect(lightFindings('crowded', crowded)).toContain(
+    'crowded: --pl-rating-middle is only 0.070 lighter than the step below it',
+  );
 });
 
-it('keeps the deep register rule visible against its ground', () => {
-  expect([
-    ...deepRegisterFindings('light', light),
-    ...deepRegisterFindings('dark', dark),
-  ]).toEqual([]);
-});
-
-it('rejects a deep register rule that blends into its ground', () => {
+it('rejects lights that blend into the glass', () => {
   for (const [scheme, palette] of [
     ['light', light],
     ['dark', dark],
   ] as const) {
-    const mutated = {
-      ...palette,
-      '--pl-deep-rule': palette['--pl-deep-ground'],
-    };
-    expect(deepRegisterFindings(`mutated ${scheme}`, mutated)).toEqual([
-      `mutated ${scheme}: --pl-deep-rule on --pl-deep-ground = 1.000:1`,
-    ]);
-  }
-});
-
-it('rejects activity marks that blend into the page', () => {
-  for (const [scheme, palette] of [
-    ['light', light],
-    ['dark', dark],
-  ] as const) {
-    for (const token of activityMarkNames) {
-      const mutated = {
-        ...palette,
-        [token]: palette['--pl-background'],
-      };
-      expect(
-        rampFindings(
-          `mutated ${scheme} ${token}`,
-          scheme,
-          mutated,
-          '--pl-background',
-        ),
-      ).toContain(
-        `mutated ${scheme} ${token}: ${token} on --pl-background = 1.000:1`,
+    for (const token of lightMarkNames) {
+      const mutated = { ...palette, [token]: palette['--pl-pane'] };
+      expect(lightFindings(`mutated ${scheme}`, mutated)).toContain(
+        `mutated ${scheme}: ${token} on --pl-pane = 1.000:1`,
       );
     }
   }
 });
 
-it('keeps the rating steps apart for every common kind of color vision', () => {
-  expect([
-    ...ratingFindings('light', light, '--pl-background'),
-    ...ratingFindings('light', light, '--pl-surface-sunken'),
-    ...ratingFindings('dark', dark, '--pl-background'),
-    ...ratingFindings('dark', dark, '--pl-surface-sunken'),
-  ]).toEqual([]);
-});
-
-it('rejects ratings drawn as shades of one green', () => {
-  // The ramp's own steps, which is how progress was drawn before the ratings
-  // shared a scale: far enough apart in lightness to order, too close to name.
-  const shades = {
-    ...light,
-    '--pl-rating-low': light['--pl-heat-q1'] ?? '',
-    '--pl-rating-middle': light['--pl-heat-q2'] ?? '',
-    '--pl-rating-high': light['--pl-heat-q4'] ?? '',
-  };
-  expect(ratingFindings('shades', shades, '--pl-background')).toEqual([
-    'shades: --pl-rating-low and --pl-rating-middle are 11.0 apart with full color vision',
-  ]);
-});
-
-it('rejects a high step at the primary green, which red-green deficiency reads as the umber', () => {
-  const primary = { ...light, '--pl-rating-high': light['--pl-primary'] ?? '' };
-  expect(ratingFindings('primary', primary, '--pl-background')).toEqual([
-    'primary: --pl-rating-low and --pl-rating-high are 14.7 apart with full color vision',
-    'primary: --pl-rating-low and --pl-rating-high are 6.0 apart under protanopia',
-    'primary: --pl-rating-low and --pl-rating-high are 5.5 apart under deuteranopia',
-  ]);
-});
-
-it('rejects rating marks that blend into the page', () => {
-  for (const [scheme, palette] of [
-    ['light', light],
-    ['dark', dark],
-  ] as const) {
-    for (const token of ratingMarkNames) {
-      const mutated = { ...palette, [token]: palette['--pl-background'] };
-      expect(
-        ratingFindings(`mutated ${scheme}`, mutated, '--pl-background'),
-      ).toContain(`mutated ${scheme}: ${token} on --pl-background = 1.000:1`);
-    }
-  }
+it('rejects two lights of one color', () => {
+  const twins = { ...dark, '--pl-rating-none': dark['--pl-rating-low'] ?? '' };
+  expect(lightFindings('twins', twins)).toContain(
+    'twins: --pl-rating-none and --pl-rating-low are 0.0 apart with full color vision',
+  );
 });
 
 it('keeps the timeline marks of one shape apart for every common kind of color vision', () => {
   expect([
-    ...timelineFindings('light', light, '--pl-background'),
-    ...timelineFindings('light', light, '--pl-surface-sunken'),
-    ...timelineFindings('dark', dark, '--pl-background'),
-    ...timelineFindings('dark', dark, '--pl-surface-sunken'),
+    ...timelineFindings('light', light, '--pl-room'),
+    ...timelineFindings('light', light, '--pl-room-sunken'),
+    ...timelineFindings('dark', dark, '--pl-room'),
+    ...timelineFindings('dark', dark, '--pl-room-sunken'),
   ]).toEqual([]);
 });
 
 it('rejects a pull request mark in the ink of the prompts beside it', () => {
   const inked = { ...light, '--pl-timeline-pr': light['--pl-ink'] ?? '' };
-  expect(timelineFindings('inked', inked, '--pl-background')).toContain(
+  expect(timelineFindings('inked', inked, '--pl-room')).toContain(
     'inked points: --pl-ink and --pl-timeline-pr are 0.0 apart with full color vision',
   );
 });
@@ -224,16 +153,16 @@ it('rejects two area colors that only sit apart in the list, since any two areas
     ...light,
     '--pl-timeline-area-8': light['--pl-timeline-area-1'] ?? '',
   };
-  expect(timelineFindings('twins', twins, '--pl-background')).toContain(
+  expect(timelineFindings('twins', twins, '--pl-room')).toContain(
     'twins areas: --pl-timeline-area-1 and --pl-timeline-area-8 are 0.0 apart with full color vision',
   );
 });
 
 it('rejects timeline marks that blend into the page', () => {
   for (const token of timelineMarkFamilies.bars) {
-    const mutated = { ...dark, [token]: dark['--pl-background'] };
-    expect(timelineFindings('mutated', mutated, '--pl-background')).toContain(
-      `mutated bars: ${token} on --pl-background = 1.000:1`,
+    const mutated = { ...dark, [token]: dark['--pl-room'] };
+    expect(timelineFindings('mutated', mutated, '--pl-room')).toContain(
+      `mutated bars: ${token} on --pl-room = 1.000:1`,
     );
   }
 });

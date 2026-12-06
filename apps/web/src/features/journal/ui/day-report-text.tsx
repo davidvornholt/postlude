@@ -42,10 +42,10 @@ export const RichText = ({ text }: { readonly text: ReadonlyArray<Span> }) => (
 /** How deep a block sits: 0 at the document's top, 1 in a section, and so on. */
 export type Depth = number;
 
-const headingTags = ['h4', 'h5', 'h6'] as const;
+const headingTags = ['h3', 'h4', 'h5'] as const;
 
 const headingClasses = [
-  'font-display text-xl text-ink',
+  'font-light text-xl text-ink',
   'font-semibold text-base text-ink',
   'font-semibold text-ink-muted text-sm',
 ] as const;
@@ -64,7 +64,7 @@ export const ReportHeading = ({
   readonly className?: string;
   readonly children: ReactNode;
 }) => {
-  const Tag = headingTags[Math.min(depth, headingTags.length - 1)] ?? 'h6';
+  const Tag = headingTags[Math.min(depth, headingTags.length - 1)] ?? 'h5';
   return (
     <Tag className={`${headingClassOf(depth)} ${className}`} id={id}>
       {children}

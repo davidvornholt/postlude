@@ -3,11 +3,11 @@ import { createBrowserHistory, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
 import { rangeOfSearch } from '../src/features/journal/insights-address.ts';
-import { rangeDates } from '../src/features/journal/insights-range.ts';
 import type {
   InsightsDay,
   InsightsView,
 } from '../src/features/journal/insights-view.ts';
+import { insightsViewOf } from '../src/features/journal/insights-view-of.ts';
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import type { EntryDraft } from '../src/features/journal/schemas/entry.ts';
 import type { InsightsQueryParams } from '../src/features/journal/schemas/insights-query.ts';
@@ -55,23 +55,14 @@ const save = async (
 
 const viewOf = (query: InsightsQueryParams): InsightsView => {
   const [earliest] = [...stored.keys()].sort();
-  const range = rangeOfSearch(query, config.today, earliest);
-  const written = stored.size > 0;
-  return {
-    range,
+  return insightsViewOf({
+    range: rangeOfSearch(query, config.today, earliest),
     today: config.today,
     earliest,
-    days: rangeDates(range).map((date) => stored.get(date) ?? unratedDay(date)),
-    categories: [],
-    journalStreak: written
-      ? { current: 1, longest: 1 }
-      : { current: 0, longest: 0 },
-    scriptureStreak: { current: 0, longest: 0 },
-    longestEntry: undefined,
-    writtenOutside: false,
-    yearAgo: undefined,
-    exportAvailable: written,
-  };
+    journal: [...stored.values()],
+    texts: [],
+    exportAvailable: stored.size > 0,
+  });
 };
 
 const countRead = (): void => {

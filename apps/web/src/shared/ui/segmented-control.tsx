@@ -1,6 +1,6 @@
 /**
- * A short row of choices of which exactly one holds: drawn as one track, with a
- * thumb that slides to the chosen segment.
+ * A short row of choices of which exactly one holds: drawn as one row of
+ * words, with a bar under it that slides to the chosen one.
  *
  * Every segment takes the same share of a track whose width does not depend on
  * the choice, so choosing never moves anything beside the control — which is
@@ -28,9 +28,9 @@ export type SegmentCount = 2 | 3 | 4;
 
 // Written out in full so the stylesheet generator can find each class.
 const thumbWidths: Record<SegmentCount, string> = {
-  2: 'w-[calc((100%-0.5rem)/2)]',
-  3: 'w-[calc((100%-0.5rem)/3)]',
-  4: 'w-[calc((100%-0.5rem)/4)]',
+  2: 'w-1/2',
+  3: 'w-1/3',
+  4: 'w-1/4',
 };
 
 /*
@@ -49,7 +49,7 @@ const thumbPlacementClass = [
 ].join(' ');
 
 const segmentClass =
-  'relative z-10 flex min-h-10 items-center justify-center whitespace-nowrap px-3 text-sm transition-colors duration-300 ease-standard motion-reduce:transition-none';
+  'relative z-10 flex min-h-11 items-center justify-center whitespace-nowrap px-3 text-[0.9375rem] transition-colors duration-300 ease-standard motion-reduce:transition-none';
 
 type SegmentedTrackProps = {
   readonly count: SegmentCount;
@@ -64,7 +64,7 @@ export const SegmentedTrack = ({
 }: SegmentedTrackProps) => (
   <div
     className={[
-      'relative grid auto-cols-fr grid-flow-col border border-border p-1',
+      'relative grid auto-cols-fr grid-flow-col border-border border-b',
       thumbPlacementClass,
       className,
     ].join(' ')}
@@ -72,7 +72,8 @@ export const SegmentedTrack = ({
     <span
       aria-hidden="true"
       className={[
-        'absolute inset-y-1 left-1 translate-x-(--segment-thumb-offset) bg-ink opacity-(--segment-thumb-opacity) transition-[translate,opacity] duration-300 ease-standard motion-reduce:transition-none',
+        // The bar lies on the row's own rule, in the colour of a lit window.
+        'absolute -bottom-px left-0 h-[3px] translate-x-(--segment-thumb-offset) bg-primary opacity-(--segment-thumb-opacity) transition-[translate,opacity] duration-300 ease-standard motion-reduce:transition-none',
         thumbWidths[count],
       ].join(' ')}
     />
@@ -102,7 +103,7 @@ export const SegmentAnchor = ({
     aria-current={selected ? 'page' : undefined}
     className={[
       segmentClass,
-      selected ? 'text-background' : 'text-ink-muted hover:text-ink',
+      selected ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink',
       focusRingClass,
       className,
     ].join(' ')}
@@ -138,8 +139,8 @@ export const SegmentRadio = ({
   <label
     className={[
       segmentClass,
-      'cursor-pointer text-ink-muted hover:text-ink has-disabled:cursor-default has-checked:text-background has-checked:hover:text-background',
-      'has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2',
+      'cursor-pointer text-ink-muted hover:text-ink has-disabled:cursor-default has-checked:font-semibold has-checked:text-ink',
+      'has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2',
     ].join(' ')}
   >
     <input

@@ -20,8 +20,8 @@ const recoveryResponse = (): Response =>
     heading: 'Export unavailable',
     message: 'The export could not be prepared.',
     styleSheetHrefs: [
-      '/assets/inter.css',
-      '/assets/fraunces.css',
+      '/assets/signika.css',
+      '/assets/vollkorn.css',
       '/assets/postlude.css',
     ],
     title: 'Export unavailable | Postlude',
@@ -66,8 +66,8 @@ describe('approved private recovery responses', () => {
     expect(document.match(/<link rel="stylesheet"/gu)).toHaveLength(
       styleSheetCount,
     );
-    expect(document).toContain('href="/assets/inter.css"');
-    expect(document).toContain('href="/assets/fraunces.css"');
+    expect(document).toContain('href="/assets/signika.css"');
+    expect(document).toContain('href="/assets/vollkorn.css"');
     expect(document).toContain('href="/assets/postlude.css"');
     expect(document).not.toContain('<style>');
     expect(countRecipe(document, readingMeasureClass)).toBe(1);

@@ -1,5 +1,4 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
-import { readWrittenDays } from '#/features/journal/browser-written-days.ts';
 import { journalDateLabel } from '#/features/journal/day-label.ts';
 import { isJournalDate } from '#/features/journal/journal-day.ts';
 import {
@@ -10,6 +9,7 @@ import {
   readDatedJournalDay,
   saveDraft,
 } from '#/features/journal/services/journal-fns.ts';
+import { readWeekWithDay } from '#/features/journal/services/week-fns.ts';
 import { DayPage } from '#/features/journal/ui/day-page.tsx';
 import { pageTitle } from '#/shared/ui/page-title.ts';
 
@@ -29,16 +29,16 @@ import { pageTitle } from '#/shared/ui/page-title.ts';
  * that drift apart in a bookmark or a browser's history.
  */
 const DayRoute = () => {
-  const { anniversaries, entry, today, evening } = Route.useLoaderData();
+  const { anniversaries, entry, today, evening, week } = Route.useLoaderData();
   return (
     <DayPage
       anniversaries={anniversaries}
       entry={entry}
       evening={evening}
       eveningActions={eveningActions}
-      readWrittenDays={readWrittenDays}
       save={saveDraft}
       today={today}
+      week={week}
     />
   );
 };
@@ -54,14 +54,15 @@ export const Route = createFileRoute('/_app/day/$date')({
     stringify: ({ date }) => ({ date }),
   },
   loader: async ({ params }) => {
-    const [result, evening] = await Promise.all([
+    const [result, evening, week] = await Promise.all([
       readDatedJournalDay({ data: { date: params.date } }),
       readEveningWithDay(params.date),
+      readWeekWithDay(params.date),
     ]);
     if (result.disposition === 'today') {
       throw redirect({ to: '/' });
     }
-    return { ...result.view, evening };
+    return { ...result.view, evening, week };
   },
   component: DayRoute,
   head: ({ loaderData, match }) => {

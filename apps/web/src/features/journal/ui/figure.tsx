@@ -17,7 +17,7 @@ export const Figure = ({
   <div className="border-border border-t pt-3">
     <dt className="text-ink-muted text-sm">{label}</dt>
     <dd className="mt-1">
-      <span className="block font-display text-2xl text-ink tabular-nums">
+      <span className="block font-light text-2xl text-ink tabular-nums">
         {value}
       </span>
       {note === undefined ? null : (

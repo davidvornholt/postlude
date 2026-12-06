@@ -119,6 +119,28 @@ it('finds a report on a day David wrote nothing', async () => {
   ]);
 });
 
+it('counts a day only its report holds among the days found', async () => {
+  const days = await withEveryService(({ entries, areas, search }) =>
+    Effect.gen(function* () {
+      yield* entries.save(draft('2026-02-27', 'Evening. Wrote the parser.'));
+      yield* areas.putWrap('2026-03-01', {
+        dayMetrics: sampleDayMetrics('2026-03-01'),
+        metricsVersion: 2,
+        reportDocument: paragraphs('Fixed the parser.'),
+        reportModel: 'wrap-model',
+      });
+      return {
+        withReport: yield* search.found(searchTerms('parser'), withReport),
+        writingOnly: yield* search.found(searchTerms('parser'), writingOnly),
+      };
+    }),
+  );
+  expect(days).toEqual({
+    withReport: ['2026-02-27', '2026-03-01'],
+    writingOnly: ['2026-02-27'],
+  });
+});
+
 it('leaves the report out of a search of David’s writing alone', async () => {
   const hits = await searched(
     [

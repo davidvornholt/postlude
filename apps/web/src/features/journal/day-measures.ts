@@ -1,138 +1,38 @@
 /**
  * Contract 4 of the personal-systems plan: a day measured under one metrics
  * version is not compared with a day measured under another, and a number that
- * was not measured is missing, never zero. So every total here is taken over
- * the days measured under a single version, the latest one the range holds,
- * and says how many days it covers and on how many it had nothing to read.
+ * was not measured is missing, never zero. So every finding that reads the
+ * metrics takes them from the days measured under a single version, the latest
+ * one the days hold.
  */
 
-import type { InsightsDay } from './insights-view.ts';
-import type { JournalDate } from './journal-day.ts';
+import { dayMinuteOf } from './insights-clock.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
 
+/** The minutes /wrap estimates for one area of the screen time, such as code. */
+export type AreaMinutes = {
+  readonly id: string;
+  readonly label: string;
+  readonly minutes: number | null;
+};
+
 /**
- * The day metrics Insights draws, without the lists a report also holds. A
- * year of full reports is a lot to send in order to add up six numbers, so the
- * server keeps the categories and the mailboxes and sends their sums.
+ * The day metrics as the findings read them: the numbers, the areas, and the
+ * first and last activity as times of the day instead of instants.
  */
 export type DayMeasures = {
   readonly metricsVersion: number;
   readonly activeMinutes: number | null;
   readonly offComputerMinutes: number | null;
   readonly appointmentMinutes: number | null;
-  readonly appointmentOffScreenMinutes: number | null;
   readonly landedPrs: number | null;
   /** Mail sent from every mailbox, or null unless each one was read. */
   readonly sentMail: number | null;
-};
-
-/** Whether any day measured any of the totals the screen-time fold lists. */
-export const measuresAnything = (
-  metrics: ReadonlyArray<DayMeasures>,
-): boolean =>
-  metrics.some((day) =>
-    [
-      day.activeMinutes,
-      day.offComputerMinutes,
-      day.appointmentMinutes,
-      day.landedPrs,
-      day.sentMail,
-    ].some((value) => value !== null),
-  );
-
-export type MetricsState =
-  /** After today, so nothing can be stored yet. */
-  | 'upcoming'
-  /** /wrap stored no report for the day. */
-  | 'no-report'
-  | 'measured';
-
-export const metricsStateOf = (
-  day: InsightsDay,
-  today: JournalDate,
-): MetricsState => {
-  if (day.date > today) {
-    return 'upcoming';
-  }
-  return day.metrics === null ? 'no-report' : 'measured';
-};
-
-type Versioned = { readonly metricsVersion: number };
-type Measured<Metrics extends Versioned> = {
-  readonly metrics: Metrics | null;
-};
-
-/** The newest metrics version among the range's days, the one totals use. */
-export const comparisonVersion = <Metrics extends Versioned>(
-  days: ReadonlyArray<Measured<Metrics>>,
-): number | undefined => {
-  const versions = days.flatMap((day) =>
-    day.metrics === null ? [] : [day.metrics.metricsVersion],
-  );
-  return versions.length === 0 ? undefined : Math.max(...versions);
-};
-
-export const comparableDays = <Metrics extends Versioned>(
-  days: ReadonlyArray<Measured<Metrics>>,
-): ReadonlyArray<Metrics> => {
-  const version = comparisonVersion(days);
-  return days.flatMap((day) =>
-    day.metrics !== null && day.metrics.metricsVersion === version
-      ? [day.metrics]
-      : [],
-  );
-};
-
-export const otherVersionDays = <Day extends Measured<Versioned>>(
-  days: ReadonlyArray<Day>,
-): ReadonlyArray<Day> => {
-  const version = comparisonVersion(days);
-  return days.filter(
-    (day) => day.metrics !== null && day.metrics.metricsVersion !== version,
-  );
-};
-
-/**
- * The positions where the metrics version changes from the measured day before.
- * A day without a report keeps the version it sits between, so a gap is not
- * mistaken for a change.
- */
-export const versionChanges = (
-  days: ReadonlyArray<Measured<Versioned>>,
-): ReadonlyArray<{ readonly index: number; readonly version: number }> => {
-  const changes: Array<{ index: number; version: number }> = [];
-  let previous: number | undefined;
-  for (const [index, day] of days.entries()) {
-    const version = day.metrics?.metricsVersion;
-    if (version !== undefined) {
-      if (previous !== undefined && version !== previous) {
-        changes.push({ index, version });
-      }
-      previous = version;
-    }
-  }
-  return changes;
-};
-
-export type Tally = {
-  readonly total: number;
-  /** Days whose value was measured and added in. */
-  readonly measured: number;
-  /** Comparable days whose value was not measured, left out of the total. */
-  readonly missing: number;
-};
-
-export const tally = <Metrics>(
-  metrics: ReadonlyArray<Metrics>,
-  pick: (day: Metrics) => number | null,
-): Tally => {
-  const values = metrics.map(pick);
-  const measured = values.filter((value) => value !== null);
-  return {
-    total: measured.reduce((sum, value) => sum + value, 0),
-    measured: measured.length,
-    missing: values.length - measured.length,
-  };
+  /** When the computer was first used, in minutes since 04:00 on the day. */
+  readonly firstMinute: number | null;
+  /** When it was last used. */
+  readonly lastMinute: number | null;
+  readonly areas: ReadonlyArray<AreaMinutes>;
 };
 
 /**
@@ -153,80 +53,62 @@ export const sentMailCount = (metrics: DayMetrics): number | null => {
   return total;
 };
 
-export const measuresOf = (metrics: DayMetrics): DayMeasures => ({
+const minuteOf = (
+  instant: string | null,
+  metrics: DayMetrics,
+  timeZone: string,
+): number | null =>
+  instant === null
+    ? null
+    : dayMinuteOf(new Date(instant), metrics.day, timeZone);
+
+export const measuresOf = (
+  metrics: DayMetrics,
+  timeZone: string,
+): DayMeasures => ({
   metricsVersion: metrics.metricsVersion,
   activeMinutes: metrics.activeMinutes,
   offComputerMinutes: metrics.offComputerMinutes,
   appointmentMinutes: metrics.appointmentMinutes,
-  appointmentOffScreenMinutes: metrics.appointmentOffScreenMinutes,
   landedPrs: metrics.landedPrs,
   sentMail: sentMailCount(metrics),
+  firstMinute: minuteOf(metrics.firstActivityAt, metrics, timeZone),
+  lastMinute: minuteOf(metrics.lastActivityAt, metrics, timeZone),
+  // Areas are estimates of the active time, so a day whose active time was
+  // not measured has none to show.
+  areas: metrics.activeMinutes === null ? [] : metrics.categories,
 });
 
-export type CategoryTotal = {
-  readonly id: string;
-  readonly label: string;
-  /** Null when no day measured the category. */
-  readonly minutes: number | null;
-  /** Days that listed the category without being able to measure it. */
-  readonly missing: number;
-};
+type Measured = { readonly metrics: DayMeasures | null };
 
-const addMinutes = (
-  total: number | null | undefined,
-  minutes: number | null,
-): number | null =>
-  minutes === null ? (total ?? null) : (total ?? 0) + minutes;
-
-/**
- * Each category's minutes over the comparable days, largest first, and the
- * categories no day measured after them. Categories are /wrap's estimates of
- * active time, so a day whose active time was not measured adds nothing to any
- * of them. The label is the latest day's, in case a category was renamed inside
- * one version.
- */
-export const categoryTotals = (
-  metrics: ReadonlyArray<DayMetrics>,
-): ReadonlyArray<CategoryTotal> => {
-  const totals = new Map<string, CategoryTotal>();
-  const measured = metrics.filter((day) => day.activeMinutes !== null);
-  for (const day of measured) {
-    for (const category of day.categories) {
-      const current = totals.get(category.id);
-      totals.set(category.id, {
-        id: category.id,
-        label: category.label,
-        minutes: addMinutes(current?.minutes, category.minutes),
-        missing: (current?.missing ?? 0) + (category.minutes === null ? 1 : 0),
-      });
+/** The newest metrics version among the days, the one findings compare under. */
+export const comparisonVersion = (
+  days: ReadonlyArray<Measured>,
+): number | undefined => {
+  let newest: number | undefined;
+  for (const { metrics } of days) {
+    if (
+      metrics !== null &&
+      (newest === undefined || metrics.metricsVersion > newest)
+    ) {
+      newest = metrics.metricsVersion;
     }
   }
-  return [...totals.values()].sort(
-    (first, second) =>
-      (second.minutes ?? -1) - (first.minutes ?? -1) ||
-      first.label.localeCompare(second.label),
+  return newest;
+};
+
+/** A day that holds metrics. */
+export type MeasuredDay<Day extends Measured> = Day & {
+  readonly metrics: DayMeasures;
+};
+
+/** The days measured under the newest version among them. */
+export const comparableDays = <Day extends Measured>(
+  days: ReadonlyArray<Day>,
+): ReadonlyArray<MeasuredDay<Day>> => {
+  const version = comparisonVersion(days);
+  return days.filter(
+    (day): day is MeasuredDay<Day> =>
+      day.metrics !== null && day.metrics.metricsVersion === version,
   );
-};
-
-/** How many past days carry each rating, and how many carry none. */
-export const ratingCounts = <Level extends string>(
-  days: ReadonlyArray<InsightsDay>,
-  today: JournalDate,
-  levels: ReadonlyArray<Level>,
-  pick: (day: InsightsDay) => Level | null,
-): {
-  readonly counts: ReadonlyMap<Level, number>;
-  readonly unrated: number;
-} => {
-  const counts = new Map(levels.map((level) => [level, 0]));
-  let unrated = 0;
-  for (const day of days.filter((past) => past.date <= today)) {
-    const level = pick(day);
-    if (level === null) {
-      unrated += 1;
-    } else {
-      counts.set(level, (counts.get(level) ?? 0) + 1);
-    }
-  }
-  return { counts, unrated };
 };

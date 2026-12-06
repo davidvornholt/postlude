@@ -10,7 +10,7 @@ import type {
 import {
   eveningFromFixture,
   journalEntryFromFixture,
-  writtenDaysFromFixture,
+  weekFromFixture,
 } from './day-page-fixture-contract.ts';
 import { DayPage } from './day-page-fixture-module.ts';
 import { eveningFixtureActions } from './evening-fixture-actions.ts';
@@ -83,9 +83,9 @@ export const VisitedDayPage = () => {
       evening={visit.evening}
       eveningActions={eveningActions}
       key={visit.count}
-      readWrittenDays={writtenDaysFromFixture(config)}
       save={save}
       today={config.today}
+      week={weekFromFixture(config)}
     />
   );
 };

@@ -12,8 +12,12 @@ import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { Energy, Progress, RepeatDay } from '../schemas/day-rating.ts';
 import { sampleAgentNote, sampleDayBrief } from './sample-agent-note.ts';
 import { instantAt } from './sample-clock.ts';
-import { type Random, weighted } from './sample-random.ts';
-import { type MetricsSource, sampleDayMetrics } from './sample-wrap.ts';
+import type { Random } from './sample-random.ts';
+import {
+  type DayFeel,
+  type MetricsSource,
+  sampleDayMetrics,
+} from './sample-wrap.ts';
 
 export type SampleEntry = {
   readonly journalMarkdown: string;
@@ -95,25 +99,6 @@ export const latest = (...instants: ReadonlyArray<Date | null>): Date => {
 
 export type Ratings = Pick<SampleRating, 'energy' | 'progress' | 'repeatDay'>;
 
-/** Ratings as a run of ordinary days spreads them, mostly middling. */
-export const drawRatings = (random: Random): Ratings => ({
-  energy: weighted<Energy>(random, [
-    { value: 'drained', weight: 2 },
-    { value: 'okay', weight: 5 },
-    { value: 'fresh', weight: 3 },
-  ]),
-  progress: weighted<Progress>(random, [
-    { value: 'little', weight: 2 },
-    { value: 'solid', weight: 5 },
-    { value: 'a_lot', weight: 3 },
-  ]),
-  repeatDay: weighted<RepeatDay>(random, [
-    { value: 'yes', weight: 5 },
-    { value: 'partly', weight: 4 },
-    { value: 'no', weight: 1 },
-  ]),
-});
-
 export const ratedAt = (
   ratings: Ratings,
   updatedAt: Date,
@@ -128,9 +113,15 @@ export const ratedAt = (
 export const wrapFor = (
   context: DayContext,
   metricsVersion: 1 | 2,
+  feel?: DayFeel,
   unreachable?: ReadonlyArray<MetricsSource>,
 ): SampleWrap => ({
-  dayMetrics: sampleDayMetrics({ ...context, metricsVersion, unreachable }),
+  dayMetrics: sampleDayMetrics({
+    ...context,
+    metricsVersion,
+    unreachable,
+    feel,
+  }),
   generatedAt: at(context, wrapHour, 0),
 });
 

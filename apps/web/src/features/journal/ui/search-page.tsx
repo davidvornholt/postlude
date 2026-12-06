@@ -1,6 +1,11 @@
 /**
  * Private journal search at `/search`.
  *
+ * The page is the journal's street with a field above it. The words to find
+ * are the largest thing on the page, an answer puts out every light on the
+ * street except those of the days that hold them, and the found days are
+ * listed below with the lines that explain each one.
+ *
  * The field owns the query in memory after hydration. A native form submits
  * the same words in a POST body, so neither path puts journal language in the
  * address or syncable URL history. Only an address someone wrote with `?q=`
@@ -17,68 +22,58 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ActionAnchor, Button } from '#/shared/ui/action.tsx';
-import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
 import { PageFrame } from '#/shared/ui/page-frame.tsx';
+import type { JournalMonth } from '../calendar.ts';
 import { searchFailureKind } from '../errors/search-errors.ts';
+import { searchQueryLengthLimit } from '../search-contract.ts';
 import {
-  type SearchResults,
-  searchAuthenticationMessage,
-  searchQueryLengthLimit,
-  searchUnavailableMessage,
-} from '../search-contract.ts';
+  forgetSearch,
+  rememberedSearch,
+  searchAsked,
+} from '../search-memory.ts';
+import type { JournalStreetView } from '../services/calendar-fns.ts';
 import { searchResponseOf } from '../services/search-response.ts';
 import { SearchAnswer } from './search-answer.tsx';
 import { SearchForm } from './search-form.tsx';
-import { searchStatus } from './search-status.ts';
+import { SearchResults } from './search-results.tsx';
+import {
+  pendingFrom,
+  queryOf,
+  type SearchCall,
+  type SearchPageView,
+  type SearchState,
+  streetAnswerOf,
+  wasAsked,
+} from './search-state.ts';
+import { SearchStreet } from './search-street.tsx';
 
-export type SearchPageView =
-  | { readonly state: 'answered'; readonly results: SearchResults }
-  | { readonly state: 'authentication-required'; readonly query: string }
-  | { readonly state: 'failed'; readonly query: string }
-  | { readonly state: 'invalid'; readonly query: string };
-
-type SearchState =
-  | SearchPageView
-  | { readonly state: 'ready'; readonly query: string }
-  | { readonly state: 'pending'; readonly query: string };
-
-export type SearchCall = (input: {
-  readonly data: { readonly q?: string };
-}) => Promise<unknown>;
-
-const queryOf = (view: SearchPageView): string =>
-  view.state === 'answered' ? view.results.query : view.query;
-
-const statusWording = {
-  'authentication-required': 'Sign-in required.',
-  failed: 'Search failed.',
-  invalid: 'Search not sent.',
-  pending: 'Searching.',
-  ready: '',
-} as const;
-
-const liveStatus = (state: SearchState): string => {
-  if (state.state === 'answered') {
-    return searchStatus(state.results);
-  }
-  return statusWording[state.state];
+/**
+ * A page loaded with nothing asked opens on the last answer, if the reader
+ * has one from before they left for a day (`search-memory.ts`).
+ */
+const openingView = (view: SearchPageView): SearchPageView => {
+  const remembered = rememberedSearch();
+  return view.state === 'answered' &&
+    view.results.query === '' &&
+    remembered !== undefined
+    ? { state: 'answered', results: remembered }
+    : view;
 };
 
-export const SearchPage = ({
-  search,
-  view,
-}: {
+type SearchPageProps = {
   readonly search: SearchCall;
+  readonly street: JournalStreetView;
   readonly view: SearchPageView;
-}) => {
+};
+
+export const SearchPage = ({ search, street, view }: SearchPageProps) => {
   const fieldId = useId();
   const errorId = useId();
   const formId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const signInRef = useRef<HTMLAnchorElement>(null);
-  const [query, setQuery] = useState(() => queryOf(view));
-  const [state, setState] = useState<SearchState>(view);
+  const [state, setState] = useState<SearchState>(() => openingView(view));
+  const [query, setQuery] = useState(() => queryOf(openingView(view)));
 
   useEffect(() => {
     if (state.state === 'authentication-required') {
@@ -86,25 +81,36 @@ export const SearchPage = ({
     }
   }, [state.state]);
 
-  const submitQuery = async (nextQuery: string) => {
+  const ask = async (nextQuery: string, month?: JournalMonth) => {
     if (nextQuery.length > searchQueryLengthLimit) {
       setState({ state: 'invalid', query: nextQuery });
       fieldRef.current?.focus();
       return;
     }
-    setState({ state: 'pending', query: nextQuery });
+    setState((current) => pendingFrom(current, nextQuery));
+    const rememberAnswer = searchAsked();
     try {
       const response = searchResponseOf(
         await search({
-          data: nextQuery === '' ? {} : { q: nextQuery },
+          data: {
+            ...(nextQuery === '' ? {} : { q: nextQuery }),
+            ...(month === undefined ? {} : { month }),
+          },
         }),
       );
-      setState(
-        response.state === 'answered'
-          ? response
-          : { state: response.state, query: nextQuery },
-      );
+      if (response.state === 'answered') {
+        if (wasAsked(response.results)) {
+          rememberAnswer(response.results);
+        } else {
+          forgetSearch();
+        }
+        setState(response);
+        return;
+      }
+      forgetSearch();
+      setState({ state: response.state, query: nextQuery });
     } catch (error) {
+      forgetSearch();
       setState({
         state:
           searchFailureKind(error) === 'authentication'
@@ -118,7 +124,7 @@ export const SearchPage = ({
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     fieldRef.current?.focus();
-    submitQuery(query).catch(() => undefined);
+    ask(query).catch(() => undefined);
   };
   const change = (event: ChangeEvent<HTMLInputElement>) => {
     const nextQuery = event.target.value;
@@ -132,10 +138,21 @@ export const SearchPage = ({
         : { state: 'ready', query: nextQuery },
     );
   };
+  // A house lists its month for the words that were answered, which are the
+  // words in the field for as long as the answer stands.
+  const chooseMonth = (month: JournalMonth | undefined) => {
+    if (state.state === 'answered') {
+      ask(state.results.query, month).catch(() => undefined);
+    }
+  };
 
   return (
-    <PageFrame>
-      <h1 className="font-display text-4xl text-ink sm:text-5xl">Search</h1>
+    // The page stands on the wall, like the calendar, and sets its own room
+    // above and below, because the shell leaves that to each page.
+    <PageFrame className="pt-6 pb-20 sm:pt-8">
+      {/* The field is the page's title to the eye. The heading names the
+          page for a reader who moves through it by its headings. */}
+      <h1 className="sr-only">Search</h1>
       <SearchForm
         errorId={errorId}
         fieldId={fieldId}
@@ -149,54 +166,19 @@ export const SearchPage = ({
       />
 
       <div aria-busy={state.state === 'pending'}>
-        <p
-          aria-live="polite"
-          className="mt-6 min-h-5 text-ink-faint"
-          data-search-status={state.state}
-        >
-          {liveStatus(state)}
-        </p>
-
-        {state.state === 'answered' ? (
-          <SearchAnswer results={state.results} />
-        ) : null}
-        {state.state === 'failed' ? (
-          <div className="mt-10">
-            <p
-              className={[readingMeasureClass, 'text-ink-muted text-lg'].join(
-                ' ',
-              )}
-            >
-              {searchUnavailableMessage}
-            </p>
-            <Button
-              variant="quiet"
-              className="mt-5"
-              form={formId}
-              type="submit"
-            >
-              Try again
-            </Button>
-          </div>
-        ) : null}
-        {state.state === 'authentication-required' ? (
-          <div className="mt-10">
-            <p
-              className={[readingMeasureClass, 'text-ink-muted text-lg'].join(
-                ' ',
-              )}
-            >
-              {searchAuthenticationMessage}
-            </p>
-            <ActionAnchor
-              variant="quiet"
-              className="mt-5 inline-block"
-              href="/login"
-              ref={signInRef}
-            >
-              Sign in again
-            </ActionAnchor>
-          </div>
+        <SearchAnswer formId={formId} signInRef={signInRef} state={state} />
+        <SearchStreet
+          answer={streetAnswerOf(state)}
+          formId={formId}
+          onChoose={chooseMonth}
+          street={street}
+        />
+        {state.state === 'answered' && state.results.hits.length > 0 ? (
+          <SearchResults
+            dayOn={new Map(street.days.map((day) => [day.date, day]))}
+            hits={state.results.hits}
+            today={state.results.today}
+          />
         ) : null}
       </div>
     </PageFrame>

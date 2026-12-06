@@ -11,7 +11,7 @@ const authenticationMessage =
   'Your sign-in ended before this entry could be saved. Your words are kept in this tab.';
 
 const colorSchemes = ['light', 'dark'] as const;
-const dayName = 'Wednesday, August 26, 2026';
+const weekStops = ['Previous week', 'Mon 24', 'Tue 25', /^Wed 26/u] as const;
 /** Long enough for the save line's few seconds of patience, and some slack. */
 const slowSaveWait = 10_000;
 
@@ -33,20 +33,18 @@ for (const colorScheme of colorSchemes) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await mountDayPage(page, ['stored']);
 
-    // The date comes first and opens the calendar, then the steps and the
-    // copy beside it. Today's own page has no way back to today to stop on.
+    // The week comes first: its step back, then its days up to today, which
+    // has no week after it to stop on. Then the way back to the month and,
+    // at the end of that line, the copy.
+    const week = page.getByRole('navigation', { name: 'Week 35' });
+    for (const name of weekStops) {
+      await page.keyboard.press('Tab');
+      await expect(week.getByRole('link', { name })).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     await expect(
-      page
-        .getByRole('heading', { level: 1 })
-        .getByRole('button', { name: dayName, exact: true }),
+      page.getByRole('link', { name: 'August in the calendar' }),
     ).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(
-      page.getByRole('link', { name: 'Previous day' }),
-    ).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Next day' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('Copy day as Markdown')).toBeFocused();
     // Each part's tools take one stop ahead of its writing, and show when

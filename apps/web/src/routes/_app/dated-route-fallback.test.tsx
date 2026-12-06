@@ -33,6 +33,9 @@ if (isFallbackProbeProcess) {
     saveDraft: () =>
       Promise.reject(new Error('This route test does not save.')),
   }));
+  mock.module('#/features/journal/services/week-fns.ts', () => ({
+    readWeekWithDay: () => Promise.resolve(undefined),
+  }));
 }
 if (isFallbackProbeProcess) {
   beforeEach(() => {

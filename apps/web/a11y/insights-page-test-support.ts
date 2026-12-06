@@ -5,11 +5,13 @@ import { expect } from '@playwright/test';
 import type { InsightsView } from '../src/features/journal/insights-view.ts';
 import {
   allTimeOf,
-  sampleInsightsMonth,
   sampleInsightsView,
-  sampleInsightsWeek,
   sampleJournal,
 } from '../src/features/journal/testing/insights-view.ts';
+import {
+  sampleInsightsMonth,
+  sampleInsightsWeek,
+} from '../src/features/journal/testing/insights-week-month.ts';
 import type { FixtureAssets } from './hydrated-fixture-build.ts';
 import { buildInsightsPageFixture } from './insights-page-fixture-build.ts';
 import type {
@@ -156,13 +158,23 @@ export const mountInsightsPageWithoutJavaScript = async (
   await expectPageHeading(page);
 };
 
-/** Opens every fold, so the scan reaches what a reader would open. */
-export const openEveryFold = async (page: playwright.Page): Promise<void> => {
-  await page.locator('details').evaluateAll((folds) => {
-    for (const fold of folds) {
-      fold.setAttribute('open', '');
-    }
-  });
+/**
+ * Opens every question, so the scan reaches what a reader would open, and
+ * waits until each one's pictures are on the page.
+ */
+export const openEveryQuestion = async (
+  page: playwright.Page,
+): Promise<void> => {
+  const closed = page.locator('button[aria-expanded="false"]');
+  const count = await closed.count();
+  for (let index = 0; index < count; index += 1) {
+    await closed.first().click();
+  }
+  await expect(closed).toHaveCount(0);
+  const open = page.locator('button[aria-expanded="true"]');
+  await expect(
+    page.locator('[role="region"][aria-labelledby^="question-"]'),
+  ).toHaveCount(await open.count());
 };
 
 export const scanInsights = async (page: playwright.Page): Promise<void> => {

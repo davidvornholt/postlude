@@ -14,15 +14,19 @@ import { expect, it } from 'bun:test';
 import { renderInRouter } from '#/shared/testing/render-in-router.tsx';
 import {
   attributeValue,
+  countRecipe,
   elementAttributes,
   openingTag,
   plainText,
 } from '#/shared/testing/rendered-html.ts';
 import { journalLanguage } from '../journal-language.ts';
 import type { SearchHit, SearchResults } from '../search-contract.ts';
+import { forgetSearch, searchAsked } from '../search-memory.ts';
 import { searchTerms } from '../search-query.ts';
+import type { JournalStreetView } from '../services/calendar-fns.ts';
 import { searchHitFixture } from '../testing/search-hit-fixture.ts';
-import { SearchPage, type SearchPageView } from './search-page.tsx';
+import { SearchPage } from './search-page.tsx';
+import type { SearchPageView } from './search-state.ts';
 
 const today = '2026-08-26';
 const words = 120;
@@ -47,25 +51,45 @@ const hit = (
     scriptureReferenceText: reference,
   });
 
+/** Two written days, one in each of the journal's two years. */
+const street: JournalStreetView = {
+  today,
+  earliest: '2025-11-03',
+  days: [
+    {
+      date: '2025-11-03',
+      journalWords: 310,
+      scriptureWords: 0,
+      energy: 'drained',
+    },
+    {
+      date: '2026-03-01',
+      journalWords: words,
+      scriptureWords: 0,
+      energy: 'fresh',
+    },
+  ],
+};
+
 const answered = (
   query: string,
   hits: ReadonlyArray<SearchHit> = [],
-  limited = false,
+  more: Partial<SearchResults> = {},
 ): SearchResults => ({
   query,
   today,
   terms: searchTerms(query),
+  found: hits.map(({ date }) => date).sort((a, b) => a.localeCompare(b)),
   hits,
-  limited,
+  limited: false,
+  ...more,
 });
 
+const renderView = (view: SearchPageView) =>
+  renderInRouter(<SearchPage search={search} street={street} view={view} />);
+
 const render = (results: SearchResults) =>
-  renderInRouter(
-    <SearchPage
-      search={search}
-      view={{ state: 'answered', results } satisfies SearchPageView}
-    />,
-  );
+  renderView({ state: 'answered', results });
 
 const rain = searchTerms('rain');
 
@@ -93,9 +117,7 @@ it('says no day answered, and how to ask for more', async () => {
 
 it('keeps an overlong native submission in the field and describes its error', async () => {
   const query = 'x'.repeat(overLimitLength);
-  const html = await renderInRouter(
-    <SearchPage search={search} view={{ state: 'invalid', query }} />,
-  );
+  const html = await renderView({ state: 'invalid', query });
   const input = openingTag(html, 'input');
   const errorId = attributeValue(input, 'aria-describedby');
   expect(attributeValue(input, 'value')).toBe(query);
@@ -106,10 +128,8 @@ it('keeps an overlong native submission in the field and describes its error', a
 });
 
 it('keeps a failed query ready to retry', async () => {
-  const html = await renderInRouter(
-    <SearchPage search={search} view={{ state: 'failed', query: 'rain' }} />,
-  );
-  expect(attributeValue(html, 'value')).toBe('rain');
+  const html = await renderView({ state: 'failed', query: 'rain' });
+  expect(attributeValue(openingTag(html, 'input'), 'value')).toBe('rain');
   expect(elementAttributes(html, 'button', 'Try again')).toContain(
     'type="submit"',
   );
@@ -199,7 +219,7 @@ it('counts one day as a day', async () => {
   const html = await render(
     answered('rain', [hit('2026-03-01', 'The rain fell.', rain)]),
   );
-  expect(plainText(html)).toContain(`${one} day holds all of those words`);
+  expect(plainText(html)).toContain(`${one} day found.`);
 });
 
 it('counts several days as days', async () => {
@@ -209,20 +229,25 @@ it('counts several days as days', async () => {
       hit('2026-03-01', 'The rain fell.', rain),
     ]),
   );
-  expect(plainText(html)).toContain(`${two} days hold all of those words`);
+  expect(plainText(html)).toContain(`${two} days found.`);
 });
 
 /*
- * A page that stopped at its limit has not counted the journal, so it says what
- * it is showing rather than claiming a total it never established.
+ * The count is of every day that holds the words. A list that stopped at its
+ * limit says how many of them it shows, and how to get to the rest.
  */
-it('says a full page is the first of them rather than all of them', async () => {
+it('says how many of the found days a full list shows', async () => {
   const html = await render(
-    answered('rain', [hit('2026-03-01', 'The rain fell.', rain)], true),
+    answered('rain', [hit('2026-03-01', 'The rain fell.', rain)], {
+      found: ['2025-11-03', '2026-02-10', '2026-03-01'],
+      limited: true,
+    }),
   );
   const text = plainText(html);
-  expect(text).toContain(`The first ${one} day holding all of those words`);
-  expect(text).not.toContain(`${one} day holds all of those words`);
+  expect(text).toContain('3 days found.');
+  expect(text).toContain(
+    'The first 1 day is listed; select a house to list its month.',
+  );
 });
 
 /* A result arriving without a page load has to be announced, not just drawn. */
@@ -238,4 +263,89 @@ it('answers inside a live region', async () => {
       'No day holds all of those words. Fewer words, or shorter ones, will find more.',
     ),
   ).not.toContain('aria-live');
+});
+
+/*
+ * The street shows a found day by its light, so the page says nothing by the
+ * street alone: a house that holds a found day is a button that names its
+ * month and its count, and every other house is a picture.
+ */
+it('makes a button of each house that holds a found day', async () => {
+  const html = await render(
+    answered('rain', [hit('2026-03-01', 'The rain fell.', rain)]),
+  );
+  const house = elementAttributes(html, 'button', 'MarMarch 2026, 1 day found');
+  expect(attributeValue(house, 'name')).toBe('month');
+  expect(attributeValue(house, 'value')).toBe('2026-03');
+  expect(attributeValue(house, 'aria-pressed')).toBe('false');
+  expect(plainText(html)).not.toContain('November 2025');
+});
+
+/*
+ * A day can be found through its report alone, and such a day can be older
+ * than the first written one. The count includes it, and a full list may have
+ * no room for it, so its house is the only way to it.
+ */
+it('builds a house for a found day older than the first written one', async () => {
+  const html = await render(
+    answered('kestrel', [], { found: ['2024-12-14'], limited: true }),
+  );
+  const name = 'December 2024, 1 day found';
+  expect(attributeValue(elementAttributes(html, 'button', name), 'value')).toBe(
+    '2024-12',
+  );
+  const [, afterHouse = ''] = html.split('value="2024-12"');
+  const [house = ''] = afterHouse.split('</button>');
+  expect(countRecipe(house, 'bg-pane text-rating-none')).toBe(one);
+  expect(plainText(html)).not.toContain('November 2024');
+});
+
+it('builds a house for a found day in a year after the one the page was loaded in', async () => {
+  const html = await render(
+    answered('kestrel', [], { found: ['2027-01-01'], limited: true }),
+  );
+  expect(html).toContain('value="2027-01"');
+  expect(plainText(html)).toContain('January 2027, 1 day found');
+});
+
+it('has no buttons on the street before anything is asked', async () => {
+  const html = await render(answered(''));
+  expect(html).not.toContain('name="month"');
+});
+
+it('marks the house whose month is listed, and offers every day again', async () => {
+  const html = await render(
+    answered('rain', [hit('2026-03-01', 'The rain fell.', rain)], {
+      found: ['2025-11-03', '2026-03-01'],
+      month: '2026-03',
+    }),
+  );
+  const text = plainText(html);
+  expect(text).toContain('2 days found. 1 is in March 2026.');
+  expect(
+    attributeValue(
+      elementAttributes(html, 'button', 'MarMarch 2026, 1 day found'),
+      'aria-pressed',
+    ),
+  ).toBe('true');
+  expect(elementAttributes(html, 'button', 'List all days')).toContain(
+    'type="submit"',
+  );
+});
+
+/*
+ * A reader who opens a found day and comes back finds the answer still there,
+ * although the address never held the words.
+ */
+it('opens on the last answer when the reader comes back to it', async () => {
+  searchAsked()(
+    answered('rain', [hit('2026-03-01', 'The rain fell all night.', rain)]),
+  );
+  try {
+    const html = await render(answered(''));
+    expect(attributeValue(openingTag(html, 'input'), 'value')).toBe('rain');
+    expect(plainText(html)).toContain('The rain fell all night.');
+  } finally {
+    forgetSearch();
+  }
 });

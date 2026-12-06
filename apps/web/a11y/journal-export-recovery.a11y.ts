@@ -155,10 +155,10 @@ for (const colorScheme of colorSchemes) {
     await expectReadingMeasureGeometry(page, message);
     await expect(page.locator('body')).not.toContainText(privateFailureDetail);
     const fonts = await recoveryFonts(page);
-    expect(fonts.bodyFamily).toContain('Inter Variable');
-    expect(fonts.displayFamily).toContain('Fraunces Variable');
-    expect(fonts.interLoaded).toBe(true);
-    expect(fonts.frauncesLoaded).toBe(true);
+    expect(fonts.bodyFamily).toContain('Signika Variable');
+    expect(fonts.headingFamily).toContain('Signika Variable');
+    expect(fonts.bodyFaceLoaded).toBe(true);
+    expect(fonts.headingFaceLoaded).toBe(true);
     const contrasts = await recoveryActionContrasts(page, recovery);
     expect(contrasts.hoverText).toBeGreaterThanOrEqual(textContrastMinimum);
     expect(contrasts.focusIndicator).toBeGreaterThanOrEqual(

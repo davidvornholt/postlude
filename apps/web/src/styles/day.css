@@ -1,0 +1,23 @@
+/* A step from one day to another fades the page across in place
+   (`page-turn.ts`). The room and the week above it have names of their own for
+   the zoom to and from the calendar (`zoom.ts`), and a named part is moved
+   from where it stood to where it stands next. A step taken further down a
+   long day would so slide the room back up the page. For a page turn they
+   therefore give their names up and stay part of the page's one picture, in
+   which whatever both days share stands still and only what changed fades. */
+@layer overrides {
+  :root:active-view-transition-type(page-turn)
+    :is([data-day-room], [data-week-floor]) {
+    view-transition-name: none;
+  }
+
+  /* On the way to the calendar or back, the week leaves or arrives in the
+     time the wall around it takes. */
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(week-floor),
+    ::view-transition-new(week-floor) {
+      animation-duration: 200ms;
+      animation-timing-function: var(--ease-standard);
+    }
+  }
+}

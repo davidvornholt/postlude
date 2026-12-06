@@ -5,6 +5,7 @@ import type { JournalEntry } from '#/features/journal/schemas/entry.ts';
 import type { EveningView } from '#/features/journal/services/evening-fns.ts';
 import {
   emptyEvening,
+  emptyWeek,
   unansweredEveningActions,
 } from '#/features/journal/testing/evening-view.ts';
 import {
@@ -36,6 +37,8 @@ let datedReadInputs: ReadonlyArray<unknown> = [];
 let todayReadCount = 0;
 let eveningReads: ReadonlyArray<string> = [];
 let eveningReadable = true;
+let weekReads: ReadonlyArray<string> = [];
+let weekReadable = true;
 const eveningOn = (date: string): EveningView => emptyEvening(date);
 if (isRouteProbeProcess) {
   mock.module('#/features/journal/services/evening-fns.ts', () => ({
@@ -60,6 +63,12 @@ if (isRouteProbeProcess) {
     },
     saveDraft: () => Promise.reject(new Error('A route test does not save.')),
   }));
+  mock.module('#/features/journal/services/week-fns.ts', () => ({
+    readWeekWithDay: (date: string) => {
+      weekReads = [...weekReads, date];
+      return Promise.resolve(weekReadable ? emptyWeek : undefined);
+    },
+  }));
 }
 if (isRouteProbeProcess) {
   beforeEach(() => {
@@ -69,6 +78,8 @@ if (isRouteProbeProcess) {
     todayReadCount = 0;
     eveningReads = [];
     eveningReadable = true;
+    weekReads = [];
+    weekReadable = true;
   });
 
   afterAll(() => {
@@ -148,9 +159,11 @@ if (isRouteProbeProcess) {
         await expect(loadDay(past)).resolves.toEqual({
           ...loadedDay,
           evening: eveningOn(past),
+          week: emptyWeek,
         });
         expect(datedReadInputs).toEqual([{ data: { date: past } }]);
         expect(eveningReads).toEqual([past]);
+        expect(weekReads).toEqual([past]);
         type HeadInput = Parameters<typeof dayHead>[0];
         const metadata = await dayHead({
           loaderData: loadedDay,
@@ -175,6 +188,7 @@ if (isRouteProbeProcess) {
         await expect(loadDay(future)).resolves.toEqual({
           ...loadedDay,
           evening: eveningOn(future),
+          week: emptyWeek,
         });
         expect(datedReadInputs).toEqual([{ data: { date: future } }]);
       });
@@ -187,6 +201,19 @@ if (isRouteProbeProcess) {
         await expect(loadDay(past)).resolves.toEqual({
           ...loadedDay,
           evening: undefined,
+          week: emptyWeek,
+        });
+      });
+
+      it('still loads the day when the week around it could not be read', async () => {
+        const past = '2026-08-25';
+        loadedDay = { entry: entryOn(past), today };
+        weekReadable = false;
+
+        await expect(loadDay(past)).resolves.toEqual({
+          ...loadedDay,
+          evening: eveningOn(past),
+          week: undefined,
         });
       });
     });
@@ -199,9 +226,11 @@ if (isRouteProbeProcess) {
         await expect(indexLoader({} as LoaderInput)).resolves.toEqual({
           ...loadedDay,
           evening: eveningOn(today),
+          week: emptyWeek,
         });
         expect(todayReadCount).toBe(1);
         expect(eveningReads).toEqual([today]);
+        expect(weekReads).toEqual([today]);
         expect(datedReadInputs).toEqual([]);
         type HeadInput = Parameters<typeof indexHead>[0];
         const metadata = await indexHead({

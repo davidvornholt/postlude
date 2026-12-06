@@ -207,7 +207,7 @@ export const TimelineDrawing = ({
       <div
         aria-describedby={hintId}
         aria-label={label}
-        className="relative cursor-default select-none outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+        className="relative cursor-default select-none outline-none focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-4"
         ref={attachDrawing}
         role="group"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: one focusable group exposes the drawing without placing every mark in the tab order.
@@ -220,7 +220,7 @@ export const TimelineDrawing = ({
         </div>
         <span
           aria-hidden={true}
-          className={`pointer-events-none absolute outline-2 outline-primary ${shown === undefined || active?.via === 'pointer' ? 'hidden' : ''}`}
+          className={`pointer-events-none absolute outline-2 outline-ink ${shown === undefined || active?.via === 'pointer' ? 'hidden' : ''}`}
           ref={setRing}
         />
       </div>
