@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'bun:test';
+import { Lexer } from 'marked';
 
 import { agentNotePromptOf, journalTextLimit } from './agent-note-prompt.ts';
 import { emptyJournalEntry } from './schemas/entry.ts';
@@ -253,6 +254,13 @@ describe('the journal text as the model reads it', () => {
 
   it('is read quickly when it is a mebibyte of repeated dashes', () => {
     const journalMarkdown = 'a-'.repeat(500_000);
+    // The time is measured against lexing the same Markdown on the same
+    // machine, so a slow runner slows both. The whole read takes about as long
+    // as lexing; when the address patterns read the whole text, it took over
+    // 400 times as long.
+    const lexingStarted = performance.now();
+    Lexer.lex(journalMarkdown);
+    const lexing = performance.now() - lexingStarted;
     const started = performance.now();
     const data = dataOf(
       agentNotePromptOf(
@@ -261,9 +269,7 @@ describe('the journal text as the model reads it', () => {
         }),
       ),
     );
-    // Reading the Markdown takes part of this.
-    const quickly = 1000;
-    expect(performance.now() - started).toBeLessThan(quickly);
+    expect(performance.now() - started).toBeLessThan(20 * lexing);
     expect(data.journalTextCut).toBe(true);
   });
 
