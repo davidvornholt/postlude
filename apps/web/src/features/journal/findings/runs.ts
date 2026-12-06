@@ -21,6 +21,7 @@ import {
 } from './context.ts';
 import type { Finding, FindingPart, NamedDay } from './finding.ts';
 import { minutesLabel, timeLabel, wordsLabel } from './phrases.ts';
+import { recordStandsApart } from './stats.ts';
 import { namedDay, shortDate } from './windows.ts';
 
 type Stretch = {
@@ -108,6 +109,11 @@ type Records = {
   readonly longest: string;
   /** The range's longest entry is the longest the journal holds. */
   readonly ofJournal: boolean;
+  /**
+   * The journal's longest entry lies apart from the entries before the range,
+   * so it can stand out.
+   */
+  readonly standsApart: boolean;
 };
 
 const recordsOf = (context: FindingContext): Records => {
@@ -124,6 +130,14 @@ const recordsOf = (context: FindingContext): Records => {
     context.journal.some((day) => isWritten(day) && !inRange.has(day.date)) &&
     context.journal.every(
       (day) => inRange.has(day.date) || dayWords(day) < dayWords(longest),
+    );
+  const standsApart =
+    ofJournal &&
+    recordStandsApart(
+      dayWords(longest),
+      context.journal
+        .filter((day) => isWritten(day) && !inRange.has(day.date))
+        .map(dayWords),
     );
   const hold = (day: InsightsDay, note: string, said: string): Held => ({
     day: namedDay(day, note, context.withYear),
@@ -143,6 +157,7 @@ const recordsOf = (context: FindingContext): Records => {
         ? ''
         : `${longestHeld.sentence.slice(0, -1)}${ofJournal ? ', the longest in the journal so far' : ''}.`,
     ofJournal,
+    standsApart,
     held: [
       ...(longestHeld === undefined ? [] : [longestHeld]),
       ...(latest === undefined
@@ -187,7 +202,10 @@ const recordsPart = (found: Records): ReadonlyArray<FindingPart> =>
         },
       ];
 
-/** A record that is the journal's own stands out a little; no other does. */
+/**
+ * A record that is the journal's own, and lies apart from the entries it beats,
+ * stands out a little; no other does.
+ */
 const journalRecordStrength = 0.45;
 
 /** The record days of a week or a month. Left out when nothing is stored. */
@@ -203,7 +221,7 @@ export const records = (context: FindingContext): Finding | undefined => {
     answer: found.longest || first.sentence,
     detail: others.map(({ sentence }) => sentence).join(' '),
     basis: journalCountLabel(context.days.length, 'day'),
-    strength: found.ofJournal ? journalRecordStrength : 0,
+    strength: found.standsApart ? journalRecordStrength : 0,
     parts: recordsPart(found),
   });
 };
