@@ -14,6 +14,7 @@ import { expect, it } from 'bun:test';
 import { renderInRouter } from '#/shared/testing/render-in-router.tsx';
 import {
   attributeValue,
+  countRecipe,
   elementAttributes,
   openingTag,
   plainText,
@@ -278,6 +279,25 @@ it('makes a button of each house that holds a found day', async () => {
   expect(attributeValue(house, 'value')).toBe('2026-03');
   expect(attributeValue(house, 'aria-pressed')).toBe('false');
   expect(plainText(html)).not.toContain('November 2025');
+});
+
+/*
+ * A day can be found through its report alone, and such a day can be older
+ * than the first written one. The count includes it, and a full list may have
+ * no room for it, so its house is the only way to it.
+ */
+it('builds a house for a found day older than the first written one', async () => {
+  const html = await render(
+    answered('kestrel', [], { found: ['2024-12-14'], limited: true }),
+  );
+  const name = 'December 2024, 1 day found';
+  expect(attributeValue(elementAttributes(html, 'button', name), 'value')).toBe(
+    '2024-12',
+  );
+  const [, afterHouse = ''] = html.split('value="2024-12"');
+  const [house = ''] = afterHouse.split('</button>');
+  expect(countRecipe(house, 'bg-pane text-rating-none')).toBe(one);
+  expect(plainText(html)).not.toContain('November 2024');
 });
 
 it('has no buttons on the street before anything is asked', async () => {

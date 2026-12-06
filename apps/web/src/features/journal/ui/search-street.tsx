@@ -116,7 +116,7 @@ type StreetLights = {
   readonly dayOn: ReadonlyMap<JournalDate, CalendarYearDay>;
   /** The days an answer found. Undefined while nothing is asked. */
   readonly found: ReadonlySet<JournalDate> | undefined;
-  /** The month the journal began in. No house stands before it. */
+  /** The month of the oldest day the street shows. No house stands before it. */
   readonly firstMonth: JournalMonth;
   readonly today: JournalDate;
 };
@@ -267,7 +267,13 @@ export const SearchStreet = ({
   street,
   onChoose,
 }: SearchStreetProps) => {
-  const firstDay = street.earliest ?? street.today;
+  // The street begins with the first written day. A day found through its
+  // report alone can be older than that, and it needs a house too.
+  const firstWritten = street.earliest ?? street.today;
+  const [firstDay = firstWritten] = [
+    firstWritten,
+    ...(answer?.found ?? []),
+  ].sort((a, b) => a.localeCompare(b));
   const lights: StreetLights = {
     dayOn: new Map(street.days.map((day) => [day.date, day])),
     found: answer === undefined ? undefined : new Set(answer.found),
