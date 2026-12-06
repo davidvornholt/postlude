@@ -26,7 +26,7 @@ const tsvector = customType<{ data: string; driverData: string }>({
  * The scripture reference is structured (book, chapter, verse range) so the
  * UI can render "Proverbs 12:5-13" and link to bibleserver.com without
  * parsing markdown. Word counts are persisted per section because the
- * archive heatmap buckets days by total words without loading entry bodies.
+ * calendar and Insights weigh days by total words without loading entry bodies.
  *
  * The check constraints keep a partially filled reference out of the table: a
  * verse range with no book cannot be rendered or linked, so the database

@@ -24,7 +24,7 @@ it('entry keys by calendar date, not by a surrogate id', () => {
   expect(primaryColumns.map((column) => column.name)).toEqual(['entry_date']);
 });
 
-it('both sections carry a persisted word count for the heatmap', () => {
+it('both sections carry a persisted word count', () => {
   const config = getTableConfig(entry);
   const wordCountColumns = config.columns.filter((column) =>
     column.name.endsWith('_word_count'),

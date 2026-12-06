@@ -1,7 +1,6 @@
 /**
  * Small typography and focus utilities shared across unrelated elements.
- * Repeated controls and layout belong to components, including PageFrame. This file owns the
- * classes that build them so one page cannot drift by retyping them.
+ * Repeated controls and layout belong to components, including PageFrame.
  *
  * These carry shape, and callers add the colour a state needs. The one colour
  * held here is the focus ring's, which is fixed because no caller re-colours it:

@@ -4,7 +4,7 @@
  * A journal day runs 04:00 to 04:00, so an entry written at half past one in
  * the morning still closes out the evening before rather than opening a day the
  * writer has not lived yet. Everything downstream — the row key, the streaks,
- * the heatmap — is keyed by the calendar date this returns.
+ * the windows — is keyed by the calendar date this returns.
  *
  * The rule is applied to wall-clock time in one configured zone, not to the
  * instant. Reading the zone's clock and stepping the calendar date back when it

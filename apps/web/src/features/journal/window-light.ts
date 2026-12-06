@@ -23,8 +23,7 @@ export type WindowLight = RatingStep | 'none';
 export const windowSlats = 8;
 
 /**
- * One more slat for every 75 words, so a window is full at 525 words and above.
- * The scale is fixed rather than fitted to the days on show, so the same
+ * One more slat for every 75 words. The scale is fixed rather than fitted to the days on show, so the same
  * height means the same amount of writing in every month and every year.
  */
 const wordsPerSlat = 75;

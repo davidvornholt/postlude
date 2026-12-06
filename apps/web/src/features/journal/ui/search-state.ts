@@ -36,7 +36,6 @@ export type SearchCall = (input: {
 export const queryOf = (view: SearchPageView): string =>
   view.state === 'answered' ? view.results.query : view.query;
 
-/** Whether an answer answers words. Without words nothing was asked. */
 export const wasAsked = (results: SearchResults): boolean =>
   results.terms.length > 0;
 
