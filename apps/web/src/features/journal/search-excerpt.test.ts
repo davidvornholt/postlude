@@ -75,6 +75,12 @@ it('never cuts into a found word, or into what is joined to it', () => {
   ]);
 });
 
+it('leaves out only the split word where a mark joins it to the next', () => {
+  expect(
+    read([cut('within', 'within')('tern/kein ', '[Problem]', ' ja/unge')]),
+  ).toEqual(['… kein [Problem] ja …']);
+});
+
 it('leaves out a word the cut ended in the middle of', () => {
   expect(
     read([cut('none', 'within')('Der ', '[Kaffee]', ' und der Reg')]),
@@ -122,14 +128,21 @@ it('joins an excerpt that lies inside another, and marks both words', () => {
 });
 
 it('joins excerpts that carry on from each other, whichever comes first', () => {
-  const split = cut('within', 'within');
-  const early = split('eit dem ', '[Kaffee]', ' am Fenster gelesen, währ');
-  const late = split(
+  const early = cut('none', 'within')(
+    'mit dem ',
+    '[Kaffee]',
+    ' am Fenster gelesen, währ',
+  );
+  const late = cut('within', 'none')(
     'ffee am ',
     '[Fenster]',
-    ' gelesen, während es draußen dunk',
+    ' gelesen, während es draußen dunkel',
   );
-  const whole = ['… dem [Kaffee] am [Fenster] gelesen, während es draußen …'];
+  // The joined excerpt starts where the early one does and ends where the
+  // late one does, so both its first and last words are whole.
+  const whole = [
+    'mit dem [Kaffee] am [Fenster] gelesen, während es draußen dunkel',
+  ];
   expect(read([early, late])).toEqual(whole);
   expect(read([late, early])).toEqual(whole);
 });

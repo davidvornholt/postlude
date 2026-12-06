@@ -31,8 +31,8 @@ export const searchHitFixture =
                     matchLength: evidence.matchLength,
                     // Presentation fixtures read each excerpt as if it held
                     // its source whole; the database tests cover cut edges.
-                    before: '',
-                    after: '',
+                    start: 'none',
+                    end: 'none',
                   },
                 ]
               : [];

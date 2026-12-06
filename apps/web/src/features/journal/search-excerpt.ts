@@ -121,13 +121,19 @@ const joined = (texts: ReadonlyArray<MarkedText>): Array<MarkedText> => {
   return kept.length === texts.length ? kept : joined(kept);
 };
 
-/** What is left of the sentence before: a mark that follows a word, or a space. */
-const sentenceLeftover = /^[\p{Pe}\p{Pf},.;:!?\s]/u;
+/** What is left of the sentence before: marks that follow a word, and spaces. */
+const sentenceLeftover = /^[\p{Pe}\p{Pf},.;:!?\s]+/u;
 const smallLetterStart = /^\p{Ll}/u;
 /** An end that a sentence or a clause can have. */
 const sentenceEnd = /[.!?…:;\p{Pe}\p{Pf}"'»]\s*$/u;
-const firstSpace = /\s+/u;
-const lastWord = /\s+\S*$/u;
+/**
+ * The half word a cut left at the start, and what separates it from the next
+ * word. It stops at the first word after it, so a word joined by a mark, such
+ * as "kein" in "gestern/kein", stays.
+ */
+const halfFirstWord = /^[\p{L}\p{M}\p{N}]+[^\p{L}\p{M}\p{N}]+/u;
+/** The half word a cut left at the end, with what separates it from the word before. */
+const halfLastWord = /[^\p{L}\p{M}\p{N}]+[\p{L}\p{M}\p{N}]+$/u;
 
 const withoutHalfStart = (
   segment: ExcerptSegment,
@@ -136,23 +142,27 @@ const withoutHalfStart = (
   if (segment.match || edge === 'none') {
     return segment;
   }
-  if (edge === 'between' && !sentenceLeftover.test(segment.text)) {
+  if (edge === 'between') {
+    const leftover = sentenceLeftover.exec(segment.text);
+    if (leftover !== null) {
+      return {
+        ...segment,
+        text: `… ${segment.text.slice(leftover[0].length)}`,
+      };
+    }
     // A whole word stays. One with a small letter carries on a sentence
     // whose beginning was left out.
     return smallLetterStart.test(segment.text)
       ? { ...segment, text: `… ${segment.text}` }
       : segment;
   }
-  const space = firstSpace.exec(segment.text);
-  // Without a space the fragment belongs to the found word, such as a quote
-  // mark before it, and stays.
-  if (space === null) {
+  const half = halfFirstWord.exec(segment.text);
+  // Without a word after it the fragment belongs to the found word, such as
+  // the start of a word the found one ends, and stays.
+  if (half === null) {
     return segment;
   }
-  return {
-    ...segment,
-    text: `… ${segment.text.slice(space.index + space[0].length)}`,
-  };
+  return { ...segment, text: `… ${segment.text.slice(half[0].length)}` };
 };
 
 const withoutHalfEnd = (
@@ -165,11 +175,11 @@ const withoutHalfEnd = (
   if (edge === 'between') {
     return { ...segment, text: `${segment.text.trimEnd()} …` };
   }
-  const word = lastWord.exec(segment.text);
-  // Without a space the fragment belongs to the found word and stays.
-  return word === null
+  const half = halfLastWord.exec(segment.text);
+  // Without a word before it the fragment belongs to the found word and stays.
+  return half === null
     ? segment
-    : { ...segment, text: `${segment.text.slice(0, word.index)} …` };
+    : { ...segment, text: `${segment.text.slice(0, half.index)} …` };
 };
 
 const withoutHalfWords = (excerpt: MarkedText): Excerpt => {

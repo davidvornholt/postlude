@@ -230,8 +230,8 @@ it('returns only contributing bounded sources and the day, counted', async () =>
       termIndex: 0,
       matchStart: 4,
       matchLength: 4,
-      before: '',
-      after: '',
+      start: 'none',
+      end: 'none',
     },
   ]);
   expect(match?.texts).toEqual(['The rain fell all night.']);
@@ -319,6 +319,13 @@ const readEvening = (text: string, query: string) =>
 it('shows a note whole from its first word to its last, such as "kein"', async () => {
   const note =
     'kein Problem mit dem Termin, und danach war der Abend still, bis alle im Haus schliefen';
+  expect(await readEvening(note, 'problem')).toEqual([
+    note.replace('Problem', '[Problem]'),
+  ]);
+});
+
+it('shows a note whole when a character beyond U+FFFF comes before the found word', async () => {
+  const note = 'kein 😀 Problem mit dem Termin';
   expect(await readEvening(note, 'problem')).toEqual([
     note.replace('Problem', '[Problem]'),
   ]);

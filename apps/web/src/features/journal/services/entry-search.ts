@@ -3,6 +3,7 @@ import { SqlClient } from 'effect/sql';
 import { journalReadError } from '../errors/journal-errors.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { JournalDateSchema } from '../schemas/entry.ts';
+import { ExcerptEdge } from '../search-contract.ts';
 import {
   excerptCharacters,
   leadingContext,
@@ -21,10 +22,10 @@ export const SearchEvidence = Schema.Struct({
   termIndex: Schema.Number,
   matchStart: Schema.Number,
   matchLength: Schema.Number,
-  /** The character just before the text, or nothing where its source begins. */
-  before: Schema.String,
-  /** The character just after the text, or nothing where its source ends. */
-  after: Schema.String,
+  /** How the text's start meets its source. */
+  start: ExcerptEdge,
+  /** How the text's end meets its source. */
+  end: ExcerptEdge,
 });
 const SearchRow = Schema.Struct({
   date: JournalDateSchema,
@@ -144,7 +145,7 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             union all
             select 'day-report',
               substring(report_text from greatest(0, match_at - ${leadingContext}) + 1 for ${excerptCharacters}),
-              least(match_at, ${leadingContext}), char_length(word), 1, match_at
+              least(match_at, ${leadingContext}), char_length(word), 1, match_at <= ${leadingContext}
             from (
               select report_text,
                 regexp_instr(folded, pattern, 1, 1, 0, '', 1) - 1 as match_at,
@@ -173,8 +174,13 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
           cross join (values ('evening'), ('scripture-notes'), ('passage-reference')${reportSource}) as source(kind)
           cross join lateral (
             (select evidence.kind, evidence.excerpt, evidence.match_start, evidence.match_length, evidence.anchor_length,
-              evidence.position
-            from entry_search_evidence as evidence
+              -- The writer counts \`position\` in UTF-16 code units and the
+              -- excerpt in characters, so the excerpt's text before the match
+              -- is measured in UTF-16 too: a character beyond U+FFFF is two.
+              evidence.position = char_length(lead) + char_length(regexp_replace(lead, '[^\\U00010000-\\U0010FFFF]', '', 'g'))
+                as begins_text
+            from entry_search_evidence as evidence,
+              substring(evidence.excerpt from 1 for evidence.match_start) as lead
             where evidence.entry_date = matched.entry_date and evidence.kind = source.kind
               and evidence.token collate "C" >= requested.term collate "C"
               and evidence.token collate "C" < (requested.term || chr(1114111)) collate "C"
@@ -187,14 +193,15 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             else anchor_length end as budget from windows
         ), positioned as (
           -- A window keeps one character of its stored excerpt outside itself
-          -- wherever that excerpt was cut from a longer text, so the reader
-          -- can tell whether the window's edge split a word. A stored excerpt
+          -- wherever that excerpt was cut from a longer text, so the query can
+          -- tell whether the window's edge split a word. A stored excerpt
           -- begins its text when the match is as far into both, and it ends
-          -- its text when it is shorter than the most an excerpt holds. Neither
-          -- edge gives up a character of the match, and a passage reference is
-          -- shown whole, so its window is left as it is.
+          -- its text when it is shorter than the most an excerpt holds; one
+          -- that is exactly that long is taken as cut. Neither edge gives up a
+          -- character of the match, and a passage reference is shown whole, so
+          -- its window is left as it is.
           select *, greatest(
-              case when kind <> 'passage-reference' and match_start > 0 and match_start <> position then 1 else 0 end,
+              case when kind <> 'passage-reference' and match_start > 0 and not begins_text then 1 else 0 end,
               match_start - (budget - anchor_length) / 4
             ) as start_at,
             char_length(excerpt) - case
@@ -203,9 +210,16 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
               else 0 end as end_limit
           from budgeted
         ), bounded as (
+          -- How each edge meets the text: 'none' where the text begins or ends
+          -- there, 'within' where the cut split a word, else 'between'. Only
+          -- this answer leaves the database, not the characters outside.
           select *, substring(excerpt from start_at + 1 for end_at - start_at) as bounded_text,
-            case when start_at > 0 then substring(excerpt from start_at for 1) else '' end as before,
-            case when end_at < char_length(excerpt) then substring(excerpt from end_at + 1 for 1) else '' end as after
+            case when start_at = 0 then 'none'
+              when substring(excerpt from start_at for 2) collate "pg_c_utf8" ~ '^[[:alnum:]]{2}$' then 'within'
+              else 'between' end as start_edge,
+            case when end_at >= char_length(excerpt) then 'none'
+              when substring(excerpt from end_at for 2) collate "pg_c_utf8" ~ '^[[:alnum:]]{2}$' then 'within'
+              else 'between' end as end_edge
           from positioned cross join lateral (select least(start_at + budget, end_limit) as end_at) as window_end
         ), text_windows as materialized (
           select entry_date, bounded_text,
@@ -222,7 +236,7 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             'kind', kind, 'textIndex', text_windows.text_index, 'termIndex', term_index,
             'matchStart', match_start - start_at,
             'matchLength', greatest(0, least(match_length, char_length(bounded.bounded_text) - (match_start - start_at))),
-            'before', bounded.before, 'after', bounded.after
+            'start', bounded.start_edge, 'end', bounded.end_edge
           ) order by kind, term_index) as evidence
         from bounded
         join text_windows on text_windows.entry_date = bounded.entry_date and text_windows.bounded_text = bounded.bounded_text
