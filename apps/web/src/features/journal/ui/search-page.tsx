@@ -29,7 +29,7 @@ import { searchQueryLengthLimit } from '../search-contract.ts';
 import {
   forgetSearch,
   rememberedSearch,
-  rememberSearch,
+  searchAsked,
 } from '../search-memory.ts';
 import type { JournalStreetView } from '../services/calendar-fns.ts';
 import { searchResponseOf } from '../services/search-response.ts';
@@ -88,6 +88,7 @@ export const SearchPage = ({ search, street, view }: SearchPageProps) => {
       return;
     }
     setState((current) => pendingFrom(current, nextQuery));
+    const rememberAnswer = searchAsked();
     try {
       const response = searchResponseOf(
         await search({
@@ -99,7 +100,7 @@ export const SearchPage = ({ search, street, view }: SearchPageProps) => {
       );
       if (response.state === 'answered') {
         if (wasAsked(response.results)) {
-          rememberSearch(response.results);
+          rememberAnswer(response.results);
         } else {
           forgetSearch();
         }

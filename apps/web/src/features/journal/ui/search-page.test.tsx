@@ -21,7 +21,7 @@ import {
 } from '#/shared/testing/rendered-html.ts';
 import { journalLanguage } from '../journal-language.ts';
 import type { SearchHit, SearchResults } from '../search-contract.ts';
-import { forgetSearch, rememberSearch } from '../search-memory.ts';
+import { forgetSearch, searchAsked } from '../search-memory.ts';
 import { searchTerms } from '../search-query.ts';
 import type { JournalStreetView } from '../services/calendar-fns.ts';
 import { searchHitFixture } from '../testing/search-hit-fixture.ts';
@@ -330,7 +330,7 @@ it('marks the house whose month is listed, and offers every day again', async ()
  * although the address never held the words.
  */
 it('opens on the last answer when the reader comes back to it', async () => {
-  rememberSearch(
+  searchAsked()(
     answered('rain', [hit('2026-03-01', 'The rain fell all night.', rain)]),
   );
   try {

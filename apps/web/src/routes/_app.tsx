@@ -24,7 +24,7 @@ import {
   isJournalDate,
   type JournalDate,
 } from '#/features/journal/journal-day.ts';
-import { forgetSearch } from '#/features/journal/search-memory.ts';
+import { forgetSearchAtSignOut } from '#/features/journal/search-memory.ts';
 import { InsightsNavigationFailure } from '#/features/journal/ui/insights-navigation-failure.tsx';
 import { zoomOut } from '#/features/journal/ui/zoom.ts';
 import { authClient } from '#/shared/auth/auth-client.ts';
@@ -88,7 +88,7 @@ const AppShell = () => {
     onSuccess: () => {
       // The last search answer holds lines of the journal, and this step to
       // the sign-in page does not reload the script that remembers it.
-      forgetSearch();
+      forgetSearchAtSignOut();
       return router.navigate({ to: '/login' });
     },
     onSettled: () => {

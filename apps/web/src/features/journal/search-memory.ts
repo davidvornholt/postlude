@@ -8,17 +8,36 @@ import type { SearchResults } from './search-contract.ts';
  *
  * Only the browser writes here, from the search page's own handlers. The
  * server shares its modules between requests, so it must never hold an
- * answer, and it never does: nothing calls `rememberSearch` while rendering.
+ * answer, and it never does: nothing asks a search while rendering.
  */
-const memory: { answer: SearchResults | undefined } = { answer: undefined };
-
-export const rememberSearch = (answer: SearchResults): void => {
-  memory.answer = answer;
+const memory: { answer: SearchResults | undefined; signOuts: number } = {
+  answer: undefined,
+  signOuts: 0,
 };
 
-/** Signing out, or an answer to no words, leaves nothing to come back to. */
+/**
+ * Called when a search is asked. The function it returns remembers the
+ * answer, unless the reader signed out while the answer was on its way: an
+ * answer that arrives after that would put lines of the journal back.
+ */
+export const searchAsked = (): ((answer: SearchResults) => void) => {
+  const signOutsWhenAsked = memory.signOuts;
+  return (answer) => {
+    if (memory.signOuts === signOutsWhenAsked) {
+      memory.answer = answer;
+    }
+  };
+};
+
+/** An answer to no words, or none at all, leaves nothing to come back to. */
 export const forgetSearch = (): void => {
   memory.answer = undefined;
+};
+
+/** Signing out forgets the answer and every answer still on its way. */
+export const forgetSearchAtSignOut = (): void => {
+  memory.signOuts += 1;
+  forgetSearch();
 };
 
 export const rememberedSearch = (): SearchResults | undefined => memory.answer;
