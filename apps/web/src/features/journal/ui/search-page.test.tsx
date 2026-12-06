@@ -300,6 +300,14 @@ it('builds a house for a found day older than the first written one', async () =
   expect(plainText(html)).not.toContain('November 2024');
 });
 
+it('builds a house for a found day in a year after the one the page was loaded in', async () => {
+  const html = await render(
+    answered('kestrel', [], { found: ['2027-01-01'], limited: true }),
+  );
+  expect(html).toContain('value="2027-01"');
+  expect(plainText(html)).toContain('January 2027, 1 day found');
+});
+
 it('has no buttons on the street before anything is asked', async () => {
   const html = await render(answered(''));
   expect(html).not.toContain('name="month"');

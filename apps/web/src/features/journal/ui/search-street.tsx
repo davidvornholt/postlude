@@ -267,13 +267,15 @@ export const SearchStreet = ({
   street,
   onChoose,
 }: SearchStreetProps) => {
-  // The street begins with the first written day. A day found through its
-  // report alone can be older than that, and it needs a house too.
+  // The street runs from the first written day to today. A day found through
+  // its report alone can be older than that, and a day written after this
+  // page was loaded can be newer. Each needs a house too.
   const firstWritten = street.earliest ?? street.today;
-  const [firstDay = firstWritten] = [
-    firstWritten,
-    ...(answer?.found ?? []),
-  ].sort((a, b) => a.localeCompare(b));
+  const shown = [firstWritten, street.today, ...(answer?.found ?? [])].sort(
+    (a, b) => a.localeCompare(b),
+  );
+  const firstDay = shown[0] ?? firstWritten;
+  const lastDay = shown.at(-1) ?? street.today;
   const lights: StreetLights = {
     dayOn: new Map(street.days.map((day) => [day.date, day])),
     found: answer === undefined ? undefined : new Set(answer.found),
@@ -285,7 +287,7 @@ export const SearchStreet = ({
     const month = journalMonthOf(date);
     foundIn.set(month, (foundIn.get(month) ?? 0) + 1);
   }
-  const lastYear = journalYearOf(street.today);
+  const lastYear = journalYearOf(lastDay);
   const years = Array.from(
     { length: lastYear - journalYearOf(firstDay) + 1 },
     (_unused, index) => lastYear - index,
