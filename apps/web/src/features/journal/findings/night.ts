@@ -60,6 +60,24 @@ const thinned = (lights: ReadonlyArray<LightCode>, per: number): string => {
   ).join('');
 };
 
+/** The start of the quarter most days were closed in, the earliest of a tie. */
+const busiestQuarter = (days: ReadonlyArray<Closed>): number => {
+  const counts = new Map<number, number>();
+  for (const day of days) {
+    const start = Math.floor(day.closeMinute / quarter) * quarter;
+    counts.set(start, (counts.get(start) ?? 0) + 1);
+  }
+  let busiest = 0;
+  let most = 0;
+  for (const [start, count] of counts) {
+    if (count > most || (count === most && start < busiest)) {
+      busiest = start;
+      most = count;
+    }
+  }
+  return busiest;
+};
+
 /** Requires at least one closed day. */
 export const nightPictureOf = (days: ReadonlyArray<Closed>): Picture => {
   const { from, to } = nightAxisOf(days);
@@ -88,5 +106,6 @@ export const nightPictureOf = (days: ReadonlyArray<Closed>): Picture => {
     ),
     per,
     usual: median(days.map((day) => day.closeMinute)),
+    busiest: busiestQuarter(days),
   };
 };

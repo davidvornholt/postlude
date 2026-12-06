@@ -29,12 +29,7 @@ const isLight = (code: string): code is LightCode => code in lightClass;
 
 const nameOf = (night: Night): string => {
   const end = night.from + night.columns.length * quarter;
-  const fullest = night.columns.reduce(
-    (best, column, index) =>
-      column.length > (night.columns[best]?.length ?? 0) ? index : best,
-    0,
-  );
-  const busiest = night.from + fullest * quarter;
+  const { busiest } = night;
   return `Close times between ${clockLabel(night.from)} and ${clockLabel(end)}. The usual time is ${clockLabel(night.usual)}, and most days were closed between ${clockLabel(busiest)} and ${clockLabel(busiest + quarter)}.`;
 };
 
