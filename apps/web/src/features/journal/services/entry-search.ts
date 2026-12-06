@@ -21,6 +21,10 @@ export const SearchEvidence = Schema.Struct({
   termIndex: Schema.Number,
   matchStart: Schema.Number,
   matchLength: Schema.Number,
+  /** The character just before the text, or nothing where its source begins. */
+  before: Schema.String,
+  /** The character just after the text, or nothing where its source ends. */
+  after: Schema.String,
 });
 const SearchRow = Schema.Struct({
   date: JournalDateSchema,
@@ -140,7 +144,7 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             union all
             select 'day-report',
               substring(report_text from greatest(0, match_at - ${leadingContext}) + 1 for ${excerptCharacters}),
-              least(match_at, ${leadingContext}), char_length(word), 1
+              least(match_at, ${leadingContext}), char_length(word), 1, match_at
             from (
               select report_text,
                 regexp_instr(folded, pattern, 1, 1, 0, '', 1) - 1 as match_at,
@@ -168,7 +172,8 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
           join term_days on term_days.entry_date = matched.entry_date and term_days.term_index = requested.term_index
           cross join (values ('evening'), ('scripture-notes'), ('passage-reference')${reportSource}) as source(kind)
           cross join lateral (
-            (select evidence.kind, evidence.excerpt, evidence.match_start, evidence.match_length, evidence.anchor_length
+            (select evidence.kind, evidence.excerpt, evidence.match_start, evidence.match_length, evidence.anchor_length,
+              evidence.position
             from entry_search_evidence as evidence
             where evidence.entry_date = matched.entry_date and evidence.kind = source.kind
               and evidence.token collate "C" >= requested.term collate "C"
@@ -181,9 +186,27 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
             then anchor_length + ((${searchResultByteBudget} - minimum_bytes) / (4 * window_count))::integer
             else anchor_length end as budget from windows
         ), positioned as (
-          select *, greatest(0, match_start - (budget - anchor_length) / 4) as start_at from budgeted
+          -- A window keeps one character of its stored excerpt outside itself
+          -- wherever that excerpt was cut from a longer text, so the reader
+          -- can tell whether the window's edge split a word. A stored excerpt
+          -- begins its text when the match is as far into both, and it ends
+          -- its text when it is shorter than the most an excerpt holds. Neither
+          -- edge gives up a character of the match, and a passage reference is
+          -- shown whole, so its window is left as it is.
+          select *, greatest(
+              case when kind <> 'passage-reference' and match_start > 0 and match_start <> position then 1 else 0 end,
+              match_start - (budget - anchor_length) / 4
+            ) as start_at,
+            char_length(excerpt) - case
+              when kind <> 'passage-reference' and char_length(excerpt) >= ${excerptCharacters}
+                and match_start + match_length < char_length(excerpt) then 1
+              else 0 end as end_limit
+          from budgeted
         ), bounded as (
-          select *, substring(excerpt from start_at + 1 for budget) as bounded_text from positioned
+          select *, substring(excerpt from start_at + 1 for end_at - start_at) as bounded_text,
+            case when start_at > 0 then substring(excerpt from start_at for 1) else '' end as before,
+            case when end_at < char_length(excerpt) then substring(excerpt from end_at + 1 for 1) else '' end as after
+          from positioned cross join lateral (select least(start_at + budget, end_limit) as end_at) as window_end
         ), text_windows as materialized (
           select entry_date, bounded_text,
             (row_number() over (partition by entry_date order by bounded_text) - 1)::integer as text_index
@@ -198,7 +221,8 @@ export class EntrySearch extends Context.Service<EntrySearch>()(
           jsonb_agg(jsonb_build_object(
             'kind', kind, 'textIndex', text_windows.text_index, 'termIndex', term_index,
             'matchStart', match_start - start_at,
-            'matchLength', greatest(0, least(match_length, char_length(bounded.bounded_text) - (match_start - start_at)))
+            'matchLength', greatest(0, least(match_length, char_length(bounded.bounded_text) - (match_start - start_at))),
+            'before', bounded.before, 'after', bounded.after
           ) order by kind, term_index) as evidence
         from bounded
         join text_windows on text_windows.entry_date = bounded.entry_date and text_windows.bounded_text = bounded.bounded_text

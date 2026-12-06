@@ -28,6 +28,21 @@ const SearchExcerptSegment = Schema.Struct({
 });
 export type ExcerptSegment = Schema.Schema.Type<typeof SearchExcerptSegment>;
 
+/**
+ * How an excerpt's edge meets the rest of its text: `none` where the text
+ * begins or ends there, `between` where text was left out between two words,
+ * and `within` where the cut split a word.
+ */
+const ExcerptEdge = Schema.Literals(['none', 'between', 'within']);
+export type ExcerptEdge = Schema.Schema.Type<typeof ExcerptEdge>;
+
+const SearchExcerpt = Schema.Struct({
+  segments: Schema.Array(SearchExcerptSegment),
+  start: ExcerptEdge,
+  end: ExcerptEdge,
+});
+export type SearchExcerpt = Schema.Schema.Type<typeof SearchExcerpt>;
+
 /** Where a matched word was found. `day-report` is /wrap's text, not David's. */
 export const SearchHitSourceKind = Schema.Literals([
   'evening',
@@ -42,7 +57,7 @@ export type SearchHitSourceKind = Schema.Schema.Type<
 export const SearchHitSource = Schema.Struct({
   kind: SearchHitSourceKind,
   /** One excerpt per matched term, so distant terms remain visible. */
-  excerpts: Schema.Array(Schema.Array(SearchExcerptSegment)),
+  excerpts: Schema.Array(SearchExcerpt),
 });
 export type SearchHitSource = Schema.Schema.Type<typeof SearchHitSource>;
 
@@ -75,10 +90,24 @@ export const SearchResults = Schema.Struct({
 });
 export type SearchResults = Schema.Schema.Type<typeof SearchResults>;
 
+const wordCharacter = /[\p{L}\p{M}\p{N}]/u;
+
+/** How the text meets the character outside it, `outside` being '' at the source's edge. */
+const edgeOf = (outside: string, inside: string | undefined): ExcerptEdge => {
+  if (outside === '') {
+    return 'none';
+  }
+  return wordCharacter.test(outside) &&
+    inside !== undefined &&
+    wordCharacter.test(inside)
+    ? 'within'
+    : 'between';
+};
+
 const excerptOf = (
   text: string,
   evidence: ReadonlyArray<SearchMatch['evidence'][number]>,
-): SearchHitSource['excerpts'][number] => {
+): SearchExcerpt => {
   const characters = Array.from(text);
   const ranges = evidence
     .map(({ matchStart, matchLength }) => ({
@@ -104,7 +133,12 @@ const excerptOf = (
     }
   }
   append(cursor, characters.length, false);
-  return segments;
+  const [first] = evidence;
+  return {
+    segments,
+    start: edgeOf(first?.before ?? '', characters[0]),
+    end: edgeOf(first?.after ?? '', characters.at(-1)),
+  };
 };
 
 /** Only verified source coordinates are highlighted: a cropped suffix is not a new token. */

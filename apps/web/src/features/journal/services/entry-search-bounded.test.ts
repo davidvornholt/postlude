@@ -60,8 +60,8 @@ it('bounds 50 three-source Unicode results while retaining distant prefix eviden
     ]);
     for (const source of hit.sources) {
       const highlights = source.excerpts
-        .flatMap((excerpt) =>
-          excerpt
+        .flatMap(({ segments }) =>
+          segments
             .filter(({ match: matched }) => matched)
             .map(({ text }) => text),
         )
@@ -70,7 +70,9 @@ it('bounds 50 three-source Unicode results while retaining distant prefix eviden
       expect(highlights).toContain('Σίσυφος');
       expect(highlights).toContain('𐐀𐐨');
       expect(
-        source.excerpts.flat().some(({ text }) => loneSurrogate.test(text)),
+        source.excerpts
+          .flatMap(({ segments }) => segments)
+          .some(({ text }) => loneSurrogate.test(text)),
       ).toBe(false);
     }
   }
@@ -175,7 +177,7 @@ it.each([
     const hit = matches[0] && searchHitOf(matches[0]);
     expect(
       hit?.sources.every(({ excerpts }) =>
-        excerpts.every((excerpt) => excerpt.some(({ match }) => match)),
+        excerpts.every(({ segments }) => segments.some(({ match }) => match)),
       ),
     ).toBe(true);
   },
@@ -197,7 +199,7 @@ it('does not turn a cropped word suffix into a prefix highlight', async () => {
   }
   const marked = searchHitOf(match).sources.flatMap(({ excerpts }) =>
     excerpts
-      .flat()
+      .flatMap(({ segments }) => segments)
       .filter(({ match: isMarked }) => isMarked)
       .map(({ text }) => text),
   );
@@ -229,7 +231,7 @@ it('retains the actual Unicode token when a combined grapheme is cropped', async
   expect(hit.sources).toHaveLength(2);
   for (const source of hit.sources) {
     const highlighted = source.excerpts
-      .flat()
+      .flatMap(({ segments }) => segments)
       .filter(({ match: matched }) => matched)
       .map(({ text }) => text);
     expect(highlighted).toContain('ष');
@@ -258,7 +260,7 @@ it('keeps token evidence after an arbitrarily long grapheme prefix', async () =>
   for (const source of hit.sources) {
     expect(
       source.excerpts
-        .flat()
+        .flatMap(({ segments }) => segments)
         .filter(({ match: matched }) => matched)
         .map(({ text }) => text),
     ).toContain('foo');
@@ -290,7 +292,7 @@ it('retains every source character needed by a composed canonical match', async 
   for (const source of hit.sources) {
     expect(
       source.excerpts
-        .flat()
+        .flatMap(({ segments }) => segments)
         .filter(({ match: matched }) => matched)
         .map(({ text }) => text),
     ).toContain('J\u030c');
@@ -316,7 +318,7 @@ it('retains a canonical match composed across arbitrarily many intervening marks
   for (const source of searchHitOf(match).sources) {
     expect(
       source.excerpts
-        .flat()
+        .flatMap(({ segments }) => segments)
         .filter(({ match: matched }) => matched)
         .map(({ text }) => text),
     ).toContain('ǰ');

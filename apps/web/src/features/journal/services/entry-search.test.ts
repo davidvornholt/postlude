@@ -12,6 +12,8 @@
 import { expect, it } from 'bun:test';
 import { Effect } from 'effect';
 
+import { searchHitOf } from '../search-contract.ts';
+import { readableExcerpts } from '../search-excerpt.ts';
 import { searchTerms } from '../search-query.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
 import { type SearchSpan, writingOnly } from './entry-search.ts';
@@ -22,6 +24,9 @@ const { withJournal } = journalDatabase();
 const plenty = 20;
 
 const asked = (query: string) => searchTerms(query);
+
+/** Only whole words around the found one, with an ellipsis where text was left out. */
+const wholeWordsAroundProblem = /^… (?:Wort )+\[Problem\](?: Wort)+ …$/u;
 
 const datesFor = (query: string, limit = plenty) =>
   withJournal(({ entries, search }) =>
@@ -225,6 +230,8 @@ it('returns only contributing bounded sources and the day, counted', async () =>
       termIndex: 0,
       matchStart: 4,
       matchLength: 4,
+      before: '',
+      after: '',
     },
   ]);
   expect(match?.texts).toEqual(['The rain fell all night.']);
@@ -288,4 +295,39 @@ it('finds a reference by its English and German names and keyboard aliases', asy
   for (const label of labels) {
     expect(label).toContain('12:5-13');
   }
+});
+
+/** A day's evening excerpts as a reader sees them, found words in brackets. */
+const readEvening = (text: string, query: string) =>
+  withJournal(({ entries, search }) =>
+    Effect.gen(function* () {
+      yield* entries.save(draft('2026-03-01', text));
+      const [match] = yield* search.search(asked(query), plenty);
+      const source = match && searchHitOf(match).sources[0];
+      return source === undefined
+        ? []
+        : readableExcerpts(source.excerpts, source.kind).map((segments) =>
+            segments
+              .map(({ match: found, text: part }) =>
+                found ? `[${part}]` : part,
+              )
+              .join(''),
+          );
+    }),
+  );
+
+it('shows a note whole from its first word to its last, such as "kein"', async () => {
+  const note =
+    'kein Problem mit dem Termin, und danach war der Abend still, bis alle im Haus schliefen';
+  expect(await readEvening(note, 'problem')).toEqual([
+    note.replace('Problem', '[Problem]'),
+  ]);
+});
+
+it('leaves out only the words a cut deep in a note split', async () => {
+  const wordsBefore = 30;
+  const wordsAfter = 60;
+  const note = `${'Wort '.repeat(wordsBefore)}Problem${' Wort'.repeat(wordsAfter)}`;
+  const [excerpt = ''] = await readEvening(note, 'problem');
+  expect(excerpt).toMatch(wholeWordsAroundProblem);
 });

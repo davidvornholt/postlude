@@ -207,7 +207,7 @@ const search = (query: string, limit: number) =>
         words: hit.words,
         sources: hit.sources.map((source) => ({
           source: source.kind,
-          snippets: source.excerpts.map((segments) =>
+          snippets: source.excerpts.map(({ segments }) =>
             segments.map((segment) => segment.text).join(''),
           ),
         })),
