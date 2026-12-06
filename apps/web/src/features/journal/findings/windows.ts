@@ -79,7 +79,8 @@ const topShare = 0.95;
 
 /**
  * A height for each day as its value against nearly the largest across every
- * row of the picture, so the rows share one scale.
+ * row of the picture, so the rows share one scale. Where nearly every value is
+ * zero, the largest sets the scale instead, so a day with a value stays lit.
  */
 export const heightBy = <Day>(
   days: ReadonlyArray<Day>,
@@ -89,7 +90,8 @@ export const heightBy = <Day>(
     const value = measure(day);
     return value === null ? [] : [value];
   });
-  const top = quantile(values, topShare);
+  const nearlyTop = quantile(values, topShare);
+  const top = nearlyTop > 0 ? nearlyTop : Math.max(0, ...values);
   return (day) => {
     const value = measure(day);
     if (value === null || top <= 0) {
