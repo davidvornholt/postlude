@@ -7,7 +7,11 @@ import { migrateJournalDatabase } from './journal-migration.ts';
 const databaseUpgradeTimeout = 30_000;
 const withPages = '0014_day_report_document';
 const metrics = JSON.stringify({ day: '2026-03-01' });
-const document = JSON.stringify({ version: 1, blocks: [] });
+const convertedDocument = {
+  version: 1,
+  blocks: [{ kind: 'paragraph', text: ['Merged the parser refactor.'] }],
+};
+const document = JSON.stringify(convertedDocument);
 
 // The pages /wrap stored before documents go. A converted day keeps its
 // document, its text and its search, and a day that is still only a page
@@ -60,7 +64,7 @@ it(
       expect(converted.rows).toEqual([
         {
           text: 'Merged the parser refactor.',
-          document: { version: 1, blocks: [] },
+          document: convertedDocument,
           found: true,
         },
       ]);
@@ -87,8 +91,8 @@ it(
           values ('2026-03-04', '{"version":1,"blocks":[]}'::jsonb)`,
         `insert into agent_area (
           entry_date, day_metrics, metrics_version, report_document, report_text,
-          report_model, report_generated_at
-        ) values ('2026-03-05', '{}'::jsonb, 2, '[]'::jsonb, '', 'wrap-model', now())`,
+          report_text_version, report_model, report_generated_at
+        ) values ('2026-03-05', '{}'::jsonb, 2, '[]'::jsonb, '', 2, 'wrap-model', now())`,
       ];
       await Promise.all(
         halves.map((half) => expect(upgrade.query(half)).rejects.toThrow()),

@@ -8,7 +8,9 @@
  * each area, and the card a mark shows. A mark carries only what its card may
  * say: a sent mail's subject, the titles of the user's own windows, and the
  * label of a moment the wrapping agent picked, but never a word of a prompt or
- * a conversation. The report's text and search leave them out.
+ * a conversation. The report's text, which search and the agent note read,
+ * takes what the marks name but leaves out window titles and apps
+ * (`day-report-reader.ts`).
  *
  * A block may list its areas in `areas`, and Postlude colors each area by its
  * place in that list. A screen or focus mark names its own area, and a row

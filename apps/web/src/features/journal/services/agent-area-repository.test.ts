@@ -116,9 +116,9 @@ it('refuses a document stored without its words, or one that is not an object', 
         sql`
         insert into agent_area (
           entry_date, day_metrics, metrics_version, report_document, report_text,
-          report_model, report_generated_at
+          report_text_version, report_model, report_generated_at
         )
-        values (${day}, ${metrics}::jsonb, 1, '[1]'::jsonb, 'x', 'm', now())
+        values (${day}, ${metrics}::jsonb, 1, '[1]'::jsonb, 'x', 2, 'm', now())
       `,
       );
       return { withoutText, notAnObject };

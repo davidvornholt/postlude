@@ -22,6 +22,8 @@ export const searchProjectionColumnsMigrationTag =
 
 export const searchEvidenceMigrationTag = '0006_fuzzy_the_leader';
 
+export const reportTextVersionMigrationTag = '0017_report_text_version';
+
 export type ApplicationMigration = {
   readonly afterTag: string;
   readonly run: (pool: Pool) => Promise<void>;

@@ -9,7 +9,11 @@
  *
  * `reportPlainText` is the report's words, which Postlude stores beside the
  * document for search and, without focus (`day-report-for-note.ts`), gives the
- * agent note as /wrap's account of the day.
+ * agent note as /wrap's account of the day. They include what the timeline
+ * names, such as threads, pull requests, appointments, sent mail and moments,
+ * after the rest of the report, so a note that has to cut a long report cuts
+ * those first. The window titles and apps a timeline was built from stay out:
+ * there are hundreds a day, and they say little that the names don't.
  */
 
 import { Option, Schema } from 'effect';
@@ -24,6 +28,10 @@ import {
   type TileValue,
 } from './schemas/day-report-blocks.ts';
 import { richTextPlain } from './schemas/day-report-text.ts';
+import type {
+  TimelineBlock,
+  TimelineMark,
+} from './schemas/day-report-timeline.ts';
 
 /** A block this Postlude can't read, with the words it held. */
 export type FallbackBlock = {
@@ -170,13 +178,74 @@ const blockWords = (block: ReadBlock): ReadonlyArray<string> => {
 };
 
 /**
- * The report's words in reading order, as one line, for search and the agent
- * note. Links keep their words and lose their addresses, as the text of a
- * stored page did.
+ * The version of what `reportPlainText` takes from a report. Raise it when
+ * that changes, and the journal migration writes the stored text again.
+ */
+export const reportTextVersion = 2;
+
+const pullRequestWords = (pullRequest: {
+  readonly repository: string;
+  readonly number?: number;
+  readonly title: string;
+}): ReadonlyArray<string> => [
+  pullRequest.number === undefined
+    ? pullRequest.repository
+    : `${pullRequest.repository}#${String(pullRequest.number)}`,
+  pullRequest.title,
+];
+
+/** What a mark names, without the window titles and apps behind it. */
+const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
+  switch (mark.kind) {
+    case 'part':
+      return [mark.title ?? ''];
+    case 'screen':
+      return [...(mark.projects ?? []), ...(mark.threads ?? [])];
+    case 'run':
+      return (mark.pullRequests ?? []).flatMap(pullRequestWords);
+    case 'appointment':
+      return [mark.title];
+    case 'pullRequest':
+      return [...pullRequestWords(mark), mark.summary ?? ''];
+    case 'mail':
+      return [mark.subject ?? ''];
+    case 'moment':
+      return [mark.label];
+    default:
+      return [];
+  }
+};
+
+const timelinesIn = (block: ReadBlock): ReadonlyArray<TimelineBlock> => {
+  if (block.kind === 'section') {
+    return block.blocks.flatMap(timelinesIn);
+  }
+  return block.kind === 'timeline' ? [block] : [];
+};
+
+/** What the report's timelines name, each name once, in the order drawn. */
+const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [
+  ...new Set(
+    document.blocks
+      .flatMap(timelinesIn)
+      .flatMap((timeline) => timeline.groups)
+      .flatMap((group) => group.rows)
+      .flatMap((row) => [
+        row.label,
+        row.note ?? '',
+        ...row.marks.flatMap(markWords),
+      ])
+      .filter((name) => name !== ''),
+  ),
+];
+
+/**
+ * The report's words in reading order, then what its timelines name, as one
+ * line, for search and the agent note. Links keep their words and lose their
+ * addresses, as the text of a stored page did.
  */
 export const reportPlainText = (document: ReadDocument): string =>
-  document.blocks
-    .flatMap(blockWords)
+  [...document.blocks.flatMap(blockWords), ...timelineNames(document)]
     .join(' ')
     .normalize('NFKC')
     .replace(/\s+/gu, ' ')
