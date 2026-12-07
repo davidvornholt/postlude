@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'bun:test';
 
-import { agentNotePromptOf, dayReportLimit } from './agent-note-prompt.ts';
+import { addressWordLimit, agentNotePromptOf } from './agent-note-prompt.ts';
 import {
   agentNoteInput,
   dayMetricsFor,
@@ -36,7 +36,6 @@ describe('the day report as the model is given it', () => {
       'opened a pull request: [link] 13:00–14:15',
     );
     expect(data.dayReport).not.toContain('https://');
-    expect(data.dayReportCut).toBe(false);
   });
 
   it('gives the rest as before when the day has no report', () => {
@@ -92,6 +91,7 @@ describe('the day report as the model is given it', () => {
     ['[reset](/a(b)?token=SECRET)', '[reset]'],
     ['[reset](/a\\)?token=SECRET)', '[reset]'],
     ['[reset](</a b?token=SECRET>)', '[reset]'],
+    ['[reset](</a<b?token=SECRET>)', '[reset]'],
     ['/api/journal-images/SECRET.png', '[image]'],
   ])('has no address such as %s', (address, shown) => {
     const prompt = agentNotePromptOf(
@@ -129,47 +129,58 @@ describe('the day report as the model is given it', () => {
 });
 
 describe('a long day report as the model is given it', () => {
-  it('is cut when it is long, and says so', () => {
-    const dayReport = 'word '.repeat(dayReportLimit);
-    const data = dataOf(agentNotePromptOf(agentNoteInput({ dayReport })));
-    expect(data.dayReport).toHaveLength(dayReportLimit);
-    expect(data.dayReportCut).toBe(true);
-  });
-
-  it('hides an address the cut splits', () => {
-    const dayReport = `${'x'.repeat(dayReportLimit - 5)} kim.doe@mail.example.test`;
+  it('is given whole, with an address at its end hidden', () => {
+    const dayReport = `${'word '.repeat(100_000)}kim.doe@mail.example.test`;
     const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
-    expect(dataOf(prompt).dayReport).toEndWith(' [add');
+    expect(dataOf(prompt).dayReport).toBe(
+      `${'word '.repeat(100_000)}[address]`,
+    );
     expect(everythingSent(prompt)).not.toContain('kim');
   });
 
-  it('hides a link target the read splits before its closing bracket', () => {
-    const dayReport = `${'word '.repeat(3980)}[reset](</a SECRET-TOKEN${'x'.repeat(2200)}>)`;
+  it('hides every address in it', () => {
+    const address = 'zeb.quarry+wrap@mail.example.test';
+    const dayReport = `${address} https://secret.test/?token=SECRET `.repeat(
+      20_000,
+    );
     const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
-    expect(dataOf(prompt).dayReport).toEndWith(' [reset]');
+    expect(everythingSent(prompt)).not.toMatch(addressPart);
     expect(everythingSent(prompt)).not.toMatch(privatePart);
   });
 
-  it('leaves no part of an email address the read splits', () => {
-    // Hidden addresses shorten the text, so the end of the read falls within
-    // the limit. Each shift puts that end at another place in an address.
-    const address = 'zeb.quarry+wrap@mail.example.test';
-    const addresses = `${address} `.repeat(1000);
-    for (let shift = 0; shift <= address.length; shift += 1) {
-      const dayReport = `${'x'.repeat(shift)} ${addresses}`;
-      const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
-      expect(everythingSent(prompt)).not.toMatch(addressPart);
-    }
+  it('hides a word too long to read for addresses whole', () => {
+    const address = `secret.test/reset?token=${'x'.repeat(addressWordLimit)}`;
+    const prompt = agentNotePromptOf(
+      agentNoteInput({ dayReport: `Read ${address} twice.` }),
+    );
+    expect(dataOf(prompt).dayReport).toBe('Read [link] twice.');
   });
 
+  it('keeps a long word that holds no address', () => {
+    const dayReport = `Read ${'x-'.repeat(addressWordLimit)} twice.`;
+    const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
+    expect(dataOf(prompt).dayReport).toBe(dayReport);
+  });
+
+  const mebibyte = 1024 * 1024;
+  /** A mebibyte of the unit, repeated. */
+  const mebibyteOf = (unit: string) =>
+    unit.repeat(Math.ceil(mebibyte / unit.length)).slice(0, mebibyte);
+  /** A mebibyte of words as long as the patterns read, made of the unit. */
+  const longWordsOf = (unit: string) =>
+    mebibyteOf(`${unit.repeat(Math.floor(addressWordLimit / unit.length))} `);
+
   it.each([
-    ['repeated dashes', 'a-'.repeat(500_000)],
-    ['unclosed link targets', '[x](< '.repeat(175_000)],
+    ['repeated dashes', mebibyteOf('a-')],
+    ['unclosed link targets', mebibyteOf('[x](< ')],
+    ['path-like hosts', mebibyteOf(',a.b/')],
+    ['long words of dotted names', longWordsOf('a.b-')],
+    ['long words of path-like hosts', longWordsOf(',a.b/')],
   ])('reads a report of a mebibyte of %s quickly', (_, dayReport) => {
     const started = performance.now();
     const data = dataOf(agentNotePromptOf(agentNoteInput({ dayReport })));
     const quickly = 500;
     expect(performance.now() - started).toBeLessThan(quickly);
-    expect(data.dayReportCut).toBe(true);
+    expect(data.dayReport.length).toBeGreaterThan(0);
   });
 });

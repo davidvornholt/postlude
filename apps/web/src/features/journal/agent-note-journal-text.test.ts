@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Lexer } from 'marked';
 
-import { agentNotePromptOf, journalTextLimit } from './agent-note-prompt.ts';
+import { agentNotePromptOf } from './agent-note-prompt.ts';
 import { emptyJournalEntry } from './schemas/entry.ts';
 import { agentNoteInput, noteDay } from './testing/agent-note-input.ts';
 
@@ -231,24 +231,14 @@ describe('the journal text as the model reads it', () => {
     expect(dataOf(prompt).journalText).toBe(journalMarkdown);
   });
 
-  it('is cut when it is long, and says so', () => {
-    const long = 'Wort '.repeat(journalTextLimit);
-    const input = agentNoteInput({
-      entry: { ...emptyJournalEntry(noteDay), journalMarkdown: long },
-    });
-    const data = dataOf(agentNotePromptOf(input));
-    expect(data.journalText).toHaveLength(journalTextLimit);
-    expect(data.journalTextCut).toBe(true);
-  });
-
-  it('hides an address the cut splits', () => {
-    const journalMarkdown = `${'x'.repeat(journalTextLimit - 5)} portal.secret.test/reset?token=SECRET-TOKEN`;
+  it('is given whole, with an address at its end hidden', () => {
+    const journalMarkdown = `${'Wort '.repeat(100_000)}portal.secret.test/reset?token=SECRET-TOKEN`;
     const prompt = agentNotePromptOf(
       agentNoteInput({
         entry: { ...emptyJournalEntry(noteDay), journalMarkdown },
       }),
     );
-    expect(dataOf(prompt).journalText).toEndWith(' [lin');
+    expect(dataOf(prompt).journalText).toBe(`${'Wort '.repeat(100_000)}[link]`);
     expect(everythingSent(prompt)).not.toMatch(privatePart);
   });
 
@@ -256,8 +246,8 @@ describe('the journal text as the model reads it', () => {
     const journalMarkdown = 'a-'.repeat(500_000);
     // The time is measured against lexing the same Markdown on the same
     // machine, so a slow runner slows both. The whole read takes about as long
-    // as lexing; when the address patterns read the whole text, it took over
-    // 400 times as long.
+    // as lexing; when the address patterns read the whole text at once, it
+    // took over 400 times as long.
     const lexingStarted = performance.now();
     Lexer.lex(journalMarkdown);
     const lexing = performance.now() - lexingStarted;
@@ -270,7 +260,7 @@ describe('the journal text as the model reads it', () => {
       ),
     );
     expect(performance.now() - started).toBeLessThan(20 * lexing);
-    expect(data.journalTextCut).toBe(true);
+    expect(data.journalText).toBe(journalMarkdown);
   });
 
   it('cannot close the data tag', () => {

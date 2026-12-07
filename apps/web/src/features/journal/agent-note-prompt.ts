@@ -33,12 +33,6 @@ import type {
   EarlierDay,
 } from './services/agent-note-generator.ts';
 
-/** The longest journal text given to the model, in UTF-16 code units. */
-export const journalTextLimit = 20_000;
-
-/** The longest report text given to the model, in UTF-16 code units. */
-export const dayReportLimit = 20_000;
-
 const weekdays = [
   'Sunday',
   'Monday',
@@ -294,20 +288,28 @@ const leaveOut: ContentReader = () => '';
 const readOnce: ContentReader = (markdown) =>
   blocksTextOf(Lexer.lex(markdown, { gfm: false }), paragraphBreak, leaveOut);
 
-const addressReadAhead = 2000;
-const lastWord = /(?:^|\s)\S*$/u;
-
 /**
- * The part of a text the patterns that hide addresses read. They slow down
- * sharply on long text, so they read it only a little past the limit: far
- * enough to hide an address the cut splits. Where that read ends inside the
- * text, it stops before the word it would split, because the patterns can't
- * tell part of an address from a word.
+ * The longest word the patterns that hide addresses read. They match within a
+ * word, and some slow down sharply as one grows, such as a mebibyte of `a-`,
+ * so they read the text word by word and no word longer than this. Every
+ * address they hide holds a dot, a colon, a slash or an at sign, so a longer
+ * word holding none of those stays, and one holding any goes whole. Such a
+ * word is in practice a link with a long query.
  */
-const addressReadOf = (text: string, limit: number) => {
-  const ahead = text.slice(0, limit + addressReadAhead);
-  return ahead.length < text.length ? ahead.replace(lastWord, '') : ahead;
-};
+export const addressWordLimit = 500;
+const word = /\S+/gu;
+const addressSign = /[./:@]/u;
+
+const withoutAddresses = (
+  text: string,
+  hide: (word: string) => string,
+): string =>
+  text.replace(word, (found) => {
+    if (!addressSign.test(found)) {
+      return found;
+    }
+    return found.length > addressWordLimit ? '[link]' : hide(found);
+  });
 
 /**
  * The journal text as the model reads it. Image addresses point at Postlude's
@@ -323,55 +325,44 @@ const journalTextOf = (markdown: string) => {
     paragraphBreak,
     readOnce,
   ).trim();
-  const read = addressReadOf(text, journalTextLimit);
-  const shown = read
-    .replace(bareAddress, '[link]')
-    .replace(schemelessAddress, '[link]')
-    .replace(storedImageAddress, '[image]');
-  return {
-    journalText: shown.slice(0, journalTextLimit),
-    journalTextCut:
-      read.length < text.length || shown.length > journalTextLimit,
-  };
+  return withoutAddresses(text, (found) =>
+    found
+      .replace(bareAddress, '[link]')
+      .replace(schemelessAddress, '[link]')
+      .replace(storedImageAddress, '[image]'),
+  );
 };
 
 /**
  * A Markdown link or image target, which the report's text can still hold. It
  * runs to the next space, as a bare address does, so a parenthesis inside it
- * can't end it early.
+ * can't end it early. A target in angle brackets holds no `<`, as in the
+ * Markdown the editor reads, which also keeps the pattern from reading to the
+ * end of the line again at each unclosed one.
  */
-const linkTarget = /\]\((?:<[^>\n]*>\)?|\S*)/gu;
+const linkTarget = /\]\((?:<[^<>\n]*>\)?|\S*)/gu;
 const emailAddress =
   /(?<![\w%+.-])[\w%+.-]+@[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]*/giu;
-const unfinishedTarget = /\]\(<[^>\n]*$/u;
 
 /**
  * /wrap's report as the model reads it. A report built from window titles
  * writes link targets, which can carry tokens, in more forms than the journal
  * does, and it can name the people David wrote to by their email addresses.
- * Where the read ends inside the report, it also stops before any
- * angle-bracket link target it would split.
+ * A link target in angle brackets can hold spaces, so those go before the
+ * report is read word by word.
  */
 const dayReportOf = (dayReport: string | null) => {
   const text = dayReport?.trim() ?? '';
   if (text === '') {
-    return { dayReport: null, dayReportCut: false };
+    return null;
   }
-  const addressRead = addressReadOf(text, dayReportLimit);
-  const read =
-    addressRead.length < text.length
-      ? addressRead.replace(unfinishedTarget, ']')
-      : addressRead;
-  const shown = read
-    .replace(linkTarget, ']')
-    .replace(bareAddress, '[link]')
-    .replace(schemelessAddress, '[link]')
-    .replace(emailAddress, '[address]')
-    .replace(storedImageAddress, '[image]');
-  return {
-    dayReport: shown.slice(0, dayReportLimit),
-    dayReportCut: read.length < text.length || shown.length > dayReportLimit,
-  };
+  return withoutAddresses(text.replace(linkTarget, ']'), (found) =>
+    found
+      .replace(bareAddress, '[link]')
+      .replace(schemelessAddress, '[link]')
+      .replace(emailAddress, '[address]')
+      .replace(storedImageAddress, '[image]'),
+  );
 };
 
 /** David approves every change to these instructions before it lands. */
@@ -404,9 +395,6 @@ export type AgentNotePrompt = {
 export const agentNotePromptOf = (input: AgentNoteInput): AgentNotePrompt => {
   const version = comparableVersionOf(input);
   const { dayMetrics } = input.wrap;
-  const { journalText, journalTextCut } = journalTextOf(
-    input.entry.journalMarkdown,
-  );
   const document = {
     date: input.date,
     weekday: weekdayOf(input.date),
@@ -417,9 +405,8 @@ export const agentNotePromptOf = (input: AgentNoteInput): AgentNotePrompt => {
       const earlier = earlierDayOf(day, version);
       return earlier === undefined ? [] : [earlier];
     }),
-    ...dayReportOf(input.dayReport),
-    journalText,
-    journalTextCut,
+    dayReport: dayReportOf(input.dayReport),
+    journalText: journalTextOf(input.entry.journalMarkdown),
   };
   // Nothing in the text may close the tag the document sits in.
   const json = JSON.stringify(document).replaceAll('<', '\\u003c');
