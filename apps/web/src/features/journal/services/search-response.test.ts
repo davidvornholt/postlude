@@ -15,7 +15,13 @@ const results: SearchResults = {
       sources: [
         {
           kind: 'evening',
-          excerpts: [[{ text: 'Rain', match: true, at: 0 }]],
+          excerpts: [
+            {
+              segments: [{ text: 'Rain', match: true, at: 0 }],
+              start: 'none',
+              end: 'none',
+            },
+          ],
         },
       ],
     },
@@ -81,7 +87,13 @@ describe('search server-function response classification', () => {
             sources: [
               {
                 kind: 'evening',
-                excerpts: [[{ text: 'Rain', match: true, at: -1 }]],
+                excerpts: [
+                  {
+                    segments: [{ text: 'Rain', match: true, at: -1 }],
+                    start: 'none',
+                    end: 'none',
+                  },
+                ],
               },
             ],
           },
@@ -99,7 +111,16 @@ describe('search server-function response classification', () => {
           {
             ...results.hits[0],
             sources: [
-              { kind: 'evening', excerpts: [[{ text: 'Rain', at: 0 }]] },
+              {
+                kind: 'evening',
+                excerpts: [
+                  {
+                    segments: [{ text: 'Rain', at: 0 }],
+                    start: 'none',
+                    end: 'none',
+                  },
+                ],
+              },
             ],
           },
         ],

@@ -1,25 +1,32 @@
 import { expect, it } from 'bun:test';
 
-import type { ExcerptSegment } from './search-contract.ts';
+import type { ExcerptEdge, SearchExcerpt } from './search-contract.ts';
 import { readableExcerpts } from './search-excerpt.ts';
 
-const longTail = 'und danach war der Abend still, bis alle im Haus schliefen';
+/**
+ * An excerpt from texts, with a found word wherever a text is in brackets, and
+ * with how its start and end meet the rest of the source.
+ */
+const cut =
+  (start: ExcerptEdge, end: ExcerptEdge) =>
+  (...texts: ReadonlyArray<string>): SearchExcerpt => {
+    let at = 0;
+    const segments = texts.map((raw) => {
+      const match = raw.startsWith('[');
+      const text = match ? raw.slice(1, -1) : raw;
+      const segment = { text, match, at };
+      at += text.length;
+      return segment;
+    });
+    return { segments, start, end };
+  };
 
-/** Segments from texts, with a found word wherever a text is in brackets. */
-const excerpt = (...texts: ReadonlyArray<string>): Array<ExcerptSegment> => {
-  let at = 0;
-  return texts.map((raw) => {
-    const match = raw.startsWith('[');
-    const text = match ? raw.slice(1, -1) : raw;
-    const segment = { text, match, at };
-    at += text.length;
-    return segment;
-  });
-};
+/** An excerpt that holds its source whole. */
+const excerpt = cut('none', 'none');
 
 /** What a reader sees, with every found word back in brackets. */
 const read = (
-  excerpts: ReadonlyArray<ReadonlyArray<ExcerptSegment>>,
+  excerpts: ReadonlyArray<SearchExcerpt>,
   kind: Parameters<typeof readableExcerpts>[1] = 'evening',
 ): ReadonlyArray<string> =>
   readableExcerpts(excerpts, kind).map((segments) =>
@@ -28,50 +35,94 @@ const read = (
 
 it('leaves out a word the cut began in the middle of', () => {
   expect(
-    read([excerpt('eiten Lesen fiel mir der ', '[Kaffee]', ' auf.')]),
+    read([
+      cut('within', 'none')('eiten Lesen fiel mir der ', '[Kaffee]', ' auf.'),
+    ]),
   ).toEqual(['… Lesen fiel mir der [Kaffee] auf.']);
 });
 
 it('leaves out what is left of the sentence before, down to its comma', () => {
   expect(
-    read([excerpt(', freundlicher zu sein. Mit dem ', '[Kaffee]')]),
+    read([
+      cut('between', 'none')(', freundlicher zu sein. Mit dem ', '[Kaffee]'),
+    ]),
   ).toEqual(['… freundlicher zu sein. Mit dem [Kaffee]']);
+});
+
+it('keeps a whole first word with a small letter, such as "kein"', () => {
+  expect(read([excerpt('kein ', '[Problem]', ' mit dem Termin.')])).toEqual([
+    'kein [Problem] mit dem Termin.',
+  ]);
+  expect(
+    read([cut('between', 'none')('kein ', '[Problem]', ' mit dem Termin.')]),
+  ).toEqual(['… kein [Problem] mit dem Termin.']);
 });
 
 it('keeps a beginning that is the beginning of a sentence', () => {
   expect(read([excerpt('Mit dem ', '[Kaffee]', ' am Fenster.')])).toEqual([
     'Mit dem [Kaffee] am Fenster.',
   ]);
+  expect(
+    read([cut('between', 'none')('Mit dem ', '[Kaffee]', ' am Fenster.')]),
+  ).toEqual(['Mit dem [Kaffee] am Fenster.']);
 });
 
 it('never cuts into a found word, or into what is joined to it', () => {
-  expect(read([excerpt('[kaffee]', 'tasse am Fenster.')])).toEqual([
-    '[kaffee]tasse am Fenster.',
-  ]);
-  expect(read([excerpt('„', '[Kaffee]', '“, sagte sie.')])).toEqual([
+  const split = cut('within', 'within');
+  expect(read([split('[kaffee]', 'tasse')])).toEqual(['[kaffee]tasse']);
+  expect(read([split('„', '[Kaffee]', '“, sagte sie.')])).toEqual([
     '„[Kaffee]“, sagte sie.',
   ]);
 });
 
-it('leaves out a word a long excerpt was cut in the middle of', () => {
+it('leaves out only the split word where a mark joins it to the next', () => {
   expect(
-    read([excerpt('Der ', '[Kaffee]', ` ${longTail} und der Reg`)]),
-  ).toEqual([`Der [Kaffee] ${longTail} und der …`]);
+    read([cut('within', 'within')('tern/kein ', '[Problem]', ' ja/unge')]),
+  ).toEqual(['… kein [Problem] ja …']);
 });
 
-it('keeps the end of a long excerpt that ends its sentence', () => {
-  expect(read([excerpt('Der ', '[Kaffee]', ` ${longTail}.`)])).toEqual([
-    `Der [Kaffee] ${longTail}.`,
-  ]);
+it('keeps the marks that belong to the words it keeps', () => {
+  expect(
+    read([
+      cut('within', 'within')(
+        'tern −5 Grad vor dem ',
+        '[Termin]',
+        ' und nur 5% ges',
+      ),
+    ]),
+  ).toEqual(['… −5 Grad vor dem [Termin] und nur 5% …']);
 });
 
-it('keeps the last word of a short note that has no full stop', () => {
-  expect(read([excerpt('[Kaffee]', ' mit Lea')])).toEqual(['[Kaffee] mit Lea']);
+it('leaves out a word the cut ended in the middle of', () => {
+  expect(
+    read([cut('none', 'within')('Der ', '[Kaffee]', ' und der Reg')]),
+  ).toEqual(['Der [Kaffee] und der …']);
+});
+
+it('keeps a whole last word where the cut fell after it', () => {
+  expect(
+    read([cut('none', 'between')('Der ', '[Kaffee]', ' und der Regen ')]),
+  ).toEqual(['Der [Kaffee] und der Regen …']);
+});
+
+it('keeps the end of an excerpt that ends its sentence', () => {
+  expect(
+    read([cut('none', 'between')('Der ', '[Kaffee]', ' war kalt.')]),
+  ).toEqual(['Der [Kaffee] war kalt.']);
+});
+
+it('keeps the last word of a long note that has no full stop', () => {
+  const note =
+    ' mit Lea am Fenster, und danach war der Abend still, bis alle im Haus schliefen';
+  expect(read([excerpt('[Kaffee]', note)])).toEqual([`[Kaffee]${note}`]);
 });
 
 it('shows a passage reference whole', () => {
   expect(
-    read([excerpt('sprüche 12, ', '[Psalm]', ' 23')], 'passage-reference'),
+    read(
+      [cut('within', 'within')('sprüche 12, ', '[Psalm]', ' 23')],
+      'passage-reference',
+    ),
   ).toEqual(['sprüche 12, [Psalm] 23']);
 });
 
@@ -89,14 +140,20 @@ it('joins an excerpt that lies inside another, and marks both words', () => {
 });
 
 it('joins excerpts that carry on from each other, whichever comes first', () => {
-  const early = excerpt('Mit dem ', '[Kaffee]', ' am Fenster gelesen, während');
-  const late = excerpt(
-    'Kaffee am ',
-    '[Fenster]',
-    ' gelesen, während es draußen dunkel war.',
+  const early = cut('none', 'within')(
+    'mit dem ',
+    '[Kaffee]',
+    ' am Fenster gelesen, währ',
   );
+  const late = cut('within', 'none')(
+    'ffee am ',
+    '[Fenster]',
+    ' gelesen, während es draußen dunkel',
+  );
+  // The joined excerpt starts where the early one does and ends where the
+  // late one does, so both its first and last words are whole.
   const whole = [
-    'Mit dem [Kaffee] am [Fenster] gelesen, während es draußen dunkel war.',
+    'mit dem [Kaffee] am [Fenster] gelesen, während es draußen dunkel',
   ];
   expect(read([early, late])).toEqual(whole);
   expect(read([late, early])).toEqual(whole);

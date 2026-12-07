@@ -188,8 +188,8 @@ it(
       ]);
       for (const source of hit.sources) {
         expect(
-          source.excerpts.some((excerpt) =>
-            excerpt.some((segment) => segment.match),
+          source.excerpts.some(({ segments }) =>
+            segments.some((segment) => segment.match),
           ),
         ).toBe(true);
       }
