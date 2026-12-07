@@ -74,6 +74,34 @@ it('sums up the year so far', async () => {
   expect(plainText(html)).toContain('2 of 238 days written so far · 612 words');
 });
 
+it('leaves days written ahead out of the year so far', async () => {
+  const html = await renderInRouter(
+    <YearStreet
+      cameFrom={undefined}
+      view={{
+        ...view,
+        days: [
+          {
+            date: '2026-01-01',
+            energy: null,
+            journalWords: 40,
+            scriptureWords: 0,
+          },
+          {
+            date: '2026-01-02',
+            energy: null,
+            journalWords: 30,
+            scriptureWords: 0,
+          },
+        ],
+        today: '2026-01-01',
+      }}
+    />,
+  );
+
+  expect(plainText(html)).toContain('1 of 1 days written so far · 40 words');
+});
+
 it('rounds a long year’s words and drops "so far" for a year that is over', async () => {
   const html = await renderInRouter(
     <YearStreet
