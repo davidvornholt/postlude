@@ -29,6 +29,7 @@ import { useId, useState } from 'react';
 import { Button } from '#/shared/ui/action.tsx';
 import { Collapsible } from '#/shared/ui/collapsible.tsx';
 import { type ReadDocument, readReportDocument } from '../day-report-reader.ts';
+import { areaMinutesOf } from '../day-report-timeline-layout.ts';
 import type { WrapArea } from '../schemas/agent-area.ts';
 import { richTextPlain } from '../schemas/day-report-text.ts';
 import { DayReportView } from './day-report-view.tsx';
@@ -182,6 +183,7 @@ export const DayReport = ({
           <Collapsible id={regionId} open={shown} unmountWhenClosed={true}>
             <div className="pt-3 pb-7">
               <DayReportView
+                areaMinutes={areaMinutesOf(wrap.dayMetrics)}
                 document={document}
                 onWideChange={setWide}
                 wide={wide}

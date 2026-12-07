@@ -1,95 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  areaLegendOf,
   axisLabelsOf,
   axisOf,
   dividersOf,
-  groupAreaOf,
-  kindPaintOf,
   labelSpacingPx,
   labelStepOf,
   legendOf,
   nearestMarkOf,
-  paintOf,
   placeOf,
   walkOrderOf,
 } from './day-report-timeline-layout.ts';
-import type {
-  TimelineBlock,
-  TimelineRow,
-} from './schemas/day-report-timeline.ts';
-
-const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
-
-const parts: TimelineRow = {
-  label: 'Parts',
-  marks: [
-    { kind: 'part', number: 1, start: at('08:10'), end: at('11:00') },
-    {
-      kind: 'part',
-      number: 2,
-      title: 'Parser',
-      start: at('11:00'),
-      end: at('16:40'),
-    },
-  ],
-};
-
-const code: TimelineRow = {
-  label: 'Code',
-  total: { minutes: 150 },
-  marks: [
-    {
-      kind: 'screen',
-      start: at('09:00'),
-      end: at('11:30'),
-      minutes: 150,
-      apps: [
-        { name: 'Editor', minutes: 120 },
-        { name: 'Terminal', minutes: 30 },
-      ],
-    },
-  ],
-};
-
-const thread: TimelineRow = {
-  label: 'Parser refactor',
-  note: 'demo',
-  marks: [
-    {
-      kind: 'run',
-      start: at('11:00'),
-      end: at('12:30'),
-      pullRequests: [{ repository: 'demo', number: 7, title: 'Parser' }],
-    },
-    { kind: 'prompt', at: at('10:58'), fromPhone: true },
-  ],
-};
-
-const events: TimelineRow = {
-  label: 'Landed and sent',
-  marks: [
-    {
-      kind: 'pullRequest',
-      at: at('12:31'),
-      repository: 'demo',
-      number: 7,
-      title: 'Parser',
-    },
-    { kind: 'mail', at: at('13:15'), mailbox: 'Work' },
-  ],
-};
-
-const block: TimelineBlock = {
-  kind: 'timeline',
-  heading: 'Timeline',
-  groups: [
-    { title: 'The day', rows: [parts] },
-    { title: 'Screen', rows: [code] },
-    { title: 'Agents', rows: [thread, events] },
-  ],
-};
+import { at, block, code, thread } from './testing/timeline-blocks.ts';
 
 const axis = axisOf(block);
 if (axis === undefined) {
@@ -203,9 +125,8 @@ describe('the axis labels at a width', () => {
 });
 
 describe('the legend', () => {
-  it('names the kinds of mark the timeline holds, pull requests and mail among them', () => {
+  it('names the kinds of mark that share a row with another kind, since a row of one kind names its marks in its label', () => {
     expect(legendOf(block).map(([kind]) => kind)).toEqual([
-      'screen',
       'run',
       'phonePrompt',
       'pullRequest',
@@ -239,147 +160,5 @@ describe('finding a mark', () => {
     expect(nearestMarkOf(places, 80.3, 1)).toBe(5);
     expect(nearestMarkOf(places, 81, 1)).toBe(4);
     expect(nearestMarkOf(places, 79.5, 1)).toBe(5);
-  });
-});
-
-/** A day as /wrap draws it with areas: one row of screen time, lines of work, and moments. */
-const areas = ['Learning', 'Work', 'Side projects', 'Leisure'];
-const screen: TimelineRow = {
-  label: 'Screen',
-  marks: [
-    {
-      kind: 'screen',
-      area: 'Work',
-      start: at('09:00'),
-      end: at('10:00'),
-      minutes: 60,
-    },
-    { kind: 'screen', start: at('10:00'), end: at('10:15'), minutes: 15 },
-    {
-      kind: 'screen',
-      area: 'Leisure',
-      start: at('10:15'),
-      end: at('11:00'),
-      minutes: 45,
-    },
-  ],
-};
-const line: TimelineRow = {
-  label: 'Day report timeline',
-  note: '2 threads',
-  area: 'Work',
-  marks: [
-    { kind: 'run', start: at('10:00'), end: at('10:40') },
-    { kind: 'prompt', at: at('10:00') },
-  ],
-};
-const moments: TimelineRow = {
-  label: 'Moments',
-  marks: [
-    { kind: 'moment', at: at('07:50'), label: 'Up early' },
-    { kind: 'moment', at: at('18:05'), label: 'PR #221 landed' },
-  ],
-};
-const withAreas: TimelineBlock = {
-  kind: 'timeline',
-  heading: 'Timeline',
-  areas,
-  groups: [
-    { title: 'Day', rows: [moments, screen] },
-    { title: 'Work', rows: [line] },
-    { title: 'Events', rows: [events] },
-  ],
-};
-
-describe('the colors of areas', () => {
-  it('colors screen time, runs and prompts by their area’s place in the block’s areas, and screen time in no area apart', () => {
-    const [work, none, leisure] = screen.marks;
-    const [run, prompt] = line.marks;
-    expect(work && paintOf(areas, screen, work)).toEqual({ area: 1 });
-    expect(none && paintOf(areas, screen, none)).toBe('noArea');
-    expect(leisure && paintOf(areas, screen, leisure)).toEqual({ area: 3 });
-    expect(run && paintOf(areas, line, run)).toEqual({ area: 1 });
-    expect(prompt && paintOf(areas, line, prompt)).toEqual({ area: 1 });
-  });
-
-  it('draws events in a neutral ink, so no color but an area’s stands for one, and moments and parts as they are', () => {
-    const [pullRequest, mail] = events.marks;
-    const [moment] = moments.marks;
-    const [part] = parts.marks;
-    expect(
-      pullRequest && paintOf(areas, { ...events, area: 'Work' }, pullRequest),
-    ).toBe('shape');
-    expect(mail && paintOf(areas, events, mail)).toBe('shape');
-    expect(moment && paintOf(areas, moments, moment)).toBe('own');
-    expect(part && paintOf(areas, parts, part)).toBe('own');
-  });
-
-  it('draws a run or a prompt in no listed area in the neutral ink too', () => {
-    const [run, prompt] = line.marks;
-    const { area: _, ...unplaced } = line;
-    expect(run && paintOf(areas, unplaced, run)).toBe('shape');
-    expect(prompt && paintOf(areas, unplaced, prompt)).toBe('shape');
-  });
-
-  it('draws a timeline without areas as it was', () => {
-    for (const row of [code, thread, events]) {
-      for (const mark of row.marks) {
-        expect(paintOf(undefined, row, mark)).toBe('own');
-      }
-    }
-  });
-
-  it('names in the legend only the areas a row or a mark is in, in the block’s order, and time in no area last', () => {
-    expect(areaLegendOf(withAreas)).toEqual([
-      { label: 'Work', paint: { area: 1 } },
-      { label: 'Leisure', paint: { area: 3 } },
-      { label: 'No area', paint: 'noArea' },
-    ]);
-    expect(areaLegendOf(block)).toEqual([]);
-  });
-
-  it('names an area in the legend for a row of it without marks', () => {
-    const empty: TimelineBlock = {
-      ...withAreas,
-      groups: [
-        {
-          title: 'Learning',
-          rows: [{ label: 'Reading', area: 'Learning', marks: [] }],
-        },
-      ],
-    };
-    expect(areaLegendOf(empty)).toEqual([
-      { label: 'Learning', paint: { area: 0 } },
-    ]);
-  });
-
-  it('gives a group the color of the area all its rows are in', () => {
-    expect(groupAreaOf(areas, [line, { ...line, label: 'Other' }])).toBe(1);
-    expect(groupAreaOf(areas, [line, moments])).toBeUndefined();
-    expect(groupAreaOf(areas, [screen])).toBeUndefined();
-    expect(groupAreaOf(undefined, [line])).toBeUndefined();
-  });
-
-  it('draws each kind in the legend as a mark of it in no area’s color', () => {
-    expect(kindPaintOf(areas, 'screen')).toBe('shape');
-    expect(kindPaintOf(areas, 'appointment')).toBe('shape');
-    expect(kindPaintOf(areas, 'moment')).toBe('own');
-    expect(kindPaintOf(undefined, 'screen')).toBe('own');
-  });
-});
-
-describe('a timeline with moments', () => {
-  it('runs its axis around the moments too, and names them in the legend, where its areas name the screen time', () => {
-    const drawn = axisOf(withAreas);
-    expect(drawn?.start).toBe(Date.parse(at('07:00')));
-    expect(drawn?.end).toBe(Date.parse(at('19:00')));
-    // The legend's areas show the screen time.
-    expect(legendOf(withAreas).map(([kind]) => kind)).toEqual([
-      'moment',
-      'run',
-      'prompt',
-      'pullRequest',
-      'mail',
-    ]);
   });
 });

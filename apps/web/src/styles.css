@@ -18,6 +18,13 @@
     font-family: var(--font-sans);
     font-variation-settings: "GRAD" var(--pl-type-grade);
   }
+
+  /* Selected text is lit the way a found word is: the lamp behind dark type,
+     the same in both schemes, instead of the browser's own blue. */
+  ::selection {
+    background-color: var(--pl-rating-middle);
+    color: var(--pl-on-rating-middle);
+  }
 }
 
 /* Shared descendant styles for Markdown rendered by the editor or read-only view. */
@@ -217,9 +224,11 @@
     border-block-end-color: var(--journal-quiet);
   }
 
-  /* ProseMirror marks each cell of a multi-cell selection. */
+  /* ProseMirror marks each cell of a multi-cell selection, in the light of
+     any other selection. */
   .journal-prose .selectedCell {
-    background-color: var(--pl-room-sunken);
+    background-color: var(--pl-rating-middle);
+    color: var(--pl-on-rating-middle);
   }
 
   .journal-prose a {

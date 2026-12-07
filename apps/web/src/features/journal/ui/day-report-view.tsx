@@ -33,12 +33,9 @@ import {
   TilesView,
 } from './day-report-blocks.tsx';
 import { type Depth, ReportHeading } from './day-report-text.tsx';
-import {
-  TimelineView,
-  type TimelineWidthProps,
-} from './day-report-timeline.tsx';
+import { type TimelineProps, TimelineView } from './day-report-timeline.tsx';
 
-type ViewProps<Block> = BlockProps<Block> & TimelineWidthProps;
+type ViewProps<Block> = BlockProps<Block> & TimelineProps;
 type View<Block> = (props: ViewProps<Block>) => ReactNode;
 
 /**
@@ -48,26 +45,28 @@ type View<Block> = (props: ViewProps<Block>) => ReactNode;
 const Blocks = ({
   blocks,
   depth,
-  ...width
+  ...timeline
 }: {
   readonly blocks: ReadonlyArray<ReadBlock>;
   readonly depth: Depth;
-} & TimelineWidthProps) => (
+} & TimelineProps) => (
   <div className="grid grid-cols-1 gap-5">
     {blocks.map((block, index) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: a stored document's blocks never move.
-      <BlockView block={block} depth={depth} key={index} {...width} />
+      <BlockView block={block} depth={depth} key={index} {...timeline} />
     ))}
   </div>
 );
 
 const noteClass = 'font-normal font-sans text-ink-muted text-sm';
 
-const SectionView = ({ block, depth, ...width }: ViewProps<ReadSection>) => {
+const SectionView = ({ block, depth, ...timeline }: ViewProps<ReadSection>) => {
   const [open, setOpen] = useState(block.collapsed !== true);
   const headingId = useId();
   const regionId = useId();
-  const blocks = <Blocks blocks={block.blocks} depth={depth + 1} {...width} />;
+  const blocks = (
+    <Blocks blocks={block.blocks} depth={depth + 1} {...timeline} />
+  );
   const note =
     block.note === undefined ? null : (
       <span className={noteClass}>{block.note}</span>
@@ -139,7 +138,7 @@ const BlockView = ({ block, ...props }: ViewProps<ReadBlock>) => {
 
 export const DayReportView = ({
   document,
-  ...width
-}: { readonly document: ReadDocument } & TimelineWidthProps) => (
-  <Blocks blocks={document.blocks} depth={0} {...width} />
+  ...timeline
+}: { readonly document: ReadDocument } & TimelineProps) => (
+  <Blocks blocks={document.blocks} depth={0} {...timeline} />
 );
