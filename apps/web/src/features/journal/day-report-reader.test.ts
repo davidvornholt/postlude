@@ -5,129 +5,12 @@ import {
   reportPlainText,
   tileValueText,
 } from './day-report-reader.ts';
+import { namedTimeline } from './testing/named-timeline-report.ts';
 
 const paragraph = {
   kind: 'paragraph',
   text: ['Merged ', { code: 'parser' }],
 } as const;
-
-const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
-
-/** A report whose timeline names one of each thing it can. */
-const namedTimeline = {
-  version: 1,
-  blocks: [
-    {
-      kind: 'timeline',
-      heading: 'Timeline',
-      notes: ['Mail was read from one mailbox'],
-      areas: ['Side projects'],
-      groups: [
-        {
-          title: 'Day',
-          rows: [
-            {
-              label: 'Moments',
-              marks: [
-                {
-                  kind: 'moment',
-                  at: at('09:30'),
-                  label: 'Decided on Opus',
-                },
-                { kind: 'prompt', at: at('09:40') },
-              ],
-            },
-            {
-              label: 'Appointments',
-              marks: [
-                {
-                  kind: 'appointment',
-                  start: at('12:00'),
-                  end: at('13:00'),
-                  title: 'Lunch with Ana',
-                },
-              ],
-            },
-          ],
-        },
-        {
-          title: 'Screen time',
-          rows: [
-            {
-              label: 'Code',
-              marks: [
-                {
-                  kind: 'screen',
-                  area: 'Side projects',
-                  start: at('09:00'),
-                  end: at('10:00'),
-                  minutes: 60,
-                  projects: ['postlude'],
-                  threads: ['Parser refactor'],
-                  apps: [{ name: 'Editor', minutes: 60 }],
-                  windows: ['Notes - Editor'],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          title: 'Side projects',
-          rows: [
-            {
-              label: 'Parser refactor',
-              note: 'postlude',
-              marks: [
-                {
-                  kind: 'run',
-                  start: at('09:10'),
-                  end: at('09:50'),
-                  pullRequests: [
-                    {
-                      repository: 'demo',
-                      number: 7,
-                      title: 'Parse faster',
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          title: 'Landed and sent',
-          rows: [
-            {
-              label: 'Pull requests',
-              marks: [
-                {
-                  kind: 'pullRequest',
-                  at: at('10:00'),
-                  repository: 'demo',
-                  number: 7,
-                  title: 'Parse faster',
-                  summary: 'The parser reads each line once.',
-                },
-              ],
-            },
-            {
-              label: 'Sent mail',
-              marks: [
-                {
-                  kind: 'mail',
-                  at: at('11:00'),
-                  mailbox: 'Work',
-                  subject: 'Garden plan',
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    paragraph,
-  ],
-};
 
 describe('reading a stored report document', () => {
   it('reads the blocks it knows as they are', () => {
@@ -294,10 +177,10 @@ describe('a report as plain text', () => {
 });
 
 describe("a timeline in the report's text", () => {
-  it('gives what a timeline names after the rest of the report, each once, without window titles or apps', () => {
+  it('gives what a timeline names after the rest of the report, each once, with window titles but without apps or mailboxes', () => {
     const read = readReportDocument(namedTimeline);
     expect(reportPlainText(read)).toBe(
-      'Timeline Mail was read from one mailbox Merged parser Moments Decided on Opus Appointments Lunch with Ana Code postlude Parser refactor demo#7 Parse faster Pull requests The parser reads each line once. Sent mail Garden plan',
+      'Timeline Mail was read from one mailbox Merged parser Moments Decided on Opus Appointments Lunch with Ana Code postlude Parser refactor Notes - Editor demo#7 Parse faster Pull requests The parser reads each line once. Sent mail Garden plan',
     );
   });
 });

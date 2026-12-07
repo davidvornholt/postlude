@@ -10,10 +10,10 @@
  * `reportPlainText` is the report's words, which Postlude stores beside the
  * document for search and, without focus (`day-report-for-note.ts`), gives the
  * agent note as /wrap's account of the day. They include what the timeline
- * names, such as threads, pull requests, appointments, sent mail and moments,
- * after the rest of the report, so a note that has to cut a long report cuts
- * those first. The window titles and apps a timeline was built from stay out:
- * there are hundreds a day, and they say little that the names don't.
+ * names, such as threads, pull requests, appointments, sent mail, moments and
+ * the titles of windows, after the rest of the report, so a note that has to
+ * cut a long report cuts those first. Apps and mailboxes stay out, because
+ * they name the user's own tools and accounts, which no one searches for.
  */
 
 import { Option, Schema } from 'effect';
@@ -194,13 +194,17 @@ const pullRequestWords = (pullRequest: {
   pullRequest.title,
 ];
 
-/** What a mark names, without the window titles and apps behind it. */
+/** What a mark names, without the apps and mailboxes behind it. */
 const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
   switch (mark.kind) {
     case 'part':
       return [mark.title ?? ''];
     case 'screen':
-      return [...(mark.projects ?? []), ...(mark.threads ?? [])];
+      return [
+        ...(mark.projects ?? []),
+        ...(mark.threads ?? []),
+        ...(mark.windows ?? []),
+      ];
     case 'run':
       return (mark.pullRequests ?? []).flatMap(pullRequestWords);
     case 'appointment':
