@@ -56,7 +56,7 @@ export const namedTimeline = {
                   minutes: 60,
                   projects: ['postlude'],
                   threads: ['Parser refactor'],
-                  apps: [{ name: 'Editor', minutes: 60 }],
+                  apps: [{ name: 'Inkwell', minutes: 60 }],
                   windows: ['Notes - Editor'],
                 },
               ],

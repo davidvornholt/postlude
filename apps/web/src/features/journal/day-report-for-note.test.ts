@@ -21,7 +21,7 @@ describe('the day report as the agent note reads it', () => {
     );
     const text = dayReportForNote(later);
     expect(text).toContain('Garden plan');
-    for (const left of ['Notes - Editor', 'Editor 60', 'Work']) {
+    for (const left of ['Notes - Editor', 'Inkwell', 'Work']) {
       expect(text).not.toContain(left);
     }
   });
