@@ -39,6 +39,12 @@ export const agentNoteTimeout = Duration.minutes(agentNoteTimeoutMinutes);
 /** How many earlier days a note is given, for the trends it may mention. */
 export const agentNoteHistoryDays = 14;
 
+/** A day before the note's, as the note is given it. */
+export type EarlierDay = DayOverview & {
+  /** The day in brief written when the day was closed, or null without one. */
+  readonly brief: string | null;
+};
+
 /** Everything a note may be written from, read together for one day. */
 export type AgentNoteInput = {
   readonly date: string;
@@ -48,8 +54,8 @@ export type AgentNoteInput = {
   /** The /wrap metrics and report; all null if /wrap hasn't run for the day. */
   readonly wrap: WrapArea;
   readonly dayReport: string | null;
-  /** The days before, oldest first, without their prose. */
-  readonly history: ReadonlyArray<DayOverview>;
+  /** The days before, oldest first, with their briefs but no other prose. */
+  readonly history: ReadonlyArray<EarlierDay>;
 };
 
 /** Plain text: the page shows both as written, without rendering markup. */

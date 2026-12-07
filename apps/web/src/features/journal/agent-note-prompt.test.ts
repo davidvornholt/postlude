@@ -102,6 +102,34 @@ describe('what the model is given', () => {
       expect(day.metrics.coverage).toEqual(expected);
     }
   });
+});
+
+describe('the days before', () => {
+  it('gives each earlier day its day in brief, and keeps a day that has only a brief', () => {
+    const unrated = {
+      energy: null,
+      progress: null,
+      repeatDay: null,
+      ratingVersion: null,
+    };
+    const input = agentNoteInput({
+      history: [
+        earlierDay(3, { rating: unrated, dayMetrics: null }),
+        earlierDay(2, { rating: unrated, dayMetrics: null, brief: null }),
+        earlierDay(1, { brief: null }),
+      ],
+    });
+    const data = dataOf(agentNotePromptOf(input));
+    expect(
+      data.earlierDays.map(({ date, brief }: Record<string, unknown>) => ({
+        date,
+        brief,
+      })),
+    ).toEqual([
+      { date: '2026-10-06', brief: "A day in brief, 3 before the note's." },
+      { date: '2026-10-08', brief: null },
+    ]);
+  });
 
   it('gives no metrics for earlier days measured under another metricsVersion', () => {
     const input = agentNoteInput({
@@ -115,6 +143,7 @@ describe('what the model is given', () => {
             ratingVersion: null,
           },
           dayMetrics: dayMetricsFor('2026-10-07', 1),
+          brief: null,
         }),
         earlierDay(1),
       ],

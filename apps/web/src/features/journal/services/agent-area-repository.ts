@@ -23,7 +23,7 @@ import {
   type WrapPut,
 } from '../schemas/agent-area.ts';
 import { DayOverviewFromRow, dayRangeLimit } from '../schemas/day-overview.ts';
-import { EarliestDateFromRow } from '../schemas/entry.ts';
+import { EarliestDateFromRow, JournalDateSchema } from '../schemas/entry.ts';
 
 const decodeWrapRows = Schema.decodeUnknownEffect(
   Schema.Array(WrapAreaFromRow),
@@ -39,6 +39,11 @@ const decodeOverviewRows = Schema.decodeUnknownEffect(
 );
 const RequestRow = Schema.Struct({ request: Schema.String });
 const decodeRequestRows = Schema.decodeUnknownEffect(Schema.Array(RequestRow));
+const BriefRow = Schema.Struct({
+  date: JournalDateSchema,
+  brief: Schema.String,
+}).pipe(Schema.encodeKeys({ date: 'entry_date', brief: 'agent_note_brief' }));
+const decodeBriefRows = Schema.decodeUnknownEffect(Schema.Array(BriefRow));
 
 export const metricsDayMismatchMessage =
   'dayMetrics.day must be the day the report is stored for.';
@@ -186,6 +191,19 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
           );
         });
 
+      /** The days from `from` through `to` that have a day in brief, with it. */
+      const listBriefs = (from: string, to: string) =>
+        sql`
+          select entry_date, agent_note_brief
+          from agent_area
+          where entry_date between ${from} and ${to}
+            and agent_note_brief is not null
+          order by entry_date
+        `.pipe(
+          Effect.flatMap(decodeBriefRows),
+          Effect.mapError(journalReadError),
+        );
+
       /** The stored note and the entry's current revision, to tell if it is stale. */
       const readNote = (date: string) =>
         sql`
@@ -292,6 +310,7 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
         putWrap,
         earliestRatedOrMeasured: readEarliestRatedOrMeasured(sql),
         listDays,
+        listBriefs,
         readNote,
         markNotePending,
         recordNote,
