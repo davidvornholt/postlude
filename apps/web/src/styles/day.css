@@ -21,3 +21,74 @@
     }
   }
 }
+
+/* While a part is typed in, the page around it recedes (`typing-recede.ts`).
+   What recedes is whatever stands beside the part or beside something that
+   holds it, which is the whole page except the part and what it is nested in.
+   The outline of the editor goes with it, and the caret marks the place while
+   the words are typed.
+
+   On a touch screen the part's tools stay, and what receded takes no touch,
+   so the touch that brings the page back presses nothing that could not be
+   seen. A mouse moves before it presses, and the move brings the page back. */
+@layer overrides {
+  :has([data-typing]) > :not(:has([data-typing]), [data-typing]) {
+    transition: opacity 200ms var(--ease-standard);
+  }
+
+  /* Nothing recedes while a save has failed: what went wrong and the way to
+     try again stand under the evening, and have to be seen from any part. */
+  @media (pointer: fine) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing]) {
+      opacity: 0;
+      transition-duration: 600ms;
+    }
+  }
+
+  @media not (pointer: fine) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
+      opacity: 0;
+      transition-duration: 600ms;
+    }
+  }
+
+  /* A screen that takes touch beside a mouse hides the tools, so there they
+     take no touch either. */
+  @media (pointer: fine) and (any-pointer: coarse) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing]) {
+      pointer-events: none;
+    }
+  }
+
+  @media not (pointer: fine) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
+      pointer-events: none;
+    }
+  }
+
+  [data-typing] :focus-visible {
+    transition: outline-color 200ms var(--ease-standard);
+  }
+
+  :root:not(:has([data-save-status="failed"]))
+    [data-typing="on"]
+    :focus-visible {
+    outline-color: transparent;
+    transition-duration: 600ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :has([data-typing]) > :not(:has([data-typing]), [data-typing]),
+    [data-typing] :focus-visible {
+      transition: none;
+    }
+  }
+}

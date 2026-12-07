@@ -22,7 +22,6 @@
  */
 
 import { type RefObject, useMemo, useRef, useState } from 'react';
-import { focusRingClass } from '#/shared/ui/design-classes.ts';
 import type { Anniversary } from '../anniversary.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { journalCountLabel } from '../journal-labels.ts';
@@ -197,7 +196,6 @@ const EveningWriting = ({
           editor and what stands in for it before it loads both inherit. */}
       <div className={dayInkClass[light]}>
         <MarkdownEditor
-          focusClass={focusRingClass}
           focusHandle={editorRef}
           initialMarkdown={journalMarkdown}
           label="Evening journal"

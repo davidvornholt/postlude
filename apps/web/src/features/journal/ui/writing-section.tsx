@@ -7,14 +7,15 @@
  * place is kept either way, so the page never moves to make room. They pin to
  * the top of the window while their row is on screen and scroll away with it,
  * so they are only ever over the writing they act on, and pinned, their own
- * ground covers the writing that scrolls under them.
+ * ground covers the writing that scrolls under them. They end a little above
+ * the writing, so their ground leaves the outline of a focused editor whole.
  *
  * On a closed day the row can fold to one line (`fold`). The writing stays
  * where it is in the tree either way, folded or not, so closing or reopening
  * the day never builds the editor anew.
  */
 
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 
 import { Collapsible } from '#/shared/ui/collapsible.tsx';
 import {
@@ -27,6 +28,7 @@ import {
   FormattingToolbar,
   FormattingToolbarProvider,
 } from './formatting-toolbar.tsx';
+import { useRecedeWhileTyping } from './typing-recede.ts';
 
 /** A row folded to one line, and the names of the presses that open and fold it. */
 export type RowFold = {
@@ -45,7 +47,7 @@ export type RowFold = {
  * them up over a line that cannot be written in.
  */
 const toolsClass = [
-  'pointer-events-none sticky top-0 z-30 bg-room opacity-0',
+  'pointer-events-none sticky top-0 z-30 mb-3 bg-room opacity-0',
   'transition-opacity duration-200 ease-standard motion-reduce:transition-none',
   'focus-within:pointer-events-auto focus-within:opacity-100',
   'group-has-[[data-writing]:focus-within]/writing:pointer-events-auto group-has-[[data-writing]:focus-within]/writing:opacity-100',
@@ -64,6 +66,8 @@ export const WritingSection = ({
   const headingId = useId();
   const bodyId = useId();
   const open = fold === undefined || fold.open;
+  const writingRef = useRef<HTMLDivElement>(null);
+  useRecedeWhileTyping(writingRef);
   return (
     <FormattingToolbarProvider>
       {/* The tools take the gap above the row, which is the room the row
@@ -109,6 +113,7 @@ export const WritingSection = ({
             <div
               className={`relative ${fold === undefined ? '' : 'pt-2 pb-4'}`}
               data-writing=""
+              ref={writingRef}
             >
               {children}
             </div>

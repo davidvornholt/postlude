@@ -37,6 +37,7 @@ import {
   useRef,
 } from 'react';
 
+import { writingFocusRingClass } from '#/shared/ui/design-classes.ts';
 import {
   journalMarkdownExtensions,
   serializeJournalMarkdown,
@@ -70,7 +71,6 @@ type MarkdownEditorProps = {
   readonly placeholder: string;
   /** The prose recipe plus whichever register this editor sits in. */
   readonly proseClass: string;
-  readonly focusClass: string;
   /**
    * How much room an empty area offers. The evening is where most of a day is
    * written; morning notes are a few lines, and an empty notes area should not
@@ -207,7 +207,6 @@ export const MarkdownEditor = ({
   onLeave,
   placeholder,
   proseClass,
-  focusClass,
   size,
   focusHandle,
 }: MarkdownEditorProps) => {
@@ -253,7 +252,7 @@ export const MarkdownEditor = ({
       attributes: (state) => ({
         'aria-label': label,
         'aria-multiline': 'true',
-        class: [areaClass, focusClass].join(' '),
+        class: [areaClass, writingFocusRingClass].join(' '),
         lang: journalLanguage,
         role: 'textbox',
         ...(isBlank(state.doc) ? { 'aria-describedby': promptId } : {}),

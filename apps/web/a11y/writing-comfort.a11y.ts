@@ -1,7 +1,8 @@
+import { mobileDeviceTag } from '@davidvornholt/a11y-testing/playwright-config';
 import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
-
 import { journalLanguage } from '../src/features/journal/journal-language.ts';
+
 import {
   mountDayPage,
   mountUnhydratedDayPage,
@@ -9,6 +10,7 @@ import {
 } from './day-page-test-support.ts';
 
 const shortViewportHeight = 560;
+const transparent = 'rgba(0, 0, 0, 0)';
 const paragraphs = 30;
 const stepsUp = 20;
 // In page order, which is the order their settings are read in. The evening
@@ -97,6 +99,160 @@ test('the pinned writing tools stay one row on every screen', async ({
   expect((barBox?.height ?? 0) - toolsHeight).toBeLessThan(toolsHeight / 2);
   await page.getByRole('textbox', { name: 'Evening journal' }).focus();
   await expect(tools).toHaveAccessibleName('Formatting Evening journal');
+});
+
+test('the tools leave the outline of the focused evening whole', async ({
+  page,
+}) => {
+  await mountDayPage(page, ['stored']);
+  const editor = page.getByRole('textbox', { name: 'Evening journal' });
+  await editor.focus();
+  const outline = await editor.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const bar = element
+      .closest('section')
+      ?.querySelector('[data-formatting-toolbar]')
+      ?.getBoundingClientRect();
+    return {
+      barBottom: bar?.bottom ?? Number.NaN,
+      outlineColor: style.outlineColor,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+      outlineTop:
+        element.getBoundingClientRect().top -
+        Number.parseFloat(style.outlineOffset) -
+        Number.parseFloat(style.outlineWidth),
+    };
+  });
+  // The tools have a ground of their own, which would cover an outline that
+  // reached up behind them.
+  expect(outline.outlineStyle).toBe('solid');
+  expect(outline.outlineWidth).toBeGreaterThanOrEqual(2);
+  expect(outline.outlineColor).not.toBe(transparent);
+  expect(outline.outlineTop).toBeGreaterThanOrEqual(outline.barBottom);
+});
+
+/** How much of an element shows through it and everything it stands in. */
+const opacityOf = (part: playwright.Locator) =>
+  part.evaluate((element) => {
+    let opacity = 1;
+    for (
+      let node: Element | null = element;
+      node !== null;
+      node = node.parentElement
+    ) {
+      opacity *= Number.parseFloat(getComputedStyle(node).opacity);
+    }
+    return opacity;
+  });
+
+test('the page recedes while the evening is typed in and returns when the writer turns to it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const editor = page.getByRole('textbox', { name: 'Evening journal' });
+  const evening = page.getByRole('region', { name: 'Evening', exact: true });
+  const around = [
+    page.getByRole('navigation', { name: 'Week 35' }),
+    page.getByRole('heading', { level: 1 }),
+    evening.getByRole('heading', { name: 'Evening' }),
+    evening.getByRole('toolbar'),
+    page.getByRole('region', { name: 'Morning scripture' }),
+  ];
+  const shown = () => Promise.all(around.map(opacityOf));
+  const all = (opacity: number) => around.map(() => opacity);
+
+  // Focus alone leaves the page as it is.
+  await editor.focus();
+  expect(await shown()).toEqual(all(1));
+
+  await page.keyboard.type('A sentence of the evening.');
+  await expect.poll(shown).toEqual(all(0));
+  // The writing stays, and no outline stands around it.
+  expect(await opacityOf(editor)).toBe(1);
+  expect(
+    await editor.evaluate((element) => getComputedStyle(element).outlineColor),
+  ).toBe(transparent);
+
+  // A pointer that moves is the writer looking for the page.
+  await page.mouse.move(40, 40);
+  await page.mouse.move(80, 90);
+  await expect.poll(shown).toEqual(all(1));
+  await expect(editor).toBeFocused();
+
+  // So is leaving the writing by keyboard.
+  await page.keyboard.type(' Another.');
+  await expect.poll(shown).toEqual(all(0));
+  await page.keyboard.press('Shift+Tab');
+  await expect.poll(shown).toEqual(all(1));
+});
+
+test('the tools stay through typing on a touch screen, where they are the only way to format', {
+  tag: mobileDeviceTag,
+}, async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const editor = page.getByRole('textbox', { name: 'Evening journal' });
+  const evening = page.getByRole('region', { name: 'Evening', exact: true });
+  const tools = evening.getByRole('toolbar');
+  const week = page.getByRole('navigation', { name: 'Week 35' });
+  await editor.focus();
+  await page.keyboard.type('A sentence of the evening.');
+  await expect.poll(() => opacityOf(week)).toBe(0);
+  // Under a mouse the tools recede with the page, and the keyboard formats.
+  expect(await opacityOf(tools)).toBe(isMobile ? 1 : 0);
+
+  // A touch on a tool is part of the writing, so the page stays away. A
+  // mouse has to move to reach the tool, and the move brings the page back.
+  const bold = tools.getByRole('button', { name: 'Bold' });
+  await (isMobile ? bold.tap() : bold.click());
+  await expect.poll(() => opacityOf(week)).toBe(isMobile ? 0 : 1);
+
+  // A press on the page itself brings it back either way.
+  await page.keyboard.type(' Another.');
+  await expect.poll(() => opacityOf(week)).toBe(0);
+  await (isMobile ? editor.tap() : editor.click());
+  await expect.poll(() => opacityOf(week)).toBe(1);
+});
+
+test('focus that moves on within the part is seen where it lands', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const week = page.getByRole('navigation', { name: 'Week 35' });
+  await page.getByRole('textbox', { name: 'Passage or topic' }).focus();
+  await page.keyboard.type('John 3:16');
+  await expect.poll(() => opacityOf(week)).toBe(0);
+
+  await page.keyboard.press('Tab');
+  const link = page.getByRole('link', {
+    name: 'Read John 3:16 on bibleserver.com',
+  });
+  await expect(link).toBeFocused();
+  await expect.poll(() => opacityOf(week)).toBe(1);
+  expect(
+    await link.evaluate((element) => getComputedStyle(element).outlineColor),
+  ).not.toBe(transparent);
+});
+
+test('a save that fails brings the page back to the morning being typed in', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['failed', 'stored']);
+  const notes = page.getByRole('textbox', { name: 'Morning scripture notes' });
+  await notes.focus();
+  await page.keyboard.type('What the reading said.');
+  // The save state stands under the evening, which had receded.
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await expect.poll(() => opacityOf(retry)).toBe(1);
+  await expect(notes).toBeFocused();
+  // And typing on does not send it away again.
+  await page.keyboard.type(' More.');
+  expect(await opacityOf(retry)).toBe(1);
 });
 
 const writingSettings = (areas: playwright.Locator) =>

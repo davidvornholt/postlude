@@ -143,7 +143,6 @@ export const ScriptureRegister = ({
           full for assistive technology. */}
       <div className="mt-6">
         <MarkdownEditor
-          focusClass={focusRingClass}
           initialMarkdown={initialMarkdown}
           label="Morning scripture notes"
           onChange={onMarkdownChange}

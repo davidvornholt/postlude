@@ -1,0 +1,129 @@
+/**
+ * While the writer types, everything on the page but the writing recedes.
+ *
+ * Typing in a part marks it `data-typing="on"`, and `styles/day.css` then
+ * hides whatever stands beside it or around it: the navigation, the week, the
+ * other parts, and the part's own name and tools. The part itself stays, with
+ * its count and its save state, because a save that fails has to be seen
+ * while the words are still being written. On a touch screen the tools stay
+ * too, because there they are the only way to format, and using them is not
+ * turning away from the writing.
+ *
+ * The page comes back when the writer turns to it: the pointer moves, the
+ * page is scrolled by hand, Escape is pressed, or focus leaves the field. It
+ * also stays or comes back while a save has failed (`styles/day.css`), because
+ * the save state stands under the evening and has to be seen from the morning
+ * too. A
+ * pause does not bring it back, so thinking between two sentences happens in
+ * front of the words alone. While the page fades back in the mark reads
+ * `ending`, which keeps the fade without hiding anything.
+ */
+
+import { type RefObject, useEffect } from 'react';
+
+const mark = 'data-typing';
+/** As long as the fade back in `styles/day.css`, after which the mark goes. */
+const fadeBackMs = 200;
+
+/** Starts receding the page around `writing` as it is typed in. Returns the stop. */
+export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
+  let turning: AbortController | undefined;
+  let fadingBack: ReturnType<typeof setTimeout> | undefined;
+
+  const comeBack = () => {
+    if (turning === undefined) {
+      return;
+    }
+    turning.abort();
+    turning = undefined;
+    writing.setAttribute(mark, 'ending');
+    fadingBack = setTimeout(() => writing.removeAttribute(mark), fadeBackMs);
+  };
+
+  const recede = ({ target: typedIn }: Event) => {
+    // The field being typed in. Words typed into a dialog are not the day's.
+    const field = document.activeElement;
+    if (
+      turning !== undefined ||
+      field === null ||
+      (typedIn instanceof Element && typedIn.closest('dialog') !== null)
+    ) {
+      return;
+    }
+    clearTimeout(fadingBack);
+    writing.setAttribute(mark, 'on');
+    turning = new AbortController();
+    const listening = { capture: true, passive: true, signal: turning.signal };
+    // A browser sends a move that covers no distance when the page scrolls
+    // under a pointer at rest, as it does while the writing grows. Only a
+    // move across the screen is the writer's own.
+    document.addEventListener(
+      'mousemove',
+      ({ movementX, movementY }) => {
+        if (movementX !== 0 || movementY !== 0) {
+          comeBack();
+        }
+      },
+      listening,
+    );
+    const tools = writing
+      .closest('section')
+      ?.querySelector('[data-formatting-toolbar]');
+    document.addEventListener(
+      'pointerdown',
+      ({ pointerType, target }) => {
+        // A finger on a tool is formatting, and the tools never left.
+        const formats =
+          pointerType === 'touch' &&
+          target instanceof Node &&
+          tools?.contains(target) === true;
+        if (!formats) {
+          comeBack();
+        }
+      },
+      listening,
+    );
+    for (const turn of ['wheel', 'touchmove'] as const) {
+      document.addEventListener(turn, comeBack, listening);
+    }
+    document.addEventListener(
+      'keydown',
+      ({ key }) => {
+        if (key === 'Escape') {
+          comeBack();
+        }
+      },
+      listening,
+    );
+    writing.addEventListener(
+      'focusout',
+      ({ relatedTarget }) => {
+        // Focus that moves on, even to another field of the same part, has to
+        // be seen where it lands.
+        if (!(relatedTarget instanceof Node && field.contains(relatedTarget))) {
+          comeBack();
+        }
+      },
+      listening,
+    );
+  };
+
+  writing.addEventListener('input', recede);
+  return () => {
+    writing.removeEventListener('input', recede);
+    turning?.abort();
+    clearTimeout(fadingBack);
+    writing.removeAttribute(mark);
+  };
+};
+
+/** Recedes the page around the part in `writing` while it is typed in. */
+export const useRecedeWhileTyping = (
+  writing: RefObject<HTMLElement | null>,
+): void => {
+  useEffect(
+    () =>
+      writing.current === null ? undefined : recedeWhileTyping(writing.current),
+    [writing],
+  );
+};

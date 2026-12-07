@@ -42,6 +42,14 @@ export const focusRingClass =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 /**
+ * The focus outline of a part that is written in. It stands further out than
+ * a control's, so it reads as a frame around the page being written and the
+ * first letter of a line does not touch it.
+ */
+export const writingFocusRingClass =
+  'focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ink';
+
+/**
  * The measure text is read and written at: roughly 65 characters, which is a
  * comfortable line for a long evening entry and much shorter than the frame.
  * It sits at the left of its column rather than centred in it, so a paragraph
