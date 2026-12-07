@@ -92,6 +92,12 @@ describe('the day report as the model is given it', () => {
     ['[reset](/a\\)?token=SECRET)', '[reset]'],
     ['[reset](</a b?token=SECRET>)', '[reset]'],
     ['[reset](</a<b?token=SECRET>)', '[reset]'],
+    ['[reset](</a<b ?token=SECRET>)', '[reset]'],
+    [
+      '[reset](</a b?token=SECRET>) [again](</c?token=SECRET>)',
+      '[reset] [again]',
+    ],
+    ['[reset](</a?token=SECRET', '[reset]'],
     ['/api/journal-images/SECRET.png', '[image]'],
   ])('has no address such as %s', (address, shown) => {
     const prompt = agentNotePromptOf(
@@ -156,8 +162,14 @@ describe('a long day report as the model is given it', () => {
     expect(dataOf(prompt).dayReport).toBe('Read [link] twice.');
   });
 
-  it('keeps a long word that holds no address', () => {
-    const dayReport = `Read ${'x-'.repeat(addressWordLimit)} twice.`;
+  it.each([
+    ['dashes', `Read ${'x-'.repeat(addressWordLimit)} twice.`],
+    [
+      'prose without spaces',
+      `${'今日は庭に苗を植えました。'.repeat(48)}明日も歩く.`,
+    ],
+    ['a list without spaces', `${'garden.planner,'.repeat(50)}done`],
+  ])('keeps a long word of %s, which holds no address', (_, dayReport) => {
     const prompt = agentNotePromptOf(agentNoteInput({ dayReport }));
     expect(dataOf(prompt).dayReport).toBe(dayReport);
   });
@@ -173,6 +185,8 @@ describe('a long day report as the model is given it', () => {
   it.each([
     ['repeated dashes', mebibyteOf('a-')],
     ['unclosed link targets', mebibyteOf('[x](< ')],
+    ['unclosed link targets without spaces', mebibyteOf('](<')],
+    ['link targets in angle brackets', mebibyteOf('[x](<a b>) ')],
     ['path-like hosts', mebibyteOf(',a.b/')],
     ['long words of dotted names', longWordsOf('a.b-')],
     ['long words of path-like hosts', longWordsOf(',a.b/')],

@@ -242,6 +242,16 @@ describe('the journal text as the model reads it', () => {
     expect(everythingSent(prompt)).not.toMatch(privatePart);
   });
 
+  it('keeps long prose without spaces', () => {
+    const journalMarkdown = `${'今日は歩いて帰った。'.repeat(60)}明日も歩く.`;
+    const prompt = agentNotePromptOf(
+      agentNoteInput({
+        entry: { ...emptyJournalEntry(noteDay), journalMarkdown },
+      }),
+    );
+    expect(dataOf(prompt).journalText).toBe(journalMarkdown);
+  });
+
   it('is read quickly when it is a mebibyte of repeated dashes', () => {
     const journalMarkdown = 'a-'.repeat(500_000);
     // The time is measured against lexing the same Markdown on the same

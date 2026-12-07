@@ -292,13 +292,13 @@ const readOnce: ContentReader = (markdown) =>
  * The longest word the patterns that hide addresses read. They match within a
  * word, and some slow down sharply as one grows, such as a mebibyte of `a-`,
  * so they read the text word by word and no word longer than this. Every
- * address they hide holds a dot, a colon, a slash or an at sign, so a longer
- * word holding none of those stays, and one holding any goes whole. Such a
- * word is in practice a link with a long query.
+ * address they hide holds a slash, a question mark, a hash sign, an at sign
+ * or `www.`, so a word holding none of those stays, however long, and a longer
+ * one holding any goes whole.
  */
 export const addressWordLimit = 500;
 const word = /\S+/gu;
-const addressSign = /[./:@]/u;
+const addressSign = /[#/?@]|www\./iu;
 
 const withoutAddresses = (
   text: string,
@@ -334,13 +334,56 @@ const journalTextOf = (markdown: string) => {
 };
 
 /**
- * A Markdown link or image target, which the report's text can still hold. It
- * runs to the next space, as a bare address does, so a parenthesis inside it
- * can't end it early. A target in angle brackets holds no `<`, as in the
- * Markdown the editor reads, which also keeps the pattern from reading to the
- * end of the line again at each unclosed one.
+ * Where the next of a character is, for positions that only grow. It
+ * remembers the last one found, so looking again from each of many positions
+ * reads the text once.
  */
-const linkTarget = /\]\((?:<[^<>\n]*>\)?|\S*)/gu;
+const nextOf = (text: string, character: string) => {
+  let found = text.indexOf(character);
+  return (from: number) => {
+    if (found !== -1 && found < from) {
+      found = text.indexOf(character, from);
+    }
+    return found;
+  };
+};
+
+const linkTargetStart = '](';
+const space = /\s/gu;
+
+/**
+ * The report's text without the Markdown link and image targets it can still
+ * hold. A target runs to the next space, as a bare address does, so a
+ * parenthesis inside it can't end it early. One in angle brackets runs to the
+ * first `>` on its line instead, so it can hold spaces. A pattern would look
+ * for that `>` again at each unclosed one, which slows down sharply on long
+ * text, so this remembers where the next `>` and line break are.
+ */
+const withoutLinkTargets = (text: string) => {
+  const nextClosing = nextOf(text, '>');
+  const nextLineBreak = nextOf(text, '\n');
+  const targetEnd = (target: number) => {
+    if (text[target] === '<') {
+      const closing = nextClosing(target);
+      const lineEnd = nextLineBreak(target);
+      if (closing !== -1 && (lineEnd === -1 || closing < lineEnd)) {
+        return text[closing + 1] === ')' ? closing + 2 : closing + 1;
+      }
+    }
+    space.lastIndex = target;
+    return space.exec(text)?.index ?? text.length;
+  };
+  let shown = '';
+  let from = 0;
+  let start = text.indexOf(linkTargetStart);
+  while (start !== -1) {
+    shown += `${text.slice(from, start)}]`;
+    from = targetEnd(start + linkTargetStart.length);
+    start = text.indexOf(linkTargetStart, from);
+  }
+  return shown + text.slice(from);
+};
+
 const emailAddress =
   /(?<![\w%+.-])[\w%+.-]+@[\da-z-]+(?:\.[\da-z-]+)*\.[a-z][\da-z-]*/giu;
 
@@ -348,15 +391,15 @@ const emailAddress =
  * /wrap's report as the model reads it. A report built from window titles
  * writes link targets, which can carry tokens, in more forms than the journal
  * does, and it can name the people David wrote to by their email addresses.
- * A link target in angle brackets can hold spaces, so those go before the
- * report is read word by word.
+ * A link target in angle brackets can hold spaces, so the targets go before
+ * the report is read word by word.
  */
 const dayReportOf = (dayReport: string | null) => {
   const text = dayReport?.trim() ?? '';
   if (text === '') {
     return null;
   }
-  return withoutAddresses(text.replace(linkTarget, ']'), (found) =>
+  return withoutAddresses(withoutLinkTargets(text), (found) =>
     found
       .replace(bareAddress, '[link]')
       .replace(schemelessAddress, '[link]')
