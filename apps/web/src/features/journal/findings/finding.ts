@@ -77,6 +77,13 @@ export type Picture =
       readonly per: number;
       /** The usual close time, as the minutes since 04:00. */
       readonly usual: number;
+      /**
+       * The quarter hour most days were closed in, as the minutes since 04:00
+       * at its start. It is counted from the close times themselves, because
+       * the axis gathers days closed before it into its first quarter and a
+       * stack can stand for several days.
+       */
+      readonly busiest: number;
     }
   /** Particular days, each a link to its page. */
   | { readonly kind: 'days'; readonly days: ReadonlyArray<NamedDay> }
