@@ -5,6 +5,7 @@ import {
   reportPlainText,
   tileValueText,
 } from './day-report-reader.ts';
+import { namedTimeline } from './testing/named-timeline-report.ts';
 
 const paragraph = {
   kind: 'paragraph',
@@ -163,77 +164,6 @@ describe('a report as plain text', () => {
     );
   });
 
-  it("leaves a timeline's marks and areas out, so search never finds a window title, a mail subject or a moment", () => {
-    const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
-    const read = readReportDocument({
-      version: 1,
-      blocks: [
-        {
-          kind: 'timeline',
-          heading: 'Timeline',
-          notes: ['Mail was read from one mailbox'],
-          areas: ['Side projects'],
-          groups: [
-            {
-              title: 'Day',
-              rows: [
-                {
-                  label: 'Moments',
-                  marks: [
-                    {
-                      kind: 'moment',
-                      at: at('09:30'),
-                      label: 'Decided on Opus',
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              title: 'Screen time',
-              rows: [
-                {
-                  label: 'Code',
-                  marks: [
-                    {
-                      kind: 'screen',
-                      area: 'Side projects',
-                      start: at('09:00'),
-                      end: at('10:00'),
-                      minutes: 60,
-                      threads: ['Parser refactor'],
-                      apps: [{ name: 'Editor', minutes: 60 }],
-                      windows: ['Notes - Editor'],
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              title: 'Landed and sent',
-              rows: [
-                {
-                  label: 'Sent mail',
-                  marks: [
-                    {
-                      kind: 'mail',
-                      at: at('11:00'),
-                      mailbox: 'Work',
-                      subject: 'Garden plan',
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-    expect(reportPlainText(read)).toBe(
-      'Timeline Mail was read from one mailbox',
-    );
-  });
-
   it('folds compatibility forms and white space', () => {
     expect(
       reportPlainText({
@@ -243,6 +173,37 @@ describe('a report as plain text', () => {
         ],
       }),
     ).toBe('fine work Later');
+  });
+});
+
+describe("a timeline in the report's text", () => {
+  it('gives a name once however its spaces are written', () => {
+    const read = readReportDocument({
+      version: 1,
+      blocks: [
+        {
+          kind: 'timeline',
+          heading: 'Timeline',
+          groups: [
+            {
+              title: 'Side projects',
+              rows: [
+                { label: 'Parser refactor', marks: [] },
+                { label: 'Parser  refactor', marks: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(reportPlainText(read)).toBe('Timeline Parser refactor');
+  });
+
+  it('gives what a timeline names after the rest of the report, each once, with window titles but without apps or mailboxes', () => {
+    const read = readReportDocument(namedTimeline);
+    expect(reportPlainText(read)).toBe(
+      'Timeline Mail was read from one mailbox Merged parser Moments Decided on Opus Appointments Lunch with Ana Code postlude Parser refactor Notes - Editor demo#7 Parse faster Pull requests The parser reads each line once. Sent mail Garden plan',
+    );
   });
 });
 

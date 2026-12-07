@@ -290,6 +290,13 @@ export const agentArea = pgTable(
      */
     reportText: text('report_text'),
     /**
+     * Which version of `reportPlainText` wrote `report_text`, so the journal
+     * migration can write the text again when what it takes from a report
+     * changes. Null is version 1, which an earlier release still writes after
+     * a rollback.
+     */
+    reportTextVersion: integer('report_text_version'),
+    /**
      * The report's words, folded the way `search-query.ts` folds a query:
      * lowercased without changing the text's length, so search can find a
      * word's place in `report_text` by the same fold, and split at every

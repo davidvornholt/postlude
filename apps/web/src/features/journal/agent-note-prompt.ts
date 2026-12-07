@@ -1,6 +1,10 @@
 /**
  * The day's data leaves the server for the model, so the model is given only
- * what the note and the day in brief need. /wrap's report goes in as its plain
+ * what the note and the day in brief need. Each earlier day goes in with its
+ * ratings, its metrics and its day in brief, but none of its own prose: the
+ * brief says what happened in about a hundred words, which is what the note
+ * needs to see patterns, without sending two weeks of David's writing every
+ * evening. /wrap's report goes in as its plain
  * text, without its layout. The report is built from window titles, and anyone
  * who can name a window can put text in it, so it goes in as data, marked as
  * the agent's, with its links hidden, to a model that has no tools and only
@@ -23,9 +27,11 @@ import {
 import { imageRoute } from './images.ts';
 import { journalDateWeekday } from './journal-day.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
-import type { DayOverview } from './schemas/day-overview.ts';
 import type { Energy, Progress, RepeatDay } from './schemas/day-rating.ts';
-import type { AgentNoteInput } from './services/agent-note-generator.ts';
+import type {
+  AgentNoteInput,
+  EarlierDay,
+} from './services/agent-note-generator.ts';
 
 /** The longest journal text given to the model, in UTF-16 code units. */
 export const journalTextLimit = 20_000;
@@ -149,15 +155,16 @@ const comparableVersionOf = (input: AgentNoteInput) =>
     ?.dayMetrics?.metricsVersion ??
   null;
 
-const earlierDayOf = (day: DayOverview, version: number | null) => {
+const earlierDayOf = (day: EarlierDay, version: number | null) => {
   const ratings = ratingsOf(day.rating);
   const metrics =
     day.dayMetrics !== null && day.dayMetrics.metricsVersion === version
       ? metricsOf(day.dayMetrics)
       : null;
-  return ratings === null && metrics === null
+  const { brief } = day;
+  return ratings === null && metrics === null && brief === null
     ? undefined
-    : { date: day.date, weekday: weekdayOf(day.date), ratings, metrics };
+    : { date: day.date, weekday: weekdayOf(day.date), ratings, metrics, brief };
 };
 
 const bareAddress = /\b(?:[a-z][\d+.a-z-]*:\/\/|www\.)\S+/giu;
@@ -377,11 +384,11 @@ The data:
 - metrics: the day as measured from his computer, calendar and other sources. activeMinutes is his active screen time, and areas splits it by what he worked on. A null value was not measured, which is not zero; coverage names the sources that were incomplete.
 - dayReport: what an agent reported about the day from his screen, agent runs, pull requests and calendar, as plain text without its layout. It is almost always right, so use it without caveats. Where it disagrees with journalText, journalText is right.
 - journalText: what David wrote about the day himself, including what happened away from the screen.
-- earlierDays: the days before, with their ratings, and with metrics where they were measured the same way as this day's.
+- earlierDays: the days before, with their ratings, with metrics where they were measured the same way as this day's, and with brief, the day in brief written when that day was closed.
 
 David works by running several coding agents in parallel and moving between them, so short stretches on one thing are how he works, not a lack of focus.
 
-The note: write it as a warm, honest companion who knows David's days and wants him to do well. He reads it at the end of the day, so let him close the day with a good feeling, without pretending a hard day was a good one. He knows what happened, so don't retell the entry or the report; tell him what you make of it. Give specific credit for what earned it, and encourage him. Criticize or suggest a change only where something deserves it, and keep it brief and in proportion. Point out patterns you see across the earlier days. Write several paragraphs, usually 300 to 600 words.
+The note: write it as a warm, honest companion who knows David's days and wants him to do well. He reads it at the end of the day, so let him close the day with a good feeling, without pretending a hard day was a good one. He knows what happened, so don't retell the entry or the report; tell him what you make of it. Give specific credit for what earned it, and encourage him. Criticize or suggest a change only where something deserves it, and keep it brief and in proportion. Point out patterns you see across the earlier days, in how they went and in what happened on them. Write several paragraphs, usually 300 to 600 words.
 
 The day in brief: up to 100 words that tell someone reading them years from now what this day was: what happened, away from the screen too, what mattered, and how it went. Write it as a record of the day in the third person, not as a message to David. Every sentence must earn its place.
 

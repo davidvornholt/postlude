@@ -1,12 +1,14 @@
 import type { createPool } from '@postlude/db/connections';
 import {
   migrateDatabase,
+  reportTextVersionMigrationTag,
   searchEvidenceMigrationTag,
   searchProjectionColumnsMigrationTag,
 } from '@postlude/db/migrate';
 import { Schema } from 'effect';
 
 import { searchDocumentOf } from '../search-document.ts';
+import { rewriteReportTexts } from './report-text-migration.ts';
 import { backfillSearchEvidence } from './search-evidence-migration.ts';
 
 const ProjectionRow = Schema.Struct({
@@ -130,4 +132,5 @@ export const migrateJournalDatabase = (pool: MigrationPool) =>
       run: backfillSearchDocuments,
     },
     { afterTag: searchEvidenceMigrationTag, run: backfillSearchEvidence },
+    { afterTag: reportTextVersionMigrationTag, run: rewriteReportTexts },
   ]);

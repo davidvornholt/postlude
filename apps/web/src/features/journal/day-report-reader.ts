@@ -8,8 +8,14 @@
  * block's words as plain text. The rest of the report is shown as usual.
  *
  * `reportPlainText` is the report's words, which Postlude stores beside the
- * document for search and, without focus (`day-report-for-note.ts`), gives the
- * agent note as /wrap's account of the day.
+ * document for search and, with less (`day-report-for-note.ts`), gives the
+ * agent note as /wrap's account of the day. They include what the timeline
+ * names, such as threads, pull requests, appointments, sent mail, moments and
+ * the titles of windows, after the rest of the report, so a note that has to
+ * cut a long report cuts those first. Apps and mailboxes stay out, because
+ * they name the user's own tools and accounts, which no one searches for. A
+ * block this Postlude can't read gives none of the three, because its words
+ * can no longer be told apart.
  */
 
 import { Option, Schema } from 'effect';
@@ -24,6 +30,10 @@ import {
   type TileValue,
 } from './schemas/day-report-blocks.ts';
 import { richTextPlain } from './schemas/day-report-text.ts';
+import type {
+  TimelineBlock,
+  TimelineMark,
+} from './schemas/day-report-timeline.ts';
 
 /** A block this Postlude can't read, with the words it held. */
 export type FallbackBlock = {
@@ -47,8 +57,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isLeafKind = (kind: unknown): kind is LeafKind =>
   typeof kind === 'string' && Object.hasOwn(reportBlockSchemas, kind);
 
-/** Keys whose strings are addresses or machine values, not words to show. */
-const unspokenKeys = new Set(['kind', 'href', 'tone', 'version']);
+/**
+ * Keys whose strings are addresses or machine values, not words to show, and
+ * the timeline's apps, mailboxes and window titles, which the note must not
+ * be given and which fallback lines can't mark apart.
+ */
+const unspokenKeys = new Set([
+  'kind',
+  'href',
+  'tone',
+  'version',
+  'apps',
+  'mailbox',
+  'windows',
+]);
 const instantPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u;
 const fallbackLineLimit = 200;
 
@@ -170,14 +192,84 @@ const blockWords = (block: ReadBlock): ReadonlyArray<string> => {
 };
 
 /**
- * The report's words in reading order, as one line, for search and the agent
- * note. Links keep their words and lose their addresses, as the text of a
- * stored page did.
+ * The version of what `reportPlainText` takes from a report. Raise it when
+ * that changes, and the journal migration writes the stored text again.
+ */
+export const reportTextVersion = 2;
+
+const pullRequestWords = (pullRequest: {
+  readonly repository: string;
+  readonly number?: number;
+  readonly title: string;
+}): ReadonlyArray<string> => [
+  pullRequest.number === undefined
+    ? pullRequest.repository
+    : `${pullRequest.repository}#${String(pullRequest.number)}`,
+  pullRequest.title,
+];
+
+/** What a mark names, without the apps and mailboxes behind it. */
+const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
+  switch (mark.kind) {
+    case 'part':
+      return [mark.title ?? ''];
+    case 'screen':
+      return [
+        ...(mark.projects ?? []),
+        ...(mark.threads ?? []),
+        ...(mark.windows ?? []),
+      ];
+    case 'run':
+      return (mark.pullRequests ?? []).flatMap(pullRequestWords);
+    case 'appointment':
+      return [mark.title];
+    case 'pullRequest':
+      return [...pullRequestWords(mark), mark.summary ?? ''];
+    case 'mail':
+      return [mark.subject ?? ''];
+    case 'moment':
+      return [mark.label];
+    default:
+      return [];
+  }
+};
+
+const timelinesIn = (block: ReadBlock): ReadonlyArray<TimelineBlock> => {
+  if (block.kind === 'section') {
+    return block.blocks.flatMap(timelinesIn);
+  }
+  return block.kind === 'timeline' ? [block] : [];
+};
+
+/** Text in compatibility forms, its white space collapsed to single spaces. */
+const foldedText = (text: string): string =>
+  text.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+
+/** What the report's timelines name, each name once, in the order drawn. */
+const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [
+  ...new Set(
+    document.blocks
+      .flatMap(timelinesIn)
+      .flatMap((timeline) => timeline.groups)
+      .flatMap((group) => group.rows)
+      .flatMap((row) => [
+        row.label,
+        row.note ?? '',
+        ...row.marks.flatMap(markWords),
+      ])
+      .map(foldedText)
+      .filter((name) => name !== ''),
+  ),
+];
+
+/**
+ * The report's words in reading order, then what its timelines name, as one
+ * line, for search and the agent note. Links keep their words and lose their
+ * addresses, as the text of a stored page did.
  */
 export const reportPlainText = (document: ReadDocument): string =>
-  document.blocks
-    .flatMap(blockWords)
-    .join(' ')
-    .normalize('NFKC')
-    .replace(/\s+/gu, ' ')
-    .trim();
+  foldedText(
+    [...document.blocks.flatMap(blockWords), ...timelineNames(document)].join(
+      ' ',
+    ),
+  );
