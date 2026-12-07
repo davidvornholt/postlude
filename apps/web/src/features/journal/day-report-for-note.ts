@@ -5,9 +5,8 @@
  * and the words stored beside it for search keep:
  *
  * - The timeline's window titles. They help search find a page or a file, but
- *   in the note they mostly repeat what the threads and moments say, cost
- *   tokens on every note, and are the one part of the report a stranger can
- *   write, because a web page sets its own title.
+ *   in the note they mostly repeat what the threads and moments say and cost
+ *   tokens on every note.
  * - Focus. Reports /wrap wrote while it measured focus hold a Focus tile, whose
  *   note gives the short stretches, and a Focus item among their facts.
  *   Postlude no longer uses focus. The report page still draws them.

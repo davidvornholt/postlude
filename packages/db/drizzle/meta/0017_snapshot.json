@@ -1,5 +1,5 @@
 {
-  "id": "02e61447-cb01-47b9-845c-72610150aa5d",
+  "id": "1ae11d8e-dd71-40e9-9731-fcf95dc9d3cd",
   "prevId": "77c00fae-50a3-4948-a55e-7fb4d8044621",
   "version": "7",
   "dialect": "postgresql",
@@ -139,7 +139,7 @@
       "checkConstraints": {
         "agent_area_wrap_complete": {
           "name": "agent_area_wrap_complete",
-          "value": "num_nonnulls(\"agent_area\".\"day_metrics\", \"agent_area\".\"metrics_version\", \"agent_area\".\"report_document\", \"agent_area\".\"report_text\", \"agent_area\".\"report_text_version\", \"agent_area\".\"report_model\", \"agent_area\".\"report_generated_at\") in (0, 7)"
+          "value": "num_nonnulls(\"agent_area\".\"day_metrics\", \"agent_area\".\"metrics_version\", \"agent_area\".\"report_document\", \"agent_area\".\"report_text\", \"agent_area\".\"report_model\", \"agent_area\".\"report_generated_at\") in (0, 6)"
         },
         "agent_area_report_document_object": {
           "name": "agent_area_report_document_object",

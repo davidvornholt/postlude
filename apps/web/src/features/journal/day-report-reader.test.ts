@@ -177,6 +177,28 @@ describe('a report as plain text', () => {
 });
 
 describe("a timeline in the report's text", () => {
+  it('gives a name once however its spaces are written', () => {
+    const read = readReportDocument({
+      version: 1,
+      blocks: [
+        {
+          kind: 'timeline',
+          heading: 'Timeline',
+          groups: [
+            {
+              title: 'Side projects',
+              rows: [
+                { label: 'Parser refactor', marks: [] },
+                { label: 'Parser  refactor', marks: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(reportPlainText(read)).toBe('Timeline Parser refactor');
+  });
+
   it('gives what a timeline names after the rest of the report, each once, with window titles but without apps or mailboxes', () => {
     const read = readReportDocument(namedTimeline);
     expect(reportPlainText(read)).toBe(

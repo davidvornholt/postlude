@@ -26,7 +26,7 @@ const rewriteBatch = async (pool: MigrationPool): Promise<number> => {
       select entry_date as date, report_document as document
       from agent_area
       where report_document is not null
-        and report_text_version is distinct from $1
+        and coalesce(report_text_version, 1) < $1
       order by entry_date limit $2 for update
     `,
       [reportTextVersion, reportTextBatchSize],
@@ -62,7 +62,9 @@ const rewriteBatch = async (pool: MigrationPool): Promise<number> => {
 /**
  * Writes each stored report's text again where an earlier version of
  * `reportPlainText` wrote it, a batch at a time, so the migration never locks
- * every report at once and a boot with nothing to do reads no document.
+ * every report at once and a boot with nothing to do reads no document. A
+ * text without a version is version 1, and a text from a later version, which
+ * a rollback leaves behind, stays as it is.
  */
 export const rewriteReportTexts = async (
   pool: MigrationPool,

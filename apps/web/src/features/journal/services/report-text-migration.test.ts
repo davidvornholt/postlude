@@ -72,15 +72,47 @@ it(
         },
       ]);
 
-      // A text already at this version is not written again.
+      // A text already at this version is not written again, and neither is
+      // one a later version wrote before a rollback. One that the release
+      // before this one writes after a rollback has no version, and is.
       await upgrade.query(
         `update agent_area set report_text = 'Kept as it is'`,
       );
-      await Effect.runPromise(migrateJournalDatabase(upgrade));
-      const kept = await upgrade.query<{ readonly text: string }>(
-        'select distinct report_text as text from agent_area',
+      await upgrade.query(
+        `update agent_area set report_text_version = $1
+         where entry_date = $2`,
+        [reportTextVersion + 1, days[0]],
       );
-      expect(kept.rows).toEqual([{ text: 'Kept as it is' }]);
+      await upgrade.query(
+        `update agent_area set report_text_version = null
+         where entry_date = $1`,
+        [days[1]],
+      );
+      await Effect.runPromise(migrateJournalDatabase(upgrade));
+      const kept = await upgrade.query<{
+        readonly date: string;
+        readonly text: string;
+        readonly version: number;
+      }>(
+        `select to_char(entry_date, 'YYYY-MM-DD') as date, report_text as text,
+           report_text_version as version
+         from agent_area where entry_date = any($1::date[])
+         order by entry_date`,
+        [days.slice(0, 3)],
+      );
+      expect(kept.rows).toEqual([
+        {
+          date: days[0],
+          text: 'Kept as it is',
+          version: reportTextVersion + 1,
+        },
+        {
+          date: days[1],
+          text: 'A day of work. Timeline Moments Decided on Opus',
+          version: reportTextVersion,
+        },
+        { date: days[2], text: 'Kept as it is', version: reportTextVersion },
+      ]);
     });
   },
   databaseUpgradeTimeout,
