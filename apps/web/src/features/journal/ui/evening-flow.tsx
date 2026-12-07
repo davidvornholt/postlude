@@ -3,11 +3,11 @@
  * agent note below it, in the order the evening is spent.
  *
  * /wrap is started first, and the day is rated while it works. Its report
- * opens only once energy and progress are rated, so its numbers can't colour
- * either rating. The report logs the time at the computer, so the writing
- * after it is for what the report can't know: why, what was thought and felt,
- * and what happened away from the screen. Closing needs energy and progress
- * and asks an agent for its note.
+ * opens only once all three ratings are in, so its numbers can't colour any of
+ * them. The report logs the time at the computer, so the writing after it is
+ * for what the report can't know: why, what was thought and felt, and what
+ * happened away from the screen. Closing needs the three ratings too and asks
+ * an agent for its note.
  *
  * The day is closed by pressing and holding its control, which lets a blind
  * down over the page (`use-close-hold.ts`). A closed day shows each of these
@@ -31,7 +31,7 @@ import {
   repeatDayOptions,
 } from '../evening-labels.ts';
 import type { JournalDate } from '../journal-day.ts';
-import { canCloseDay, type DayRating } from '../schemas/day-rating.ts';
+import { type DayRating, isDayRated } from '../schemas/day-rating.ts';
 import { AgentNote } from './agent-note.tsx';
 import { DayReport } from './day-report.tsx';
 import { DayRow } from './day-row.tsx';
@@ -40,17 +40,7 @@ import { RatingScale } from './rating-scale.tsx';
 import type { CloseHold, ClosePress } from './use-close-hold.ts';
 import type { Evening, EveningFailure } from './use-evening.ts';
 
-const LONGEST_CLOSE_HINT = 'Rate energy and progress above to close the day.';
-
-const closeHint = (energy: boolean, progress: boolean): string | undefined => {
-  if (energy && progress) {
-    return;
-  }
-  if (energy) {
-    return 'Rate progress above to close the day.';
-  }
-  return progress ? 'Rate energy above to close the day.' : LONGEST_CLOSE_HINT;
-};
+const CLOSE_HINT = 'Answer all three ratings above to close the day.';
 
 const FailureLine = ({
   failure,
@@ -86,7 +76,8 @@ const CloseTile = ({
   const hintId = useId();
   const howId = useId();
   const { rating, busy } = evening;
-  const hint = closeHint(rating.energy !== null, rating.progress !== null);
+  const rated = isDayRated(rating);
+  const hint = rated ? undefined : CLOSE_HINT;
   const lifted =
     hold.phase === 'holding' ||
     hold.phase === 'auto' ||
@@ -102,7 +93,7 @@ const CloseTile = ({
             'disabled:cursor-not-allowed disabled:border disabled:border-border-strong disabled:bg-transparent disabled:text-ink-muted',
             focusRingClass,
           ].join(' ')}
-          disabled={!canCloseDay(rating) || busy !== undefined}
+          disabled={!rated || busy !== undefined}
           ref={hold.tileRef}
           type="button"
           {...hold.tileHandlers}
@@ -132,7 +123,7 @@ const CloseTile = ({
             aria-hidden="true"
             className="invisible col-start-1 row-start-1"
           >
-            {LONGEST_CLOSE_HINT}
+            {CLOSE_HINT}
           </span>
           <span className="col-start-1 row-start-1" id={hintId}>
             {hold.message === undefined ? hint : null}
@@ -250,10 +241,8 @@ const Ratings = ({ evening }: { readonly evening: Evening }) => {
       />
       <RatingScale
         disabled={locked}
-        hint="Optional. Choose it again to clear it."
         legend="Would you repeat this day?"
         onChange={(repeatDay) => evening.rate({ repeatDay })}
-        onClear={() => evening.rate({ repeatDay: null })}
         options={repeatDayOptions}
         value={rating.repeatDay}
       />
@@ -309,7 +298,7 @@ export const EveningRatings = ({
       <DayReport
         closed={closed}
         onToWriting={onToWriting}
-        unlocked={rating.energy !== null && rating.progress !== null}
+        unlocked={isDayRated(rating)}
         wrap={evening.wrap}
       />
     </>

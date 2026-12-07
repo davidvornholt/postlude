@@ -53,8 +53,11 @@ export const emptyDayRating: DayRating = {
   closedAt: null,
 };
 
-export const canCloseDay = (rating: DayRating): boolean =>
-  rating.energy !== null && rating.progress !== null;
+/** Whether all three ratings are in, which closing and the report wait for. */
+export const isDayRated = (rating: DayRating): boolean =>
+  rating.energy !== null &&
+  rating.progress !== null &&
+  rating.repeatDay !== null;
 
 /**
  * One or more ratings to save. A key that is absent keeps its stored value, and

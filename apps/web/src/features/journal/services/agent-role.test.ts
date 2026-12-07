@@ -106,7 +106,12 @@ it('runs every CLI command', async () => {
   const outcome = await withEvening(({ sql, entries, ratings }) =>
     Effect.gen(function* () {
       yield* entries.save(draft(day, 'Grace at the end of a long day.'));
-      yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+      yield* ratings.save({
+        date: day,
+        energy: 'okay',
+        progress: 'solid',
+        repeatDay: 'yes',
+      });
       yield* asAgent(sql);
       const stdin = Effect.succeed(JSON.stringify(wrap));
       return {

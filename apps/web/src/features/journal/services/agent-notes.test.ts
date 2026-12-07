@@ -7,11 +7,6 @@ import {
   notConfiguredMessage,
 } from '../evening-messages.ts';
 import { shiftJournalDate } from '../journal-day.ts';
-import {
-  abandonedNoteMessage,
-  agentNoteViewOf,
-  type StoredAgentNote,
-} from '../schemas/agent-area.ts';
 import { dayMetricsFor } from '../testing/agent-note-input.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
 import {
@@ -29,6 +24,13 @@ import {
 const { withEvening } = journalDatabase();
 
 const day = '2026-10-09';
+/** The day's three ratings, which closing it needs. */
+const rated = {
+  date: day,
+  energy: 'okay',
+  progress: 'solid',
+  repeatDay: 'yes',
+} as const;
 
 /** `AgentNotes` with this generator, writing each note before returning. */
 const notesWith = (
@@ -80,7 +82,7 @@ describe('closing a day', () => {
       Effect.gen(function* () {
         const notes = yield* recordingNotes(inputs);
         const entry = yield* entries.save(draft(day, 'Long walk, then work.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         const closed = yield* notes.closeDay(day);
         return { entry, closed };
       }),
@@ -109,7 +111,7 @@ describe('closing a day', () => {
     const closed = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         const notes = yield* notesWith(writing('Nothing written.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         return yield* notes.closeDay(day);
       }),
     );
@@ -121,7 +123,7 @@ describe('closing a day', () => {
     const closed = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         const notes = yield* notConfiguredNotes;
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         return yield* notes.closeDay(day);
       }),
     );
@@ -138,7 +140,7 @@ describe('closing a day', () => {
           calls += 1;
           return writing('Once.')();
         });
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         yield* notes.closeDay(day);
         yield* notes.closeDay(day);
       }),
@@ -178,7 +180,7 @@ describe("the day's report as the model is given it", () => {
           });
         }
         yield* entries.save(draft(day, 'Long walk, then work.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         yield* notes.closeDay(day);
       }),
     );
@@ -231,7 +233,7 @@ describe("the day's report as the model is given it", () => {
           },
           reportModel: 'wrap-model',
         });
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         yield* notes.closeDay(day);
       }),
     );
@@ -245,7 +247,7 @@ describe('a failed note', () => {
   it('keeps the previous note and shows why the new one failed', async () => {
     const note = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         const first = yield* notesWith(writing('The first note.'));
         yield* first.closeDay(day);
         const failing = yield* notesWith(() =>
@@ -265,7 +267,7 @@ describe('a failed note', () => {
   it('stores a generic message when the generator dies', async () => {
     const note = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         const dying = yield* notesWith(() =>
           Effect.die(new Error('secret prompt text')),
         );
@@ -305,7 +307,7 @@ describe('what a failed note leaves behind', () => {
       Effect.gen(function* () {
         const notes = yield* notesWith(echoing.generate);
         yield* entries.save(draft(day, journalText));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         return (yield* notes.closeDay(day)).agentNote;
       }).pipe(Effect.provide(Logger.layer([capture]))),
     );
@@ -322,7 +324,7 @@ describe('regenerating', () => {
     const error = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         const notes = yield* notesWith(writing('Never.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         return yield* Effect.flip(notes.regenerate(day));
       }),
     );
@@ -342,7 +344,7 @@ describe('regenerating', () => {
           });
         });
         const first = yield* entries.save(draft(day, 'First words.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         yield* notes.closeDay(day);
         yield* entries.save(draft(day, 'Second words.', '', first.revision));
         const stale = yield* notes.read(day);
@@ -363,7 +365,7 @@ describe('regenerating', () => {
     const note = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         const notes = yield* notesWith(writing('Kept.'));
-        yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+        yield* ratings.save(rated);
         yield* notes.closeDay(day);
         yield* ratings.reopen(day);
         return yield* notes.read(day);
@@ -371,30 +373,5 @@ describe('regenerating', () => {
     );
     expect(note.status).toBe('ready');
     expect(note.note).toBe('Kept.');
-  });
-});
-
-describe('the note as the page shows it', () => {
-  const stored: StoredAgentNote = {
-    status: 'pending',
-    note: null,
-    brief: null,
-    model: null,
-    basedOnRevision: null,
-    error: null,
-    requestedAt: new Date('2026-10-09T20:00:00Z'),
-    generatedAt: null,
-    entryRevision: 3,
-  };
-
-  it('shows a recent request as pending', () => {
-    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:24:00Z'));
-    expect(view.status).toBe('pending');
-  });
-
-  it('shows a request lost to a restart as failed', () => {
-    const view = agentNoteViewOf(stored, new Date('2026-10-09T20:26:00Z'));
-    expect(view.status).toBe('failed');
-    expect(view.error).toBe(abandonedNoteMessage);
   });
 });

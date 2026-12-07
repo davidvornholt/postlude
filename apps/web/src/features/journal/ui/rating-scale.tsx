@@ -13,11 +13,6 @@
  * The answers are native radio buttons, so the arrow keys move between them
  * and a screen reader names the group and the choice, and each one wears its
  * label as a target wide enough for a thumb.
- *
- * An optional rating is cleared by choosing its answer again, with a press or
- * with Space, so undoing a choice adds no control that appears and moves the
- * page under the pointer. The cleared answer is a radio button that is no
- * longer checked, which is what a screen reader then says about it.
  */
 
 import { useId } from 'react';
@@ -26,15 +21,11 @@ import type { RatingOption, RatingStep } from '../evening-labels.ts';
 
 type RatingScaleProps<Value extends string> = {
   readonly legend: string;
-  /** Said under the choices, such as that the rating is optional. */
-  readonly hint?: string;
   readonly options: ReadonlyArray<RatingOption<Value>>;
   readonly value: Value | null;
   readonly onChange: (value: Value) => void;
   /** A closed day keeps its ratings on show without letting them change. */
   readonly disabled: boolean;
-  /** Given for an optional rating: choosing the chosen answer clears it. */
-  readonly onClear?: () => void;
 };
 
 const choiceClass = [
@@ -64,31 +55,17 @@ const lightClass: Readonly<Record<RatingStep, string>> = {
 
 export const RatingScale = <Value extends string>({
   legend,
-  hint,
   options,
   value,
   onChange,
   disabled,
-  onClear,
 }: RatingScaleProps<Value>) => {
   const nameId = useId();
-  const hintId = useId();
   return (
-    <fieldset
-      aria-describedby={hint === undefined ? undefined : hintId}
-      className="flow-root pt-5"
-      disabled={disabled}
-    >
-      {/* The name floats, so what is said about it can follow on its line. */}
+    <fieldset className="flow-root pt-5" disabled={disabled}>
+      {/* A floated legend is laid out like any other block, below the
+          fieldset's padding rather than in its border. */}
       <legend className="float-left pr-3 font-medium text-ink">{legend}</legend>
-      {hint === undefined ? null : (
-        <p
-          className="text-ink-muted text-sm leading-6 max-sm:clear-left"
-          id={hintId}
-        >
-          {hint}
-        </p>
-      )}
       <div className="clear-left grid grid-cols-3 gap-3 pt-2 pb-[3px] sm:gap-4">
         {options.map((option) => (
           <label
@@ -100,30 +77,6 @@ export const RatingScale = <Value extends string>({
               className="sr-only appearance-none"
               name={nameId}
               onChange={() => onChange(option.value)}
-              // A press on the chosen answer changes nothing a radio button
-              // reports, so it is caught as a press instead.
-              onClick={() => {
-                if (value === option.value) {
-                  onClear?.();
-                }
-              }}
-              // Chromium and WebKit send no press when Space lands on a
-              // checked radio button, so Space on the chosen answer clears it
-              // here. The key's default is cancelled so that a browser which
-              // would press it as well cannot choose the answer again, and a
-              // held key's repeats are cancelled for the same reason: any of
-              // them would choose the just-cleared answer when the key is let go.
-              onKeyDown={(event) => {
-                if (event.key !== ' ' || onClear === undefined) {
-                  return;
-                }
-                if (event.repeat) {
-                  event.preventDefault();
-                } else if (value === option.value) {
-                  event.preventDefault();
-                  onClear();
-                }
-              }}
               type="radio"
               value={option.value}
             />

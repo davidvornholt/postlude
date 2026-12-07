@@ -89,6 +89,7 @@ export const markAt = (
 export const openReport = async (page: playwright.Page): Promise<void> => {
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
   await page.getByRole('button', { name: 'Show the report' }).click();
   await expect(drawingOf(page)).toBeVisible();
 };

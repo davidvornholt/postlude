@@ -15,7 +15,7 @@ import {
 import { databaseUrl } from './test-database-url.ts';
 
 const latestLegacyMigration = 2;
-const expectedMigrationCount = 17;
+const expectedMigrationCount = 18;
 const testTimeoutMilliseconds = 30_000;
 
 const closePool = (pool: Pool) =>
