@@ -2,7 +2,7 @@
  * The one runtime the journal's server-side Effect code runs in, and the
  * boundary where an Effect becomes the promise the rest of the app speaks in.
  *
- * `AGENTS.local.md` describes this shape: journal services keep typed error and
+ * `AGENTS.md` describes this shape: journal services keep typed error and
  * requirement channels, while TanStack Start's server functions, React Query,
  * and components stay on plain promises. The two are joined in exactly one
  * place so a service never has to be unwrapped twice, and so the layers are
