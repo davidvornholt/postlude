@@ -194,6 +194,33 @@ test('the page recedes while the evening is typed in and returns when the writer
   await expect.poll(shown).toEqual(all(1));
 });
 
+test('scrolling back through the writing keeps the page away, and scrolling past it brings the page back', async ({
+  page,
+}) => {
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: shortViewportHeight });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const week = page.getByRole('navigation', { name: 'Week 35' });
+  await page.getByRole('textbox', { name: 'Evening journal' }).focus();
+  for (let paragraph = 1; paragraph <= paragraphs; paragraph += 1) {
+    await page.keyboard.type(`Paragraph ${paragraph} of a long evening.`);
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => opacityOf(week)).toBe(0);
+  const scrolled = () => page.evaluate(() => globalThis.scrollY);
+  const atTheEnd = await scrolled();
+
+  // Rereading a few paragraphs up is still writing.
+  await page.mouse.wheel(0, -200);
+  await expect.poll(scrolled).toBeLessThan(atTheEnd);
+  expect(await opacityOf(week)).toBe(0);
+
+  // Scrolling on, past the top of the evening, is turning to the page.
+  await page.mouse.wheel(0, -100_000);
+  await expect.poll(() => opacityOf(week)).toBe(1);
+});
+
 test('the tools stay through typing on a touch screen, where they are the only way to format', {
   tag: mobileDeviceTag,
 }, async ({ page, isMobile }) => {

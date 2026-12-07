@@ -10,15 +10,15 @@
  * turning away from the writing.
  *
  * The page comes back when the writer turns to it: the pointer moves across
- * the screen, the page is scrolled by hand, Escape is pressed, or focus
- * leaves the field. A pointer that only twitches, like a mouse bumped while
- * typing or a palm that brushes a touchpad, leaves the page away. It
- * also stays or comes back while a save has failed (`styles/day.css`), because
- * the save state stands under the evening and has to be seen from the morning
- * too. A
- * pause does not bring it back, so thinking between two sentences happens in
- * front of the words alone. While the page fades back in the mark reads
- * `ending`, which keeps the fade without hiding anything.
+ * the screen, the hand scrolls away from the writing, Escape is pressed, or
+ * focus leaves the field. A pointer that only twitches, like a mouse bumped
+ * while typing or a palm that brushes a touchpad, leaves the page away, and so
+ * does scrolling within the writing, which is rereading it. The page also
+ * stays or comes back while a save has failed (`styles/day.css`), because the
+ * save state stands under the evening and has to be seen from the morning
+ * too. A pause does not bring it back, so thinking between two sentences
+ * happens in front of the words alone. While the page fades back in the mark
+ * reads `ending`, which keeps the fade without hiding anything.
  */
 
 import { type RefObject, useEffect } from 'react';
@@ -32,6 +32,74 @@ const fadeBackMs = 200;
  * further, and a bump or a brushing palm stays within it.
  */
 const reachPx = 24;
+/**
+ * How long after the last wheel turn or touch move a scroll is still the
+ * hand's, which covers the glide a flick on a touch screen leaves behind.
+ */
+const glideMs = 1500;
+
+type Listening = AddEventListenerOptions & { readonly signal: AbortSignal };
+
+/** Calls `comeBack` once the pointer moves across the screen. */
+const comeBackOnReach = (comeBack: () => void, listening: Listening) => {
+  // A browser sends a move that covers no distance when the page scrolls
+  // under a pointer at rest, as it does while the writing grows, so the
+  // pointer rested where its first real move started.
+  let rested: { readonly x: number; readonly y: number } | undefined;
+  document.addEventListener(
+    'mousemove',
+    ({ clientX, clientY, movementX, movementY }) => {
+      if (movementX === 0 && movementY === 0) {
+        return;
+      }
+      rested ??= { x: clientX - movementX, y: clientY - movementY };
+      if (Math.hypot(clientX - rested.x, clientY - rested.y) >= reachPx) {
+        comeBack();
+      }
+    },
+    listening,
+  );
+};
+
+/** Calls `comeBack` once the hand scrolls the writing away from the middle of the screen. */
+const comeBackOnScrollingAway = (
+  writing: HTMLElement,
+  comeBack: () => void,
+  listening: Listening,
+) => {
+  // How far the writing lies above or below the middle of the screen.
+  const awayFromMiddle = () => {
+    const { top, bottom } = writing.getBoundingClientRect();
+    const middle = globalThis.innerHeight / 2;
+    return Math.max(0, top - middle, middle - bottom);
+  };
+  // The writing grows and scrolls the page by itself, so only a scroll the
+  // hand just made counts, and only one that carries the writing further from
+  // the middle than it has been since, where the rest of the page shows in its
+  // place. Scrolling towards the writing, or within it, leaves the page away.
+  // The browser may scroll before it reports the wheel turn that did it, so
+  // the nearest is taken at each scroll rather than when the hand begins.
+  let handAt = Number.NEGATIVE_INFINITY;
+  let nearest = awayFromMiddle();
+  const scrollingByHand = () => {
+    handAt = performance.now();
+  };
+  for (const turn of ['wheel', 'touchmove'] as const) {
+    document.addEventListener(turn, scrollingByHand, listening);
+  }
+  document.addEventListener(
+    'scroll',
+    () => {
+      const away = awayFromMiddle();
+      const byHand = performance.now() - handAt <= glideMs;
+      if (byHand && away > nearest) {
+        comeBack();
+      }
+      nearest = byHand ? Math.min(nearest, away) : away;
+    },
+    listening,
+  );
+};
 
 /** Starts receding the page around `writing` as it is typed in. Returns the stop. */
 export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
@@ -62,23 +130,7 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
     writing.setAttribute(mark, 'on');
     turning = new AbortController();
     const listening = { capture: true, passive: true, signal: turning.signal };
-    // A browser sends a move that covers no distance when the page scrolls
-    // under a pointer at rest, as it does while the writing grows, so the
-    // pointer rested where its first real move started.
-    let rested: { readonly x: number; readonly y: number } | undefined;
-    document.addEventListener(
-      'mousemove',
-      ({ clientX, clientY, movementX, movementY }) => {
-        if (movementX === 0 && movementY === 0) {
-          return;
-        }
-        rested ??= { x: clientX - movementX, y: clientY - movementY };
-        if (Math.hypot(clientX - rested.x, clientY - rested.y) >= reachPx) {
-          comeBack();
-        }
-      },
-      listening,
-    );
+    comeBackOnReach(comeBack, listening);
     const tools = writing
       .closest('section')
       ?.querySelector('[data-formatting-toolbar]');
@@ -96,9 +148,7 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
       },
       listening,
     );
-    for (const turn of ['wheel', 'touchmove'] as const) {
-      document.addEventListener(turn, comeBack, listening);
-    }
+    comeBackOnScrollingAway(writing, comeBack, listening);
     document.addEventListener(
       'keydown',
       ({ key }) => {
