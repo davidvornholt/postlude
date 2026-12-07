@@ -10,7 +10,10 @@
  * turning away from the writing.
  *
  * The page comes back when the writer turns to it: the pointer moves, the
- * page is scrolled by hand, Escape is pressed, or focus leaves the part. A
+ * page is scrolled by hand, Escape is pressed, or focus leaves the field. It
+ * also stays or comes back while a save has failed (`styles/day.css`), because
+ * the save state stands under the evening and has to be seen from the morning
+ * too. A
  * pause does not bring it back, so thinking between two sentences happens in
  * front of the words alone. While the page fades back in the mark reads
  * `ending`, which keeps the fade without hiding anything.
@@ -37,8 +40,14 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
     fadingBack = setTimeout(() => writing.removeAttribute(mark), fadeBackMs);
   };
 
-  const recede = () => {
-    if (turning !== undefined) {
+  const recede = ({ target: typedIn }: Event) => {
+    // The field being typed in. Words typed into a dialog are not the day's.
+    const field = document.activeElement;
+    if (
+      turning !== undefined ||
+      field === null ||
+      (typedIn instanceof Element && typedIn.closest('dialog') !== null)
+    ) {
       return;
     }
     clearTimeout(fadingBack);
@@ -89,9 +98,9 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
     writing.addEventListener(
       'focusout',
       ({ relatedTarget }) => {
-        if (
-          !(relatedTarget instanceof Node && writing.contains(relatedTarget))
-        ) {
+        // Focus that moves on, even to another field of the same part, has to
+        // be seen where it lands.
+        if (!(relatedTarget instanceof Node && field.contains(relatedTarget))) {
           comeBack();
         }
       },

@@ -36,23 +36,39 @@
     transition: opacity 200ms var(--ease-standard);
   }
 
+  /* Nothing recedes while a save has failed: what went wrong and the way to
+     try again stand under the evening, and have to be seen from any part. */
   @media (pointer: fine) {
-    :has([data-typing="on"]) > :not(:has([data-typing]), [data-typing]) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing]) {
       opacity: 0;
       transition-duration: 600ms;
     }
   }
 
   @media not (pointer: fine) {
-    :has([data-typing="on"])
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
       > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
       opacity: 0;
       transition-duration: 600ms;
     }
   }
 
-  @media (any-pointer: coarse) {
-    :has([data-typing="on"])
+  /* A screen that takes touch beside a mouse hides the tools, so there they
+     take no touch either. */
+  @media (pointer: fine) and (any-pointer: coarse) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
+      > :not(:has([data-typing]), [data-typing]) {
+      pointer-events: none;
+    }
+  }
+
+  @media not (pointer: fine) {
+    :root:not(:has([data-save-status="failed"]))
+      :has([data-typing="on"])
       > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
       pointer-events: none;
     }
@@ -62,7 +78,9 @@
     transition: outline-color 200ms var(--ease-standard);
   }
 
-  [data-typing="on"] :focus-visible {
+  :root:not(:has([data-save-status="failed"]))
+    [data-typing="on"]
+    :focus-visible {
     outline-color: transparent;
     transition-duration: 600ms;
   }

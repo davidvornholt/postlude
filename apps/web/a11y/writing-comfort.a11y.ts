@@ -10,6 +10,7 @@ import {
 } from './day-page-test-support.ts';
 
 const shortViewportHeight = 560;
+const transparent = 'rgba(0, 0, 0, 0)';
 const paragraphs = 30;
 const stepsUp = 20;
 // In page order, which is the order their settings are read in. The evening
@@ -106,7 +107,7 @@ test('the tools leave the outline of the focused evening whole', async ({
   await mountDayPage(page, ['stored']);
   const editor = page.getByRole('textbox', { name: 'Evening journal' });
   await editor.focus();
-  const { barBottom, outlineTop } = await editor.evaluate((element) => {
+  const outline = await editor.evaluate((element) => {
     const style = getComputedStyle(element);
     const bar = element
       .closest('section')
@@ -114,6 +115,9 @@ test('the tools leave the outline of the focused evening whole', async ({
       ?.getBoundingClientRect();
     return {
       barBottom: bar?.bottom ?? Number.NaN,
+      outlineColor: style.outlineColor,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
       outlineTop:
         element.getBoundingClientRect().top -
         Number.parseFloat(style.outlineOffset) -
@@ -122,7 +126,10 @@ test('the tools leave the outline of the focused evening whole', async ({
   });
   // The tools have a ground of their own, which would cover an outline that
   // reached up behind them.
-  expect(outlineTop).toBeGreaterThanOrEqual(barBottom);
+  expect(outline.outlineStyle).toBe('solid');
+  expect(outline.outlineWidth).toBeGreaterThanOrEqual(2);
+  expect(outline.outlineColor).not.toBe(transparent);
+  expect(outline.outlineTop).toBeGreaterThanOrEqual(outline.barBottom);
 });
 
 /** How much of an element shows through it and everything it stands in. */
@@ -166,7 +173,7 @@ test('the page recedes while the evening is typed in and returns when the writer
   expect(await opacityOf(editor)).toBe(1);
   expect(
     await editor.evaluate((element) => getComputedStyle(element).outlineColor),
-  ).toBe('rgba(0, 0, 0, 0)');
+  ).toBe(transparent);
 
   // A pointer that moves is the writer looking for the page.
   await page.mouse.move(40, 40);
@@ -207,6 +214,45 @@ test('the tools stay through typing on a touch screen, where they are the only w
   await expect.poll(() => opacityOf(week)).toBe(0);
   await (isMobile ? editor.tap() : editor.click());
   await expect.poll(() => opacityOf(week)).toBe(1);
+});
+
+test('focus that moves on within the part is seen where it lands', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const week = page.getByRole('navigation', { name: 'Week 35' });
+  await page.getByRole('textbox', { name: 'Passage or topic' }).focus();
+  await page.keyboard.type('John 3:16');
+  await expect.poll(() => opacityOf(week)).toBe(0);
+
+  await page.keyboard.press('Tab');
+  const link = page.getByRole('link', {
+    name: 'Read John 3:16 on bibleserver.com',
+  });
+  await expect(link).toBeFocused();
+  await expect.poll(() => opacityOf(week)).toBe(1);
+  expect(
+    await link.evaluate((element) => getComputedStyle(element).outlineColor),
+  ).not.toBe(transparent);
+});
+
+test('a save that fails brings the page back to the morning being typed in', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['failed', 'stored']);
+  const notes = page.getByRole('textbox', { name: 'Morning scripture notes' });
+  await notes.focus();
+  await page.keyboard.type('What the reading said.');
+  // The save state stands under the evening, which had receded.
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await expect.poll(() => opacityOf(retry)).toBe(1);
+  await expect(notes).toBeFocused();
+  // And typing on does not send it away again.
+  await page.keyboard.type(' More.');
+  expect(await opacityOf(retry)).toBe(1);
 });
 
 const writingSettings = (areas: playwright.Locator) =>

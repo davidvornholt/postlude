@@ -10,8 +10,6 @@
  * ground covers the writing that scrolls under them. They end a little above
  * the writing, so their ground leaves the outline of a focused editor whole.
  *
- * While the part is typed in, the page around it recedes (`typing-recede.ts`).
- *
  * On a closed day the row can fold to one line (`fold`). The writing stays
  * where it is in the tree either way, folded or not, so closing or reopening
  * the day never builds the editor anew.
