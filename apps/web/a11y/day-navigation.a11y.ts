@@ -208,7 +208,7 @@ const titleLayout = (page: Page) =>
   });
 
 const widths = [2000, 1280, 1024, 768, 767, 430, 390, 375, 320];
-const fullSize = 64;
+const fullSize = 56;
 const phoneSize = 44;
 const phoneEnd = 768;
 const longestLineEms = 8.6;
