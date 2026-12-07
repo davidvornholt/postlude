@@ -168,6 +168,8 @@ test('the page recedes while the evening is typed in, its count and save state w
   const shown = () => Promise.all(around.map(opacityOf));
   const all = (opacity: number) => around.map(() => opacity);
 
+  // The mouse rests where the writer left it.
+  await page.mouse.move(40, 40);
   // Focus alone leaves the page as it is.
   await editor.focus();
   expect(await shown()).toEqual(all(1));
@@ -180,8 +182,12 @@ test('the page recedes while the evening is typed in, its count and save state w
     await editor.evaluate((element) => getComputedStyle(element).outlineColor),
   ).toBe(transparent);
 
-  // A pointer that moves is the writer looking for the page.
-  await page.mouse.move(40, 40);
+  // A pointer that only twitches is a bumped mouse or a brushing palm.
+  await page.mouse.move(45, 43);
+  await page.mouse.move(38, 44);
+  expect(await shown()).toEqual(all(0));
+
+  // A pointer that moves across the screen is the writer looking for the page.
   await page.mouse.move(80, 90);
   await expect.poll(shown).toEqual(all(1));
   await expect(editor).toBeFocused();
@@ -191,6 +197,33 @@ test('the page recedes while the evening is typed in, its count and save state w
   await expect.poll(shown).toEqual(all(0));
   await page.keyboard.press('Shift+Tab');
   await expect.poll(shown).toEqual(all(1));
+});
+
+test('scrolling back through the writing keeps the page away, and scrolling past it brings the page back', async ({
+  page,
+}) => {
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: shortViewportHeight });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['stored']);
+  const week = page.getByRole('navigation', { name: 'Week 35' });
+  await page.getByRole('textbox', { name: 'Evening journal' }).focus();
+  for (let paragraph = 1; paragraph <= paragraphs; paragraph += 1) {
+    await page.keyboard.type(`Paragraph ${paragraph} of a long evening.`);
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => opacityOf(week)).toBe(0);
+  const scrolled = () => page.evaluate(() => globalThis.scrollY);
+  const atTheEnd = await scrolled();
+
+  // Rereading a few paragraphs up is still writing.
+  await page.mouse.wheel(0, -200);
+  await expect.poll(scrolled).toBeLessThan(atTheEnd);
+  expect(await opacityOf(week)).toBe(0);
+
+  // Scrolling on, past the top of the evening, is turning to the page.
+  await page.mouse.wheel(0, -100_000);
+  await expect.poll(() => opacityOf(week)).toBe(1);
 });
 
 test('the tools stay through typing on a touch screen, where they are the only way to format', {
