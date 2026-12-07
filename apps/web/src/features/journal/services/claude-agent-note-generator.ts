@@ -55,8 +55,7 @@ const effort = 'high';
 
 /**
  * Room for the thinking high effort does and for both texts, which at their
- * character limits take about 3,000 tokens in German. It also caps what one
- * note can cost.
+ * character limits take about 3,000 tokens in German.
  */
 const outputTokens = 32_000;
 
