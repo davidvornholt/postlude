@@ -11,8 +11,7 @@
  * document for search and, with less (`day-report-for-note.ts`), gives the
  * agent note as /wrap's account of the day. They include what the timeline
  * names, such as threads, pull requests, appointments, sent mail, moments and
- * the titles of windows, after the rest of the report, so a note that has to
- * cut a long report cuts those first. Apps and mailboxes stay out, because
+ * the titles of windows, after the rest of the report. Apps and mailboxes stay out, because
  * they name the user's own tools and accounts, which no one searches for. A
  * block this Postlude can't read gives none of the three, because its words
  * can no longer be told apart.
