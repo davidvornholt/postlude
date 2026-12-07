@@ -47,10 +47,13 @@ it('clears a rating given as null', async () => {
   expect(rating.progress).toBe('a_lot');
 });
 
-it('refuses to close a day without energy and progress', async () => {
+it.each([
+  ['progress', { energy: 'okay', repeatDay: 'yes' }],
+  ['whether to repeat it', { energy: 'okay', progress: 'solid' }],
+] as const)('refuses to close a day without %s', async (_, rating) => {
   const error = await withEvening(({ ratings }) =>
     Effect.gen(function* () {
-      yield* ratings.save({ date: day, energy: 'okay', repeatDay: 'yes' });
+      yield* ratings.save({ date: day, ...rating });
       return yield* Effect.flip(ratings.close(day));
     }),
   );
@@ -67,7 +70,12 @@ it('refuses to close a day never rated', async () => {
 it('closes a rated day once, and keeps its ratings from changing', async () => {
   const outcome = await withEvening(({ ratings }) =>
     Effect.gen(function* () {
-      yield* ratings.save({ date: day, energy: 'drained', progress: 'little' });
+      yield* ratings.save({
+        date: day,
+        energy: 'drained',
+        progress: 'little',
+        repeatDay: 'no',
+      });
       const first = yield* ratings.close(day);
       const second = yield* ratings.close(day);
       const refused = yield* Effect.flip(
@@ -87,7 +95,12 @@ it('closes a rated day once, and keeps its ratings from changing', async () => {
 it('reopens a closed day for changes', async () => {
   const rating = await withEvening(({ ratings }) =>
     Effect.gen(function* () {
-      yield* ratings.save({ date: day, energy: 'okay', progress: 'solid' });
+      yield* ratings.save({
+        date: day,
+        energy: 'okay',
+        progress: 'solid',
+        repeatDay: 'yes',
+      });
       yield* ratings.close(day);
       const reopened = yield* ratings.reopen(day);
       expect(reopened.closedAt).toBeNull();
@@ -125,6 +138,10 @@ it('lets the database refuse values outside the scales', async () => {
       ),
       refusalOf(
         sql,
+        sql`insert into day_rating (entry_date, energy, progress, rating_version, closed_at) values (${day}, 'okay', 'solid', 1, now())`,
+      ),
+      refusalOf(
+        sql,
         sql`insert into day_rating (entry_date, rating_version) values (${day}, 0)`,
       ),
     ]),
@@ -133,6 +150,7 @@ it('lets the database refuse values outside the scales', async () => {
     'day_rating_energy_scale',
     'day_rating_progress_scale',
     'day_rating_repeat_day_scale',
+    'day_rating_closed_when_rated',
     'day_rating_closed_when_rated',
     'day_rating_version_positive',
   ]);

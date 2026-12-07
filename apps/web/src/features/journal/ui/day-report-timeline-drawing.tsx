@@ -3,8 +3,9 @@
  * marks /wrap drew, such as the parts, the moments, screen time, lines of
  * work and kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
- * labels as many hours as fit. Each row is drawn by
- * `day-report-timeline-row.tsx`.
+ * labels as many hours as fit. Where a part begins, a line runs down through
+ * every row. A heading that names an area gives its screen time. Each row is
+ * drawn by `day-report-timeline-row.tsx`.
  *
  * To assistive technology the drawing is one focusable group whose marks are
  * read out one at a time as the arrow keys reach them; the day in parts says
@@ -21,16 +22,22 @@ import {
   useState,
 } from 'react';
 
+import { minutesText } from '../day-report-format.ts';
 import { cardOf, cardText } from '../day-report-timeline-cards.ts';
 import {
+  type AreaMinutes,
   axisLabelsOf,
   dividersOf,
+  drawnGroupsOf,
   groupAreaOf,
   labelStepOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
-import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
+import type {
+  TimelineBlock,
+  TimelineGroup,
+} from '../schemas/day-report-timeline.ts';
 import {
   areaFillOf,
   percentText,
@@ -59,6 +66,63 @@ const Axis = ({
         >
           {label.text}
         </span>
+      ))}
+    </span>
+  </div>
+);
+
+/**
+ * A group's heading, with its area's color and screen time where it names
+ * one. Only then does it keep to the column of labels, so the time lines up
+ * with the rows' totals; a longer title runs on over the tracks.
+ */
+const GroupHeading = ({
+  group,
+  area,
+  minutes,
+}: {
+  readonly group: TimelineGroup;
+  readonly area: number | undefined;
+  readonly minutes: number | undefined;
+}) => {
+  const title = (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {area === undefined ? null : (
+        <span className={`size-2 shrink-0 ${areaFillOf(area)}`} />
+      )}
+      <span className="truncate">{group.title}</span>
+    </span>
+  );
+  const headingClass = 'mt-3 mb-1 text-ink-faint text-xs';
+  return minutes === undefined ? (
+    <p className={headingClass}>{title}</p>
+  ) : (
+    <div className={`${rowGridClass} ${headingClass}`}>
+      <p className="flex min-w-0 items-baseline justify-between gap-2">
+        {title}
+        <span className="shrink-0 tabular-nums">{minutesText(minutes)}</span>
+      </p>
+    </div>
+  );
+};
+
+/** The lines where the parts after the first begin, down through every row. */
+const Dividers = ({
+  dividers,
+}: {
+  readonly dividers: ReadonlyArray<number>;
+}) => (
+  <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
+    <span />
+    <span className="relative self-stretch">
+      {dividers.map((left, dividerIndex) => (
+        <span
+          className="absolute inset-y-0 border-ink-faint border-l border-dashed"
+          // biome-ignore lint/suspicious/noArrayIndexKey: two parts may begin at one place, and dividers never move.
+          key={dividerIndex}
+          // biome-ignore lint/nursery/noInlineStyles: a divider's place on the axis is data.
+          style={{ left: percentText(left) }}
+        />
       ))}
     </span>
   </div>
@@ -123,15 +187,18 @@ const useTrackWidth = (drawing: HTMLDivElement | null): number => {
 export const TimelineDrawing = ({
   block,
   axis,
+  areaMinutes,
   label,
 }: {
   readonly block: TimelineBlock;
   readonly axis: TimelineAxis;
+  readonly areaMinutes: AreaMinutes | undefined;
   readonly label: string;
 }) => {
+  const drawnGroups = useMemo(() => drawnGroupsOf(block), [block]);
   const rows = useMemo(
-    () => block.groups.flatMap((group) => group.rows),
-    [block],
+    () => drawnGroups.flatMap((group) => group.rows),
+    [drawnGroups],
   );
   const dividers = useMemo(() => dividersOf(block, axis), [block, axis]);
   const marks = useTimelineMarks(rows, axis);
@@ -167,17 +234,21 @@ export const TimelineDrawing = ({
   const step = labelStepOf(axis.hours, trackPx);
 
   let rowIndex = 0;
-  const groups: Array<ReactNode> = block.groups.map((group, groupIndex) => {
+  const groups: Array<ReactNode> = drawnGroups.map((group, groupIndex) => {
     const area = groupAreaOf(block.areas, group.rows);
+    const areaLabel = area === undefined ? undefined : block.areas?.[area];
     return (
       // biome-ignore lint/suspicious/noArrayIndexKey: titles may repeat, and a stored timeline's groups never move.
       <div key={groupIndex}>
-        <p className="mt-3 mb-1 flex items-center gap-1.5 text-ink-faint text-xs">
-          {area === undefined ? null : (
-            <span className={`size-2 shrink-0 ${areaFillOf(area)}`} />
-          )}
-          {group.title}
-        </p>
+        <GroupHeading
+          area={area}
+          group={group}
+          minutes={
+            areaLabel === undefined
+              ? undefined
+              : areaMinutes?.areas.get(areaLabel)
+          }
+        />
         {group.rows.map((row) => {
           const index = rowIndex;
           rowIndex += 1;
@@ -185,7 +256,6 @@ export const TimelineDrawing = ({
             <Row
               areas={block.areas}
               axis={axis}
-              dividers={dividers}
               index={index}
               key={`${row.label}-${index}`}
               row={row}
@@ -216,7 +286,10 @@ export const TimelineDrawing = ({
       >
         <div aria-hidden={true}>
           <Axis axis={axis} step={step} />
-          {groups}
+          <div className="relative">
+            <Dividers dividers={dividers} />
+            {groups}
+          </div>
         </div>
         <span
           aria-hidden={true}

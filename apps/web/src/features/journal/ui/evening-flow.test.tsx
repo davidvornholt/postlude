@@ -44,9 +44,11 @@ const closeHintOf = (html: string): string => {
 
 const howToClose = 'Press and hold to close the day, or press Enter.';
 
+const closeHint = 'Answer all three ratings above to close the day.';
+
 const writingPlaceholder = 'Why you did what you did';
 
-it('asks for the ratings above the writing and keeps the closing below it shut until energy and progress are in', async () => {
+it('asks for the ratings above the writing and keeps the closing below it shut until all three are in', async () => {
   const html = await renderEvening(eveningWith({ report: true }));
   const text = plainText(html);
   const inOrder = [
@@ -62,17 +64,13 @@ it('asks for the ratings above the writing and keeps the closing below it shut u
 
   expect(inOrder).not.toContain(-1);
   expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
-  expect(text).toContain(
-    'Would you repeat this day?Optional. Choose it again to clear it.YesPartlyNo',
-  );
+  expect(text).toContain('Would you repeat this day?YesPartlyNo');
   expect(html.match(/type="radio"/gu)?.length).toBe(9);
   expect(html).not.toContain('checked=""');
   const close = closeControl(html);
   expect(close).not.toBe('');
   expect(isDisabled(close)).toBe(true);
-  expect(closeHintOf(html)).toBe(
-    'Rate energy and progress above to close the day.',
-  );
+  expect(closeHintOf(html)).toBe(closeHint);
 });
 
 it('says plainly when /wrap has written no report for the day', async () => {
@@ -84,19 +82,16 @@ it('says plainly when /wrap has written no report for the day', async () => {
   expect(buttonAttributes(html, 'Show the report')).toBe('');
 });
 
-const lockReason = 'Rate energy and progress first.';
+const lockReason = 'Rate the day first.';
 
 it.each([
-  ['neither rating', {}, 'Rate energy and progress above to close the day.'],
-  ['only energy', { energy: 'okay' }, 'Rate progress above to close the day.'],
-  [
-    'only progress',
-    { progress: 'solid' },
-    'Rate energy above to close the day.',
-  ],
+  ['no rating', {}],
+  ['only energy', { energy: 'okay' }],
+  ['energy and progress', { energy: 'okay', progress: 'solid' }],
+  ['only whether to repeat it', { repeatDay: 'yes' }],
 ] as const)(
   'keeps the report locked with %s given, with the reason beside it',
-  async (_, rating, hint) => {
+  async (_, rating) => {
     const html = await renderEvening(eveningWith({ rating, report: true }));
     const toggle = buttonAttributes(html, 'Show the report');
 
@@ -104,14 +99,14 @@ it.each([
     expect(attributeValue(toggle, 'aria-expanded')).toBe('false');
     expect(plainText(html)).toContain(lockReason);
     expect(html).not.toContain(reportMarker);
-    expect(closeHintOf(html)).toBe(hint);
+    expect(closeHintOf(html)).toBe(closeHint);
   },
 );
 
-it('offers the report once energy and progress are rated, still folded and with no numbers in the markup', async () => {
+it('offers the report once all three ratings are in, still folded and with no numbers in the markup', async () => {
   const html = await renderEvening(
     eveningWith({
-      rating: { energy: 'okay', progress: 'solid' },
+      rating: { energy: 'okay', progress: 'solid', repeatDay: 'partly' },
       report: true,
     }),
   );
@@ -124,15 +119,17 @@ it('offers the report once energy and progress are rated, still folded and with 
   expect(html).not.toContain('412');
 });
 
-it('opens the closing once energy and progress are rated', async () => {
+it('opens the closing once all three ratings are in', async () => {
   const html = await renderEvening(
-    eveningWith({ rating: { energy: 'fresh', progress: 'solid' } }),
+    eveningWith({
+      rating: { energy: 'fresh', progress: 'solid', repeatDay: 'yes' },
+    }),
   );
 
   const close = closeControl(html);
   expect(close).not.toBe('');
   expect(isDisabled(close)).toBe(false);
-  expect(html.match(/checked=""/gu)?.length).toBe(2);
+  expect(html.match(/checked=""/gu)?.length).toBe(3);
   // With nothing left to rate, the control says how it is pressed.
   expect(closeHintOf(html)).toBe(howToClose);
 });

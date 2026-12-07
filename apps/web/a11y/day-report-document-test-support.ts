@@ -12,7 +12,10 @@ import {
   cardOf,
   cardText,
 } from '../src/features/journal/day-report-timeline-cards.ts';
-import { walkOrderOf } from '../src/features/journal/day-report-timeline-layout.ts';
+import {
+  drawnGroupsOf,
+  walkOrderOf,
+} from '../src/features/journal/day-report-timeline-layout.ts';
 import type {
   TimelineMark,
   TimelineRow,
@@ -25,7 +28,7 @@ export const widen = { name: 'Widen the timeline' } as const;
 const timeline = reportTimeline();
 
 /** The report document's timeline rows, in the order the drawing shows them. */
-export const rows: ReadonlyArray<TimelineRow> = timeline.groups.flatMap(
+export const rows: ReadonlyArray<TimelineRow> = drawnGroupsOf(timeline).flatMap(
   (group) => group.rows,
 );
 
@@ -89,6 +92,7 @@ export const markAt = (
 export const openReport = async (page: playwright.Page): Promise<void> => {
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
   await page.getByRole('button', { name: 'Show the report' }).click();
   await expect(drawingOf(page)).toBeVisible();
 };

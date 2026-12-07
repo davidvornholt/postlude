@@ -15,7 +15,7 @@ export const dayClosedMessage =
   'This day is closed. Reopen it to change its ratings.';
 
 export const ratingsNeededMessage =
-  'Rate energy and progress before closing the day.';
+  'Answer all three ratings before closing the day.';
 
 export const closedDayNeededMessage =
   'Close the day before asking for a new note.';

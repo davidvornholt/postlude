@@ -13,7 +13,7 @@ import {
   mountEvening,
 } from './evening-flow-test-support.ts';
 
-const rated = 'rate:energy=okay rate:progress=solid';
+const rated = 'rate:energy=okay rate:progress=solid rate:repeatDay=yes';
 /** Far enough into a hold for the blind to be on its way down. */
 const wellBegun = 0.25;
 /** A hold, the beat the blind stays down, and its rise, with room to spare. */
@@ -27,6 +27,7 @@ const mountRated = async (
   await mountEvening(page, 'report');
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
   const close = page.getByRole('button', { name: 'Close the day' });
   await expect(close).toBeEnabled();
   await close.scrollIntoViewIfNeeded();

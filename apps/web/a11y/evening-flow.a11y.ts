@@ -32,6 +32,7 @@ test('rating the day never moves what follows the close hint, even where it wrap
 
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
 
   await expect(close).toBeEnabled();
   expect((await hintLine.boundingBox())?.height).toBe(height);
@@ -55,7 +56,7 @@ for (const colorScheme of colorSchemes) {
       ),
     ).toBe(true);
     await expect(close).toHaveAccessibleDescription(
-      'Rate energy and progress above to close the day.',
+      'Answer all three ratings above to close the day.',
     );
     await scanPage(page);
 
@@ -63,40 +64,18 @@ for (const colorScheme of colorSchemes) {
     await page.getByRole('radio', { name: 'Drained' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('radio', { name: 'Okay' })).toBeChecked();
-    await expect(close).toHaveAccessibleDescription(
-      'Rate progress above to close the day.',
-    );
 
     await choose(page, 'Progress', 'Solid');
+    // Energy and progress alone don't close the day: it waits for all three.
+    await expect(close).toBeDisabled();
+    await expect(close).toHaveAccessibleDescription(
+      'Answer all three ratings above to close the day.',
+    );
     await choose(page, 'Would you repeat this day?', 'Partly');
     await expect(page.getByRole('radio', { name: 'Partly' })).toBeChecked();
-    // The optional answer is undone by choosing it again, so nothing appears
-    // beside it and moves the page.
-    const repeat = page.getByRole('group', {
-      name: 'Would you repeat this day?',
-    });
-    const heightBefore = (await repeat.boundingBox())?.height;
+    // Choosing the chosen answer again keeps it, as a radio button does.
     await choose(page, 'Would you repeat this day?', 'Partly');
-    await expect(page.getByRole('radio', { name: 'Partly' })).not.toBeChecked();
-    expect((await repeat.boundingBox())?.height).toBe(heightBefore);
-    // Space does the same from the keyboard: it chooses the answer, and on the
-    // chosen answer it clears it, leaving the focus where it was and no answer
-    // in the group reported as checked.
-    const partly = repeat.getByRole('radio', { name: 'Partly' });
-    await partly.focus();
-    await page.keyboard.press('Space');
-    await expect(partly).toBeChecked();
-    await page.keyboard.press('Space');
-    await expect(partly).not.toBeChecked();
-    await expect(partly).toBeFocused();
-    await expect(repeat.getByRole('radio', { checked: true })).toHaveCount(0);
-    // A Space held long enough to repeat still only clears it.
-    await page.keyboard.press('Space');
-    await expect(partly).toBeChecked();
-    await page.keyboard.down('Space');
-    await page.keyboard.down('Space');
-    await page.keyboard.up('Space');
-    await expect(partly).not.toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Partly' })).toBeChecked();
     await expect(close).toBeEnabled();
 
     await closeDay(page);
@@ -123,12 +102,7 @@ for (const colorScheme of colorSchemes) {
     await expect(page.getByText(readyBriefText)).toHaveAttribute('lang', 'en');
     expect(await eveningCalls(page)).toBe(
       [
-        'rate:energy=okay rate:progress=solid',
-        // A press, then Space, then a held Space choose the answer and clear it.
-        ...Array.from(
-          { length: 3 },
-          () => 'rate:repeatDay=partly rate:repeatDay=null',
-        ),
+        'rate:energy=okay rate:progress=solid rate:repeatDay=partly',
         'close read',
       ].join(' '),
     );
@@ -237,7 +211,9 @@ test('the evening comes and goes around the writing without building it anew', a
   await expect(page.getByRole('radio', { name: 'Okay' })).toBeChecked();
   await expect(
     page.getByRole('button', { name: 'Close the day' }),
-  ).toHaveAccessibleDescription('Rate progress above to close the day.');
+  ).toHaveAccessibleDescription(
+    'Answer all three ratings above to close the day.',
+  );
   await expect(writing).toHaveText('Still here');
   await expect(writing).toHaveAttribute('data-mark', 'first');
 });
@@ -272,6 +248,7 @@ test('coming back to a day shows the calls that landed while it was read again',
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Energy', 'Fresh');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
   await closeDay(page);
 
   // The day is read again while Okay is on its way, and that read answers only
@@ -296,7 +273,7 @@ test('coming back to a day shows the calls that landed while it was read again',
   await expect
     .poll(() => eveningCalls(page))
     .toBe(
-      'rate:energy=okay read rate:energy=fresh rate:progress=solid close read',
+      'rate:energy=okay read rate:energy=fresh rate:progress=solid rate:repeatDay=yes close read',
     );
 });
 
@@ -308,6 +285,7 @@ test('a late answer about an earlier note does not replace the one asked for sin
   await mountEvening(page, 'report');
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
+  await choose(page, 'Would you repeat this day?', 'Yes');
   await holdEveningCalls(page, 'read');
   await closeDay(page);
 
@@ -315,7 +293,7 @@ test('a late answer about an earlier note does not replace the one asked for sin
   // and meanwhile the day is reopened and closed, which asks for a new note.
   await expect
     .poll(() => eveningCalls(page), { timeout: 8000 })
-    .toBe('rate:energy=okay rate:progress=solid close read');
+    .toBe('rate:energy=okay rate:progress=solid rate:repeatDay=yes close read');
   await page.getByRole('button', { name: 'Reopen the day' }).click();
   await closeDay(page);
   await expect(page.getByText('This day is closed.')).toBeVisible();
@@ -323,7 +301,9 @@ test('a late answer about an earlier note does not replace the one asked for sin
 
   await expect
     .poll(() => eveningCalls(page), { timeout: 8000 })
-    .toBe('rate:energy=okay rate:progress=solid close read reopen close read');
+    .toBe(
+      'rate:energy=okay rate:progress=solid rate:repeatDay=yes close read reopen close read',
+    );
   await expect(
     page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
   ).toBeVisible();
