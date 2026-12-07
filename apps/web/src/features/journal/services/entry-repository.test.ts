@@ -420,8 +420,8 @@ it('reads what each window of a month and of a year shows', async () => {
       yield* entries.save(draft('2026-08-25', '', 'Psalms 23'));
       yield* entries.save(draft('2026-09-01', 'Outside the month.'));
       yield* sql`
-        insert into day_rating (entry_date, energy, progress, rating_version, closed_at)
-        values ('2026-08-19', 'fresh', 'solid', 1, ${closedAt})
+        insert into day_rating (entry_date, energy, progress, repeat_day, rating_version, closed_at)
+        values ('2026-08-19', 'fresh', 'solid', 'yes', 1, ${closedAt})
       `;
       // Rated and never written: it lights a window all the same.
       yield* sql`

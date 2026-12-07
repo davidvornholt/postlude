@@ -6,7 +6,8 @@
  * (`day-report-timeline-layout.ts`): its kind's own color, a neutral ink that
  * leaves its shape alone to tell it, its area's color, or the outline of
  * screen time in no area. Bars in an area's color are inset a pixel at each
- * end, so two areas' stretches that meet keep a gap between them.
+ * end, so two areas' stretches that meet keep a gap between them, and parts
+ * two pixels, so the line where a part begins runs in a gap.
  */
 
 import type { LegendKind, MarkPaint } from '../day-report-timeline-layout.ts';
@@ -30,7 +31,7 @@ export const rowGridClass =
 
 /** A mark's shape, and the color of a part and a moment, which no paint changes. */
 const shapeClass: Readonly<Record<MarkKind, string>> = {
-  part: 'top-0 h-[18px] overflow-hidden bg-surface-sunken text-center text-[11px] text-ink-muted leading-[18px] tabular-nums',
+  part: 'top-0 h-[18px] overflow-hidden bg-border bg-clip-content px-0.5 text-center text-[11px] text-ink-muted leading-[18px] tabular-nums',
   screen: 'top-[3px] h-3',
   focus: 'top-px h-4 border-2',
   run: 'top-[5px] h-2',

@@ -12,13 +12,21 @@
  * focus, runs and prompts take the color of their area, by its place in the
  * block's list, screen time in no area is drawn as an outline, and every
  * other mark but a moment or a part is drawn as its shape in a neutral ink,
- * so no kind's own color is taken for an area's. The legend names the areas
- * it holds beside its kinds of mark.
+ * so no kind's own color is taken for an area's.
+ *
+ * The legend explains only what the drawing doesn't name: the areas no
+ * group's heading names, with time in no area, and the kinds of mark that
+ * share a row with another kind. A row of one kind, such as the pull
+ * requests, says what its marks are in its label. Each area's screen time,
+ * from the day's metrics, stands beside its name, in the heading or the
+ * legend. A row of one kind of event counts its marks beside its label.
  */
 
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
+import type { DayMetrics } from './schemas/day-metrics.ts';
 import type {
   TimelineBlock,
+  TimelineGroup,
   TimelineMark,
   TimelineRow,
 } from './schemas/day-report-timeline.ts';
@@ -156,22 +164,23 @@ export const legendKindOf = (mark: TimelineMark): LegendKind | undefined => {
 };
 
 /**
- * The kinds of mark the timeline holds, in the legend's order. Where the
- * block names its areas, the legend's areas show screen time, each in its
- * color, so the kinds leave it out.
+ * The kinds of mark the legend explains, in its order: those that share a row
+ * with another kind, because a row of one kind names them in its label.
  */
 export const legendOf = (
   block: TimelineBlock,
 ): ReadonlyArray<readonly [LegendKind, string]> => {
-  const present = new Set(
+  const explained = new Set(
     block.groups.flatMap((group) =>
-      group.rows.flatMap((row) => row.marks.map(legendKindOf)),
+      group.rows.flatMap((row) => {
+        const kinds = new Set(
+          row.marks.flatMap((mark) => legendKindOf(mark) ?? []),
+        );
+        return kinds.size > 1 ? [...kinds] : [];
+      }),
     ),
   );
-  return legendOrder.filter(
-    ([kind]) =>
-      present.has(kind) && (block.areas === undefined || kind !== 'screen'),
-  );
+  return legendOrder.filter(([kind]) => explained.has(kind));
 };
 
 /** The kinds of mark an area colors. */
@@ -218,41 +227,37 @@ export const paintOf = (
   return mark.kind === 'screen' ? 'noArea' : 'shape';
 };
 
-/** An entry of the legend's areas: an area's label and color, or time in no area. */
-export type AreaLegendEntry = {
-  readonly label: string;
-  readonly paint: Exclude<MarkPaint, 'own' | 'shape'>;
+/** The day's screen time in each area, by its label, and in no area where every area's is known. */
+export type AreaMinutes = {
+  readonly areas: ReadonlyMap<string, number>;
+  readonly noArea: number | undefined;
 };
 
 /**
- * The areas a row or a mark of the block is in, in the block's order, and
- * time in no area last where the block has some.
+ * Each area's screen time from the day's metrics, whose areas are the
+ * timeline's, and the rest of the active time as time in no area, unless an
+ * area's time wasn't measured. Nothing where the active time wasn't
+ * measured, since the areas are shares of it.
  */
-export const areaLegendOf = (
-  block: TimelineBlock,
-): ReadonlyArray<AreaLegendEntry> => {
-  const { areas } = block;
-  if (areas === undefined) {
-    return [];
+export const areaMinutesOf = (
+  metrics: DayMetrics | null,
+): AreaMinutes | undefined => {
+  if (metrics === null || metrics.activeMinutes === null) {
+    return;
   }
-  const rows = block.groups.flatMap((group) => group.rows);
-  const paints = rows.flatMap((row) =>
-    row.marks.map((mark) => paintOf(areas, row, mark)),
+  const areas = new Map(
+    metrics.categories.flatMap(({ label, minutes }) =>
+      minutes === null ? [] : [[label, minutes] as const],
+    ),
   );
-  const present = new Set([
-    ...rows.flatMap((row) => (row.area === undefined ? [] : [row.area])),
-    ...paints.flatMap((paint) =>
-      typeof paint === 'object' ? [areas[paint.area] ?? ''] : [],
-    ),
-  ]);
-  return [
-    ...areas.flatMap((label, area) =>
-      present.has(label) ? [{ label, paint: { area } }] : [],
-    ),
-    ...(paints.includes('noArea')
-      ? [{ label: 'No area', paint: 'noArea' as const }]
-      : []),
-  ];
+  const named = [...areas.values()].reduce((sum, minutes) => sum + minutes, 0);
+  return {
+    areas,
+    noArea:
+      areas.size < metrics.categories.length
+        ? undefined
+        : Math.max(0, metrics.activeMinutes - named),
+  };
 };
 
 /**
@@ -270,6 +275,93 @@ export const groupAreaOf = (
     ? slot
     : undefined;
 };
+
+/** An entry of the legend's areas: an area's label, color and screen time, or time in no area. */
+export type AreaLegendEntry = {
+  readonly label: string;
+  readonly paint: Exclude<MarkPaint, 'own' | 'shape'>;
+  readonly minutes: number | undefined;
+};
+
+/**
+ * The areas a row or a mark of the block is in that no group's heading
+ * names, in the block's order, and time in no area last where the block has
+ * some, each with its screen time where the day's metrics give it.
+ */
+export const areaLegendOf = (
+  block: TimelineBlock,
+  minutes: AreaMinutes | undefined,
+): ReadonlyArray<AreaLegendEntry> => {
+  const { areas } = block;
+  if (areas === undefined) {
+    return [];
+  }
+  const rows = block.groups.flatMap((group) => group.rows);
+  const paints = rows.flatMap((row) =>
+    row.marks.map((mark) => paintOf(areas, row, mark)),
+  );
+  const headed = new Set(
+    block.groups.map((group) => groupAreaOf(areas, group.rows)),
+  );
+  const present = new Set([
+    ...rows.flatMap((row) => (row.area === undefined ? [] : [row.area])),
+    ...paints.flatMap((paint) =>
+      typeof paint === 'object' ? [areas[paint.area] ?? ''] : [],
+    ),
+  ]);
+  return [
+    ...areas.flatMap((label, area) =>
+      present.has(label) && !headed.has(area)
+        ? [{ label, paint: { area }, minutes: minutes?.areas.get(label) }]
+        : [],
+    ),
+    ...(paints.includes('noArea')
+      ? [
+          {
+            label: 'No area',
+            paint: 'noArea' as const,
+            minutes: minutes?.noArea,
+          },
+        ]
+      : []),
+  ];
+};
+
+/** The kinds of event a row of them counts beside its label. */
+const countedKinds: ReadonlySet<TimelineMark['kind']> = new Set([
+  'appointment',
+  'pullRequest',
+  'mail',
+]);
+
+/**
+ * How many events a row of one counted kind holds, such as the pull requests
+ * that landed, which its label shows where /wrap gave it no total.
+ */
+export const rowCountOf = (row: TimelineRow): number | undefined => {
+  const kind = row.marks[0]?.kind;
+  return kind !== undefined &&
+    countedKinds.has(kind) &&
+    row.marks.every((mark) => mark.kind === kind)
+    ? row.marks.length
+    : undefined;
+};
+
+/** A row of parts that holds only one, which says nothing the day doesn't. */
+const isLonePart = (row: TimelineRow): boolean =>
+  row.marks.length === 1 && row.marks[0]?.kind === 'part';
+
+/**
+ * The groups as the drawing shows them: without a row of parts that holds
+ * only one, and without a group that leaves empty.
+ */
+export const drawnGroupsOf = (
+  block: TimelineBlock,
+): ReadonlyArray<TimelineGroup> =>
+  block.groups.flatMap((group) => {
+    const rows = group.rows.filter((row) => !isLonePart(row));
+    return rows.length === 0 ? [] : [{ ...group, rows }];
+  });
 
 /** A row's marks in the order the arrow keys walk them: by time. */
 export const walkOrderOf = (

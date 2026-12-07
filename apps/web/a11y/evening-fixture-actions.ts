@@ -13,9 +13,9 @@ import {
 } from '../src/features/journal/evening-messages.ts';
 import type { AgentNoteView } from '../src/features/journal/schemas/agent-area.ts';
 import {
-  canCloseDay,
   type DayRating,
   type DayRatingChange,
+  isDayRated,
 } from '../src/features/journal/schemas/day-rating.ts';
 import type {
   EveningActions,
@@ -122,7 +122,7 @@ export const eveningFixtureActions = (
     },
     closeDay: () => {
       record('close');
-      if (!canCloseDay(rating)) {
+      if (!isDayRated(rating)) {
         return Promise.reject(new Error(ratingsNeededMessage));
       }
       rating = { ...rating, closedAt };

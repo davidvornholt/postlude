@@ -146,7 +146,10 @@ const opacityOf = (part: playwright.Locator) =>
     return opacity;
   });
 
-test('the page recedes while the evening is typed in and returns when the writer turns to it', async ({
+/** The count under the evening, such as "12 words · 64 characters". */
+const countLine = /^[\d,.]+ words? · [\d,.]+ characters?$/u;
+
+test('the page recedes while the evening is typed in, its count and save state with it, and returns when the writer turns to it', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -158,6 +161,8 @@ test('the page recedes while the evening is typed in and returns when the writer
     page.getByRole('heading', { level: 1 }),
     evening.getByRole('heading', { name: 'Evening' }),
     evening.getByRole('toolbar'),
+    evening.getByText(countLine),
+    evening.locator('[data-save-status]'),
     page.getByRole('region', { name: 'Morning scripture' }),
   ];
   const shown = () => Promise.all(around.map(opacityOf));
@@ -284,6 +289,21 @@ test('a save that fails brings the page back to the morning being typed in', asy
   await expect.poll(() => opacityOf(retry)).toBe(1);
   await expect(notes).toBeFocused();
   // And typing on does not send it away again.
+  await page.keyboard.type(' More.');
+  expect(await opacityOf(retry)).toBe(1);
+});
+
+test('a save that fails while the evening is typed in stays in sight under it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountDayPage(page, ['failed', 'stored']);
+  await page.getByRole('textbox', { name: 'Evening journal' }).focus();
+  await page.keyboard.type('A sentence of the evening.');
+  // The save state recedes with the page, but not once a save has failed.
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await expect.poll(() => opacityOf(retry)).toBe(1);
   await page.keyboard.type(' More.');
   expect(await opacityOf(retry)).toBe(1);
 });

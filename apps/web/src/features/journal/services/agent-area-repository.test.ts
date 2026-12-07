@@ -183,6 +183,7 @@ it('lists every day of a range, written or not', async () => {
         date: '2026-10-29',
         energy: 'okay',
         progress: 'solid',
+        repeatDay: 'yes',
       });
       yield* ratings.close('2026-10-29');
       yield* areas.putWrap('2026-10-30', wrapFor('2026-10-30'));
@@ -200,7 +201,7 @@ it('lists every day of a range, written or not', async () => {
   expect(rated?.rating).toEqual({
     energy: 'okay',
     progress: 'solid',
-    repeatDay: null,
+    repeatDay: 'yes',
     ratingVersion: 1,
   });
   expect(rated?.closedAt).toBeInstanceOf(Date);

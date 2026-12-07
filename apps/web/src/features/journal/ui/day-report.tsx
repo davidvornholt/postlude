@@ -1,5 +1,5 @@
 /**
- * The day's /wrap report, folded away until energy and progress are rated
+ * The day's /wrap report, folded away until all three ratings are in
  * (`evening-flow.tsx` says why). The open report ends with a way straight on
  * to the writing below it.
  *
@@ -29,6 +29,7 @@ import { useId, useState } from 'react';
 import { Button } from '#/shared/ui/action.tsx';
 import { Collapsible } from '#/shared/ui/collapsible.tsx';
 import { type ReadDocument, readReportDocument } from '../day-report-reader.ts';
+import { areaMinutesOf } from '../day-report-timeline-layout.ts';
 import type { WrapArea } from '../schemas/agent-area.ts';
 import { richTextPlain } from '../schemas/day-report-text.ts';
 import { DayReportView } from './day-report-view.tsx';
@@ -42,7 +43,7 @@ import {
 
 type DayReportProps = {
   readonly wrap: WrapArea;
-  /** Whether energy and progress are rated, which is what opens the report. */
+  /** Whether all three ratings are in, which is what opens the report. */
   readonly unlocked: boolean;
   /** A closed day folds the row to one line. */
   readonly closed: boolean;
@@ -128,7 +129,7 @@ const OpenReportLine = ({
       </div>
       <Collapsible open={!unlocked} unmountWhenClosed={true}>
         <p className="pb-2 text-ink-muted text-sm" id={lockId}>
-          Rate energy and progress first. The report opens once both are rated.
+          Rate the day first. The report opens once all three ratings are in.
         </p>
       </Collapsible>
     </>
@@ -182,6 +183,7 @@ export const DayReport = ({
           <Collapsible id={regionId} open={shown} unmountWhenClosed={true}>
             <div className="pt-3 pb-7">
               <DayReportView
+                areaMinutes={areaMinutesOf(wrap.dayMetrics)}
                 document={document}
                 onWideChange={setWide}
                 wide={wide}

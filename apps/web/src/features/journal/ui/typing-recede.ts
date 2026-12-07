@@ -3,9 +3,8 @@
  *
  * Typing in a part marks it `data-typing="on"`, and `styles/day.css` then
  * hides whatever stands beside it or around it: the navigation, the week, the
- * other parts, and the part's own name and tools. The part itself stays, with
- * its count and its save state, because a save that fails has to be seen
- * while the words are still being written. On a touch screen the tools stay
+ * other parts, and the part's own name and tools, and the count and save state
+ * under the evening. Only the words stay. On a touch screen the tools stay
  * too, because there they are the only way to format, and using them is not
  * turning away from the writing.
  *
@@ -14,11 +13,12 @@
  * focus leaves the field. A pointer that only twitches, like a mouse bumped
  * while typing or a palm that brushes a touchpad, leaves the page away, and so
  * does scrolling within the writing, which is rereading it. The page also
- * stays or comes back while a save has failed (`styles/day.css`), because the
- * save state stands under the evening and has to be seen from the morning
- * too. A pause does not bring it back, so thinking between two sentences
- * happens in front of the words alone. While the page fades back in the mark
- * reads `ending`, which keeps the fade without hiding anything.
+ * stays or comes back while a save has failed (`styles/day.css`), so the
+ * failure and the way to try again are seen while the words are still being
+ * written, from the morning too. A pause does not bring it back, so thinking
+ * between two sentences happens in front of the words alone. While the page
+ * fades back in the mark reads `ending`, which keeps the fade without hiding
+ * anything.
  */
 
 import { type RefObject, useEffect } from 'react';
