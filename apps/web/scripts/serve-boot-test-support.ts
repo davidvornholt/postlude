@@ -74,7 +74,7 @@ export const createSandbox = async (
 ): Promise<string> => {
   const dir = `${root}/${crypto.randomUUID()}`;
   await Promise.all(
-    ['serve.ts', 'server-config.ts'].map((script) =>
+    ['serve.ts', 'server-config.ts', 'precompressed-assets.ts'].map((script) =>
       Bun.write(
         `${dir}/scripts/${script}`,
         Bun.file(new URL(script, scriptsDir)),
