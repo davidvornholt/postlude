@@ -61,7 +61,7 @@ const searched = (
 const marked = (hit: SearchHit | undefined) =>
   (hit?.sources ?? []).map(({ kind, excerpts }) => ({
     kind,
-    excerpts: excerpts.map((segments) =>
+    excerpts: excerpts.map(({ segments }) =>
       segments.map(({ text, match }) => (match ? `[${text}]` : text)).join(''),
     ),
   }));
@@ -103,8 +103,10 @@ it('shows the words around a match deep in a long report', async () => {
     'parser',
   );
   const [excerpt = ''] = marked(hit)[0]?.excerpts ?? [];
-  const leading = 60;
-  const excerptLength = 240;
+  // The excerpt keeps one character outside itself at each cut end, which
+  // says whether the cut split a word.
+  const leading = 59;
+  const excerptLength = 238;
   expect(excerpt.indexOf('[parser]')).toBe(leading);
   expect(excerpt.replace(/[[\]]/gu, '')).toHaveLength(excerptLength);
 });

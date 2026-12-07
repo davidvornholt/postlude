@@ -29,6 +29,10 @@ export const searchHitFixture =
                     textIndex: stored.indexOf(evidence),
                     matchStart: evidence.matchStart,
                     matchLength: evidence.matchLength,
+                    // Presentation fixtures read each excerpt as if it held
+                    // its source whole; the database tests cover cut edges.
+                    start: 'none',
+                    end: 'none',
                   },
                 ]
               : [];

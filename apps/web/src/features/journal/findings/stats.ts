@@ -108,6 +108,22 @@ const effectOf = (difference: number, spread: number): number => {
     : Math.sign(difference) * Number.POSITIVE_INFINITY;
 };
 
+/**
+ * Whether a record lies apart from the values it beats, by the rules every
+ * comparison keeps: it rests on `minimumGroup` of them, and its margin over the
+ * largest of them is more than "about the same", `smallEffect` of their spread.
+ */
+export const recordStandsApart = (
+  record: number,
+  beaten: ReadonlyArray<number>,
+): boolean => {
+  if (beaten.length < minimumGroup) {
+    return false;
+  }
+  const spread = Math.sqrt(squaredSpread(beaten) / (beaten.length - 1));
+  return effectOf(record - Math.max(...beaten), spread) >= smallEffect;
+};
+
 /** How many standard errors a gap of `effect` spreads is, between two groups. */
 const errorsWide = (effect: number, first: number, second: number): number =>
   Math.abs(effect) * Math.sqrt((first * second) / (first + second));
