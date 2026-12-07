@@ -163,6 +163,8 @@ test('the page recedes while the evening is typed in and returns when the writer
   const shown = () => Promise.all(around.map(opacityOf));
   const all = (opacity: number) => around.map(() => opacity);
 
+  // The mouse rests where the writer left it.
+  await page.mouse.move(40, 40);
   // Focus alone leaves the page as it is.
   await editor.focus();
   expect(await shown()).toEqual(all(1));
@@ -175,8 +177,12 @@ test('the page recedes while the evening is typed in and returns when the writer
     await editor.evaluate((element) => getComputedStyle(element).outlineColor),
   ).toBe(transparent);
 
-  // A pointer that moves is the writer looking for the page.
-  await page.mouse.move(40, 40);
+  // A pointer that only twitches is a bumped mouse or a brushing palm.
+  await page.mouse.move(45, 43);
+  await page.mouse.move(38, 44);
+  expect(await shown()).toEqual(all(0));
+
+  // A pointer that moves across the screen is the writer looking for the page.
   await page.mouse.move(80, 90);
   await expect.poll(shown).toEqual(all(1));
   await expect(editor).toBeFocused();

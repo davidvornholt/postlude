@@ -9,8 +9,10 @@
  * too, because there they are the only way to format, and using them is not
  * turning away from the writing.
  *
- * The page comes back when the writer turns to it: the pointer moves, the
- * page is scrolled by hand, Escape is pressed, or focus leaves the field. It
+ * The page comes back when the writer turns to it: the pointer moves across
+ * the screen, the page is scrolled by hand, Escape is pressed, or focus
+ * leaves the field. A pointer that only twitches, like a mouse bumped while
+ * typing or a palm that brushes a touchpad, leaves the page away. It
  * also stays or comes back while a save has failed (`styles/day.css`), because
  * the save state stands under the evening and has to be seen from the morning
  * too. A
@@ -24,6 +26,12 @@ import { type RefObject, useEffect } from 'react';
 const mark = 'data-typing';
 /** As long as the fade back in `styles/day.css`, after which the mark goes. */
 const fadeBackMs = 200;
+/**
+ * How far in CSS pixels the pointer has to get from where it rested for the
+ * move to be the writer's own. A hand reaching for the page goes much
+ * further, and a bump or a brushing palm stays within it.
+ */
+const reachPx = 24;
 
 /** Starts receding the page around `writing` as it is typed in. Returns the stop. */
 export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
@@ -55,12 +63,17 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
     turning = new AbortController();
     const listening = { capture: true, passive: true, signal: turning.signal };
     // A browser sends a move that covers no distance when the page scrolls
-    // under a pointer at rest, as it does while the writing grows. Only a
-    // move across the screen is the writer's own.
+    // under a pointer at rest, as it does while the writing grows, so the
+    // pointer rested where its first real move started.
+    let rested: { readonly x: number; readonly y: number } | undefined;
     document.addEventListener(
       'mousemove',
-      ({ movementX, movementY }) => {
-        if (movementX !== 0 || movementY !== 0) {
+      ({ clientX, clientY, movementX, movementY }) => {
+        if (movementX === 0 && movementY === 0) {
+          return;
+        }
+        rested ??= { x: clientX - movementX, y: clientY - movementY };
+        if (Math.hypot(clientX - rested.x, clientY - rested.y) >= reachPx) {
           comeBack();
         }
       },
