@@ -107,6 +107,26 @@ describe('closing a day', () => {
     });
   });
 
+  it("gives the note each earlier day's brief", async () => {
+    const inputs: Array<AgentNoteInput> = [];
+    const yesterday = shiftJournalDate(day, -1);
+    await withEvening(({ ratings }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        yield* ratings.save({ ...rated, date: yesterday });
+        yield* notes.closeDay(yesterday);
+        yield* ratings.save(rated);
+        yield* notes.closeDay(day);
+      }),
+    );
+    const history = inputs.at(-1)?.history ?? [];
+    expect(history.at(-1)).toMatchObject({
+      date: yesterday,
+      brief: steadyDay.brief,
+    });
+    expect(history.at(-2)?.brief).toBeNull();
+  });
+
   it('writes a note for a day with no entry from revision 0', async () => {
     const closed = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
