@@ -200,8 +200,8 @@ export const entrySearchEvidence = pgTable(
  *
  * Every rating may be empty, and the database refuses any value outside its
  * scale. `rating_version` names the scales a row was rated on, so a later
- * change of scale can tell old rows apart. A day closes only once its energy
- * and progress are rated, which the database checks too.
+ * change of scale can tell old rows apart. A day closes only once all three
+ * are rated, which the database checks too.
  */
 export const dayRating = pgTable(
   'day_rating',
@@ -232,7 +232,7 @@ export const dayRating = pgTable(
     check('day_rating_version_positive', sql`${table.ratingVersion} >= 1`),
     check(
       'day_rating_closed_when_rated',
-      sql`${table.closedAt} is null or (${table.energy} is not null and ${table.progress} is not null)`,
+      sql`${table.closedAt} is null or (${table.energy} is not null and ${table.progress} is not null and ${table.repeatDay} is not null)`,
     ),
   ],
 );

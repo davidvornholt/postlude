@@ -7,7 +7,7 @@ import { migrateJournalDatabase } from './journal-migration.ts';
 import { reportTextBatchSize } from './report-text-migration.ts';
 
 const databaseUpgradeTimeout = 30_000;
-const beforeVersions = '0016_day_brief';
+const beforeVersions = '0017_day_rating_repeat_required';
 const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
 const reportOf = (label: string) => ({
   version: 1,

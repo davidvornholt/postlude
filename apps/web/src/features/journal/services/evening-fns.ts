@@ -89,7 +89,7 @@ export const saveDayRatingFn = createServerFn({ method: 'POST' })
   );
 
 /**
- * Closes the day, which needs energy and progress, and asks for its agent
+ * Closes the day, which needs all three ratings, and asks for its agent
  * note. Closing a day that is already closed changes nothing.
  */
 export const closeDayFn = createServerFn({ method: 'POST' })

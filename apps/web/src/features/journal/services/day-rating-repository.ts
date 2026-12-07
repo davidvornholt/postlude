@@ -3,7 +3,7 @@
  *
  * A closed day keeps its ratings: the agent note was written from them, so a
  * rating changes only after the day is reopened, and closing it again asks for
- * a new note. Closing needs energy and progress; the database refuses a closed
+ * a new note. Closing needs all three ratings; the database refuses a closed
  * day without them too, so this is checked twice rather than trusted once.
  */
 
@@ -96,6 +96,7 @@ export class DayRatingRepository extends Context.Service<DayRatingRepository>()(
               and closed_at is null
               and energy is not null
               and progress is not null
+              and repeat_day is not null
             returning energy, progress, repeat_day, rating_version, closed_at
           `.pipe(
             Effect.flatMap(decodeRatings),

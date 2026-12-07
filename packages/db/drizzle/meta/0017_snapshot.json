@@ -1,5 +1,5 @@
 {
-  "id": "1ae11d8e-dd71-40e9-9731-fcf95dc9d3cd",
+  "id": "28a3a73b-42f8-49af-ae95-58f2c0227e55",
   "prevId": "77c00fae-50a3-4948-a55e-7fb4d8044621",
   "version": "7",
   "dialect": "postgresql",
@@ -95,12 +95,6 @@
         "report_text": {
           "name": "report_text",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "report_text_version": {
-          "name": "report_text_version",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -256,7 +250,7 @@
         },
         "day_rating_closed_when_rated": {
           "name": "day_rating_closed_when_rated",
-          "value": "\"day_rating\".\"closed_at\" is null or (\"day_rating\".\"energy\" is not null and \"day_rating\".\"progress\" is not null)"
+          "value": "\"day_rating\".\"closed_at\" is null or (\"day_rating\".\"energy\" is not null and \"day_rating\".\"progress\" is not null and \"day_rating\".\"repeat_day\" is not null)"
         }
       },
       "isRLSEnabled": false

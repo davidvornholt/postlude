@@ -208,8 +208,11 @@ const EveningWriting = ({
       </div>
       {/* The count and the save state sit below the writing rather than
           beside it, so nothing hovers next to the words while they are being
-          typed. */}
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+          typed, and they recede with the page while the words are typed. */}
+      <div
+        className="mt-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3"
+        data-recedes=""
+      >
         <EntryCounts markdown={journalMarkdown} />
         <SaveStatusLine
           failure={autosave.failure}
