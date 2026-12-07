@@ -199,9 +199,35 @@ test('the page recedes while the evening is typed in, its count and save state w
   await expect.poll(shown).toEqual(all(1));
 });
 
-test('scrolling back through the writing keeps the page away, and scrolling past it brings the page back', async ({
-  page,
-}) => {
+/**
+ * Drags the page down under a finger, which scrolls it up as a swipe does:
+ * the finger touches down, moves and lifts.
+ */
+const swipeDown = async (page: playwright.Page, distance: number) => {
+  const cdp = await page.context().newCDPSession(page);
+  const x = Math.round((page.viewportSize()?.width ?? 0) / 2);
+  const from = 100;
+  const steps = 10;
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y: from }],
+  });
+  for (let step = 1; step <= steps; step += 1) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: from + (distance * step) / steps }],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await cdp.detach();
+};
+
+test('scrolling back through the writing keeps the page away, and scrolling past it brings the page back', {
+  tag: mobileDeviceTag,
+}, async ({ page, isMobile }) => {
   const { width } = page.viewportSize() ?? { width: 0 };
   await page.setViewportSize({ width, height: shortViewportHeight });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -216,13 +242,19 @@ test('scrolling back through the writing keeps the page away, and scrolling past
   const scrolled = () => page.evaluate(() => globalThis.scrollY);
   const atTheEnd = await scrolled();
 
+  // A finger on a phone, a wheel elsewhere.
+  const scrollUp = (distance: number) =>
+    isMobile ? swipeDown(page, distance) : page.mouse.wheel(0, -distance);
+
   // Rereading a few paragraphs up is still writing.
-  await page.mouse.wheel(0, -200);
+  await scrollUp(200);
   await expect.poll(scrolled).toBeLessThan(atTheEnd);
   expect(await opacityOf(week)).toBe(0);
 
   // Scrolling on, past the top of the evening, is turning to the page.
-  await page.mouse.wheel(0, -100_000);
+  for (let turn = 1; turn <= 10; turn += 1) {
+    await scrollUp(400);
+  }
   await expect.poll(() => opacityOf(week)).toBe(1);
 });
 

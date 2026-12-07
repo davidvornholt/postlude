@@ -136,13 +136,24 @@ export const recedeWhileTyping = (writing: HTMLElement): (() => void) => {
       ?.querySelector('[data-formatting-toolbar]');
     document.addEventListener(
       'pointerdown',
+      ({ pointerType }) => {
+        // A finger that touches down may be starting a swipe through the
+        // writing, which the scroll judges, so a touch counts only when it
+        // lifts again. A swipe never lifts: the browser cancels it once the
+        // page moves.
+        if (pointerType !== 'touch') {
+          comeBack();
+        }
+      },
+      listening,
+    );
+    document.addEventListener(
+      'pointerup',
       ({ pointerType, target }) => {
         // A finger on a tool is formatting, and the tools never left.
         const formats =
-          pointerType === 'touch' &&
-          target instanceof Node &&
-          tools?.contains(target) === true;
-        if (!formats) {
+          target instanceof Node && tools?.contains(target) === true;
+        if (pointerType === 'touch' && !formats) {
           comeBack();
         }
       },
