@@ -271,7 +271,9 @@ const yearState = (view: CalendarYearView): string => {
   const begun = monthsInYear(view.year)
     .flatMap(datesInMonth)
     .filter((date) => date <= view.today).length;
-  const written = view.days.filter(isWritten);
+  const written = view.days.filter(
+    (day) => day.date <= view.today && isWritten(day),
+  );
   const words = written.reduce((sum, day) => sum + dayWords(day), 0);
   const days = `${written.length} of ${begun} days written${view.year === thisYear ? ' so far' : ''}`;
   return written.length === 0 ? days : `${days} · ${aboutWords(words)}`;
