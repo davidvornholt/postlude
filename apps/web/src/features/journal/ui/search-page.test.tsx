@@ -194,11 +194,15 @@ it("marks a day report's words as the agent's", async () => {
           {
             kind: 'day-report',
             excerpts: [
-              [
-                { at: 0, match: false, text: '09:10–11:45 Fixed the ' },
-                { at: 22, match: true, text: 'kestrel' },
-                { at: 29, match: false, text: ' build.' },
-              ],
+              {
+                segments: [
+                  { at: 0, match: false, text: '09:10–11:45 Fixed the ' },
+                  { at: 22, match: true, text: 'kestrel' },
+                  { at: 29, match: false, text: ' build.' },
+                ],
+                start: 'none',
+                end: 'none',
+              },
             ],
           },
         ],

@@ -28,6 +28,21 @@ const SearchExcerptSegment = Schema.Struct({
 });
 export type ExcerptSegment = Schema.Schema.Type<typeof SearchExcerptSegment>;
 
+/**
+ * How an excerpt's edge meets the rest of its text: `none` where the text
+ * begins or ends there, `between` where text was left out between two words,
+ * and `within` where the cut split a word.
+ */
+export const ExcerptEdge = Schema.Literals(['none', 'between', 'within']);
+export type ExcerptEdge = Schema.Schema.Type<typeof ExcerptEdge>;
+
+const SearchExcerpt = Schema.Struct({
+  segments: Schema.Array(SearchExcerptSegment),
+  start: ExcerptEdge,
+  end: ExcerptEdge,
+});
+export type SearchExcerpt = Schema.Schema.Type<typeof SearchExcerpt>;
+
 /** Where a matched word was found. `day-report` is /wrap's text, not David's. */
 export const SearchHitSourceKind = Schema.Literals([
   'evening',
@@ -42,7 +57,7 @@ export type SearchHitSourceKind = Schema.Schema.Type<
 export const SearchHitSource = Schema.Struct({
   kind: SearchHitSourceKind,
   /** One excerpt per matched term, so distant terms remain visible. */
-  excerpts: Schema.Array(Schema.Array(SearchExcerptSegment)),
+  excerpts: Schema.Array(SearchExcerpt),
 });
 export type SearchHitSource = Schema.Schema.Type<typeof SearchHitSource>;
 
@@ -78,7 +93,7 @@ export type SearchResults = Schema.Schema.Type<typeof SearchResults>;
 const excerptOf = (
   text: string,
   evidence: ReadonlyArray<SearchMatch['evidence'][number]>,
-): SearchHitSource['excerpts'][number] => {
+): SearchExcerpt => {
   const characters = Array.from(text);
   const ranges = evidence
     .map(({ matchStart, matchLength }) => ({
@@ -104,7 +119,12 @@ const excerptOf = (
     }
   }
   append(cursor, characters.length, false);
-  return segments;
+  const [first] = evidence;
+  return {
+    segments,
+    start: first?.start ?? 'none',
+    end: first?.end ?? 'none',
+  };
 };
 
 /** Only verified source coordinates are highlighted: a cropped suffix is not a new token. */

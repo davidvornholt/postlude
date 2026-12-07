@@ -20,9 +20,11 @@ it('attributes and highlights a book-only match to the morning', () => {
   });
   expect(hit.sources).toHaveLength(1);
   expect(hit.sources[0]?.kind).toBe('passage-reference');
-  expect(joined(hit.sources[0]?.excerpts[0] ?? [])).toBe('Sprüche 12:5-13');
+  expect(joined(hit.sources[0]?.excerpts[0]?.segments ?? [])).toBe(
+    'Sprüche 12:5-13',
+  );
   expect(
-    hit.sources[0]?.excerpts[0]
+    hit.sources[0]?.excerpts[0]?.segments
       .filter((segment) => segment.match)
       .map((segment) => segment.text),
   ).toEqual(['Sprüche']);
@@ -45,8 +47,8 @@ it('keeps evidence for terms split across evening, notes, and reference', () => 
   ]);
   expect(
     hit.sources.flatMap(({ excerpts }) =>
-      excerpts.flatMap((excerpt) =>
-        excerpt
+      excerpts.flatMap(({ segments }) =>
+        segments
           .filter((segment) => segment.match)
           .map((segment) => segment.text.toLocaleLowerCase('de-DE')),
       ),
@@ -66,8 +68,8 @@ it('shows distant terms from one source in separate excerpts', () => {
   expect(hit.sources).toHaveLength(1);
   expect(hit.sources[0]?.excerpts).toHaveLength(2);
   expect(
-    hit.sources[0]?.excerpts.map((excerpt) =>
-      excerpt.find((segment) => segment.match)?.text.toLowerCase(),
+    hit.sources[0]?.excerpts.map(({ segments }) =>
+      segments.find((segment) => segment.match)?.text.toLowerCase(),
     ),
   ).toEqual(['rain', 'orchard']);
 });
@@ -87,8 +89,8 @@ it('attributes canonical dotted I and final sigma matches to original prose', ()
   ]);
   expect(
     hit.sources.flatMap(({ excerpts }) =>
-      excerpts.flatMap((excerpt) =>
-        excerpt.filter(({ match }) => match).map(({ text }) => text),
+      excerpts.flatMap(({ segments }) =>
+        segments.filter(({ match }) => match).map(({ text }) => text),
       ),
     ),
   ).toEqual(['İstanbul', 'τελικός']);
