@@ -10,7 +10,11 @@
 
 import { Context, Effect, Layer, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
-import { readReportDocument, reportPlainText } from '../day-report-reader.ts';
+import {
+  readReportDocument,
+  reportPlainText,
+  reportTextVersion,
+} from '../day-report-reader.ts';
 import {
   JournalValidationError,
   journalReadError,
@@ -104,7 +108,7 @@ const putWrapWith =
       const rows = yield* sql`
         insert into agent_area (
           entry_date, day_metrics, metrics_version, report_document, report_text,
-          report_model, report_generated_at
+          report_text_version, report_model, report_generated_at
         )
         values (
           ${date},
@@ -112,6 +116,7 @@ const putWrapWith =
           ${input.metricsVersion},
           ${JSON.stringify(input.reportDocument)}::jsonb,
           ${reportText},
+          ${reportTextVersion},
           ${input.reportModel},
           now()
         )
@@ -120,6 +125,7 @@ const putWrapWith =
           metrics_version = excluded.metrics_version,
           report_document = excluded.report_document,
           report_text = ${reportText},
+          report_text_version = ${reportTextVersion},
           report_model = excluded.report_model,
           report_generated_at = excluded.report_generated_at
         returning entry_date, day_metrics, metrics_version, report_document, report_model, report_generated_at

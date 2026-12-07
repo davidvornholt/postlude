@@ -13,7 +13,11 @@
 import { Effect } from 'effect';
 import { SqlClient } from 'effect/sql';
 
-import { readReportDocument, reportPlainText } from '../day-report-reader.ts';
+import {
+  readReportDocument,
+  reportPlainText,
+  reportTextVersion,
+} from '../day-report-reader.ts';
 import { currentRatingVersion } from '../schemas/day-rating.ts';
 import { EntryRepository } from '../services/entry-repository.ts';
 import { agentNoteModel } from './sample-agent-note.ts';
@@ -165,6 +169,7 @@ const agentAreaOf = ({ date, wrap, note }: SampleDay) => {
       reportDocument === null
         ? null
         : reportPlainText(readReportDocument(reportDocument)),
+    reportTextVersion: reportDocument === null ? null : reportTextVersion,
     reportModel: wrap === undefined ? null : reportModel,
     reportGeneratedAt: iso(wrap?.generatedAt ?? null),
     noteStatus: note?.status ?? null,
@@ -188,14 +193,14 @@ const insertAgentAreas = (
   return sql`
     insert into agent_area (
       entry_date, day_metrics, metrics_version, report_document, report_text,
-      report_model,
+      report_text_version, report_model,
       report_generated_at, agent_note_status, agent_note, agent_note_brief,
       agent_note_model, agent_note_revision, agent_note_error,
       agent_note_requested_at, agent_note_generated_at
     )
     select
       date, "dayMetrics", "metricsVersion", "reportDocument", "reportText",
-      "reportModel",
+      "reportTextVersion", "reportModel",
       "reportGeneratedAt", "noteStatus", note, brief, "noteModel",
       "noteRevision", "noteError", "noteRequestedAt", "noteGeneratedAt"
     from jsonb_to_recordset(${JSON.stringify(areas)}::jsonb)
@@ -205,6 +210,7 @@ const insertAgentAreas = (
         "metricsVersion" integer,
         "reportDocument" jsonb,
         "reportText" text,
+        "reportTextVersion" integer,
         "reportModel" text,
         "reportGeneratedAt" timestamptz,
         "noteStatus" text,

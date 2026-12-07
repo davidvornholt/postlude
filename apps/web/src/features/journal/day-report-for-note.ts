@@ -1,11 +1,15 @@
 /**
  * The day report's words as the agent note is given them.
  *
- * Reports /wrap wrote while it measured focus hold a Focus tile, whose note
- * gives the short stretches, and a Focus item among their facts. Postlude no
- * longer uses focus, so the note is given the report without them. The stored
- * document and the words stored beside it for search keep them, and the
- * report page still draws them.
+ * The note is given the report without two things that the stored document
+ * and the words stored beside it for search keep:
+ *
+ * - The timeline's window titles. They help search find a page or a file, but
+ *   in the note they mostly repeat what the threads and moments say and cost
+ *   tokens on every note.
+ * - Focus. Reports /wrap wrote while it measured focus hold a Focus tile, whose
+ *   note gives the short stretches, and a Focus item among their facts.
+ *   Postlude no longer uses focus. The report page still draws them.
  */
 
 import {
@@ -13,13 +17,33 @@ import {
   readReportDocument,
   reportPlainText,
 } from './day-report-reader.ts';
+import type { TimelineBlock } from './schemas/day-report-timeline.ts';
 
 const focusLabel = 'Focus';
 
-const withoutFocus = (block: ReadBlock): ReadBlock => {
+const withoutWindows = (timeline: TimelineBlock): TimelineBlock => ({
+  ...timeline,
+  groups: timeline.groups.map((group) => ({
+    ...group,
+    rows: group.rows.map((row) => ({
+      ...row,
+      marks: row.marks.map((mark) => {
+        if (mark.kind !== 'screen') {
+          return mark;
+        }
+        const { windows: _left, ...rest } = mark;
+        return rest;
+      }),
+    })),
+  })),
+});
+
+const forNote = (block: ReadBlock): ReadBlock => {
   switch (block.kind) {
     case 'section':
-      return { ...block, blocks: block.blocks.map(withoutFocus) };
+      return { ...block, blocks: block.blocks.map(forNote) };
+    case 'timeline':
+      return withoutWindows(block);
     case 'tiles':
       return {
         ...block,
@@ -35,10 +59,10 @@ const withoutFocus = (block: ReadBlock): ReadBlock => {
   }
 };
 
-/** The report's plain text without focus, or null for a day without a report. */
+/** The report's plain text as the note reads it, or null for a day without a report. */
 export const dayReportForNote = (reportDocument: unknown): string | null =>
   reportDocument === null
     ? null
     : reportPlainText({
-        blocks: readReportDocument(reportDocument).blocks.map(withoutFocus),
+        blocks: readReportDocument(reportDocument).blocks.map(forNote),
       });

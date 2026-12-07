@@ -84,6 +84,7 @@ it('holds exactly the grants the contract gives it', async () => {
     'report_generated_at',
     'report_model',
     'report_text',
+    'report_text_version',
   ];
   const read = [
     'day_metrics',
