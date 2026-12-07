@@ -32,6 +32,7 @@ import {
 } from './agent-area-repository.ts';
 import {
   AgentNoteGenerator,
+  type AgentNoteInput,
   agentNoteHistoryDays,
   agentNoteTimeout,
 } from './agent-note-generator.ts';
@@ -79,8 +80,10 @@ const makeAgentNotes = (launch: Launch) =>
     const entries = yield* EntryRepository;
     const generator = yield* AgentNoteGenerator;
 
-    const inputFor = (date: string) =>
-      inRepeatableReadSnapshot(
+    const inputFor = (date: string) => {
+      const from = shiftJournalDate(date, -agentNoteHistoryDays);
+      const to = shiftJournalDate(date, -1);
+      return inRepeatableReadSnapshot(
         sql,
         Effect.all({
           entry: entries
@@ -88,18 +91,24 @@ const makeAgentNotes = (launch: Launch) =>
             .pipe(Effect.map((entry) => entry ?? emptyJournalEntry(date))),
           rating: ratings.read(date),
           wrap: areas.readWrap(date),
-          history: areas.listDays(
-            shiftJournalDate(date, -agentNoteHistoryDays),
-            shiftJournalDate(date, -1),
-          ),
+          days: areas.listDays(from, to),
+          briefs: areas.listBriefs(from, to),
         }),
       ).pipe(
-        Effect.map((parts) => ({
-          date,
-          ...parts,
-          dayReport: dayReportForNote(parts.wrap.reportDocument),
-        })),
+        Effect.map(({ days, briefs, ...parts }): AgentNoteInput => {
+          const briefOf = new Map(briefs.map((row) => [row.date, row.brief]));
+          return {
+            date,
+            ...parts,
+            dayReport: dayReportForNote(parts.wrap.reportDocument),
+            history: days.map((day) => ({
+              ...day,
+              brief: briefOf.get(day.date) ?? null,
+            })),
+          };
+        }),
       );
+    };
 
     const recordFailure = (
       date: string,
