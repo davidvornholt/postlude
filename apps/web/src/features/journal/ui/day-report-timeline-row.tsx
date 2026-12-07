@@ -1,9 +1,9 @@
 /**
- * A row of the timeline: its label, with its total where it has one, and its
- * track, with the dividers where parts begin and its marks, each placed in
- * percent of the axis and colored as its area or its kind colors it. A row of
- * moments shows their labels on the track, in as many lanes as they need
- * (`day-report-timeline-moments.ts`).
+ * A row of the timeline: its label, with its total where it has one or else
+ * the count of its events where they are of one kind (`rowCountOf`), and its
+ * track, with its marks, each placed in percent of the axis and colored as
+ * its area or its kind colors it. A row of moments shows their labels on the
+ * track, in as many lanes as they need (`day-report-timeline-moments.ts`).
  */
 
 import { memo, type ReactNode } from 'react';
@@ -15,6 +15,7 @@ import {
   type MarkPlace,
   paintOf,
   placeOf,
+  rowCountOf,
   type TimelineAxis,
 } from '../day-report-timeline-layout.ts';
 import {
@@ -168,23 +169,31 @@ const lanesOf = (
   ]);
 };
 
+/** What a row shows beside its label: its total, or else how many events it holds. */
+const figureOf = (row: TimelineRow): string | undefined => {
+  if (row.total !== undefined) {
+    return minutesText(row.total.minutes);
+  }
+  const count = rowCountOf(row);
+  return count === undefined ? undefined : String(count);
+};
+
 export const Row = memo(function TrackRow({
   row,
   index,
   axis,
   areas,
-  dividers,
   trackPx,
 }: {
   readonly row: TimelineRow;
   readonly index: number;
   readonly axis: TimelineAxis;
   readonly areas: ReadonlyArray<string> | undefined;
-  readonly dividers: ReadonlyArray<number>;
   /** The track's width, given only to a row of moments, which lays out their labels by it. */
   readonly trackPx: number | undefined;
 }) {
   const moments = momentsOf(row, axis, trackPx);
+  const figure = figureOf(row);
   const places = new Map(
     (moments?.places ?? []).map((place) => [place.mark, place]),
   );
@@ -194,10 +203,8 @@ export const Row = memo(function TrackRow({
         className={`flex min-w-0 items-baseline justify-between gap-2 text-ink-muted text-xs ${moments === undefined ? '' : 'self-start leading-[18px]'}`}
       >
         <span className="truncate">{row.label}</span>
-        {row.total === undefined ? null : (
-          <span className="shrink-0 text-ink-faint tabular-nums">
-            {minutesText(row.total.minutes)}
-          </span>
+        {figure === undefined ? null : (
+          <span className="shrink-0 text-ink-faint tabular-nums">{figure}</span>
         )}
       </span>
       <span
@@ -210,15 +217,6 @@ export const Row = memo(function TrackRow({
             : { height: moments.lanes * momentLanePx }
         }
       >
-        {dividers.map((left, dividerIndex) => (
-          <span
-            className="absolute inset-y-0 border-ink-faint border-l border-dashed opacity-50"
-            // biome-ignore lint/suspicious/noArrayIndexKey: two parts may begin at one place, and dividers never move.
-            key={dividerIndex}
-            // biome-ignore lint/nursery/noInlineStyles: a divider's place on the axis is data.
-            style={{ left: percentText(left) }}
-          />
-        ))}
         {row.marks.map((mark, markIndex) =>
           mark.kind === 'moment' ? null : (
             <Mark

@@ -86,9 +86,9 @@ const usePullBackKey = (pullBack: () => void): void => {
  * everywhere.
  */
 const titleSize = {
-  thisYear: 'text-[2.75rem] md:text-[4rem]',
+  thisYear: 'text-[2.75rem] md:text-[3.5rem]',
   otherYear:
-    'text-[length:min(2.75rem,calc(100cqi/8.6))] md:text-[length:min(4rem,calc(100cqi/8.6))]',
+    'text-[length:min(2.75rem,calc(100cqi/8.6))] md:text-[length:min(3.5rem,calc(100cqi/8.6))]',
 } as const;
 
 type DayHeaderProps = {
