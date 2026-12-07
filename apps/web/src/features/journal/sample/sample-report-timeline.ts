@@ -269,7 +269,7 @@ const eventsGroup = (
   title: 'Events',
   rows: [
     {
-      label: 'Calendar',
+      label: 'Appointments',
       marks: appointmentMarks(span, metrics.appointmentMinutes ?? 0),
     },
     {

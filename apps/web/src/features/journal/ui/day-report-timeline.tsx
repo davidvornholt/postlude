@@ -2,9 +2,10 @@
  * The day report's timeline block: its heading, with the control that widens
  * the timeline beside it, the drawing (`day-report-timeline-drawing.tsx`), its
  * legend, and the notes on what it may be missing. The legend gives the colors
- * of the areas the timeline holds, where it names them, each with a stretch of
- * screen time, and then its other kinds of mark, each drawn as the drawing
- * draws a mark of it in no area's color.
+ * of the areas no group's heading names, each with a stretch of screen time
+ * and the area's time, and then the kinds of mark no row's label names
+ * (`legendOf`), each drawn as the drawing draws a mark of it in no area's
+ * color.
  *
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
@@ -17,7 +18,9 @@ import { FoldHorizontal, UnfoldHorizontal } from 'lucide-react';
 import { useId, useMemo } from 'react';
 
 import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
+import { minutesText } from '../day-report-format.ts';
 import {
+  type AreaMinutes,
   areaLegendOf,
   axisOf,
   kindPaintOf,
@@ -33,10 +36,15 @@ import { TimelineDrawing } from './day-report-timeline-drawing.tsx';
 import { JournalIconButton } from './journal-icon-button.tsx';
 import { useTimelineWidth } from './use-timeline-width.ts';
 
-/** Whether the timeline is wide, which the whole report shares, and how to change it. */
-export type TimelineWidthProps = {
+/**
+ * What the timeline takes beside its block: whether it is wide, which the
+ * whole report shares, and how to change it, and each area's screen time
+ * from the day's metrics.
+ */
+export type TimelineProps = {
   readonly wide: boolean;
   readonly onWideChange: (wide: boolean) => void;
+  readonly areaMinutes: AreaMinutes | undefined;
 };
 
 const pointKinds: ReadonlySet<LegendKind> = new Set([
@@ -69,10 +77,14 @@ export const TimelineView = ({
   depth,
   wide,
   onWideChange,
-}: BlockProps<TimelineBlock> & TimelineWidthProps) => {
+  areaMinutes,
+}: BlockProps<TimelineBlock> & TimelineProps) => {
   const axis = useMemo(() => axisOf(block), [block]);
   const legend = useMemo(() => legendOf(block), [block]);
-  const areaLegend = useMemo(() => areaLegendOf(block), [block]);
+  const areaLegend = useMemo(
+    () => areaLegendOf(block, areaMinutes),
+    [block, areaMinutes],
+  );
   const headingId = useId();
   const width = useTimelineWidth(wide);
 
@@ -100,16 +112,22 @@ export const TimelineView = ({
         <div className="mt-2" ref={width.slotRef}>
           <div className={width.figureClass} ref={width.figureRef}>
             <TimelineDrawing
+              areaMinutes={areaMinutes}
               axis={axis}
               block={block}
               label={`${block.heading}: a drawing of the day by the hour`}
             />
             {areaLegend.length === 0 ? null : (
               <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
-                {areaLegend.map(({ label, paint }) => (
+                {areaLegend.map(({ label, paint, minutes }) => (
                   <li className={legendItemClass} key={label}>
                     <Swatch kind="screen" paint={paint} />
                     {label}
+                    {minutes === undefined ? null : (
+                      <span className="text-ink-faint tabular-nums">
+                        {minutesText(minutes)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
