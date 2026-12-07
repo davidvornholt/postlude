@@ -175,6 +175,27 @@ it('leaves the agent note alone when /wrap runs again', async () => {
   expect(note.brief).toBe('A full day, in brief.');
 });
 
+it('lists the briefs of a range, and only of days that have one', async () => {
+  const briefs = await withEvening(({ areas }) =>
+    Effect.gen(function* () {
+      for (const date of ['2026-10-27', '2026-10-28', '2026-10-31']) {
+        const request = yield* areas.markNotePending(date);
+        yield* areas.recordNote(date, request, {
+          note: 'A note.',
+          brief: `In brief, ${date}.`,
+          model: 'note-model',
+          basedOnRevision: 0,
+        });
+      }
+      yield* areas.markNotePending('2026-10-29');
+      return yield* areas.listBriefs('2026-10-28', '2026-10-30');
+    }),
+  );
+  expect(briefs).toEqual([
+    { date: '2026-10-28', brief: 'In brief, 2026-10-28.' },
+  ]);
+});
+
 it('lists every day of a range, written or not', async () => {
   const days = await withEvening(({ areas, entries, ratings }) =>
     Effect.gen(function* () {

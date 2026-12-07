@@ -6,9 +6,11 @@
 
 import { shiftJournalDate } from '../journal-day.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
-import type { DayOverview } from '../schemas/day-overview.ts';
 import { emptyJournalEntry } from '../schemas/entry.ts';
-import type { AgentNoteInput } from '../services/agent-note-generator.ts';
+import type {
+  AgentNoteInput,
+  EarlierDay,
+} from '../services/agent-note-generator.ts';
 
 export const noteDay = '2026-10-09';
 
@@ -62,8 +64,8 @@ export const dayMetricsFor = (
 
 export const earlierDay = (
   daysBefore: number,
-  overrides: Partial<DayOverview> = {},
-): DayOverview => {
+  overrides: Partial<EarlierDay> = {},
+): EarlierDay => {
   const date = shiftJournalDate(noteDay, -daysBefore);
   return {
     date,
@@ -78,6 +80,7 @@ export const earlierDay = (
     closedAt: new Date('2026-10-01T20:00:00Z'),
     dayMetrics: dayMetricsFor(date),
     metricsVersion: 2,
+    brief: `A day in brief, ${daysBefore} before the note's.`,
     ...overrides,
   };
 };
