@@ -24,15 +24,17 @@
 
 /* While a part is typed in, the page around it recedes (`typing-recede.ts`).
    What recedes is whatever stands beside the part or beside something that
-   holds it, which is the whole page except the part and what it is nested in.
-   The outline of the editor goes with it, and the caret marks the place while
-   the words are typed.
+   holds it, which is the whole page except the part and what it is nested in,
+   and what in the part is marked `data-recedes`, such as the count and the
+   save state under the evening. The outline of the editor goes with it, and
+   the caret marks the place while the words are typed.
 
    On a touch screen the part's tools stay, and what receded takes no touch,
    so the touch that brings the page back presses nothing that could not be
    seen. A mouse moves before it presses, and the move brings the page back. */
 @layer overrides {
-  :has([data-typing]) > :not(:has([data-typing]), [data-typing]) {
+  :has([data-typing]) > :not(:has([data-typing]), [data-typing]),
+  [data-typing] [data-recedes] {
     transition: opacity 200ms var(--ease-standard);
   }
 
@@ -41,7 +43,10 @@
   @media (pointer: fine) {
     :root:not(:has([data-save-status="failed"]))
       :has([data-typing="on"])
-      > :not(:has([data-typing]), [data-typing]) {
+      > :not(:has([data-typing]), [data-typing]),
+    :root:not(:has([data-save-status="failed"]))
+      [data-typing="on"]
+      [data-recedes] {
       opacity: 0;
       transition-duration: 600ms;
     }
@@ -50,7 +55,10 @@
   @media not (pointer: fine) {
     :root:not(:has([data-save-status="failed"]))
       :has([data-typing="on"])
-      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
+      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]),
+    :root:not(:has([data-save-status="failed"]))
+      [data-typing="on"]
+      [data-recedes] {
       opacity: 0;
       transition-duration: 600ms;
     }
@@ -61,7 +69,10 @@
   @media (pointer: fine) and (any-pointer: coarse) {
     :root:not(:has([data-save-status="failed"]))
       :has([data-typing="on"])
-      > :not(:has([data-typing]), [data-typing]) {
+      > :not(:has([data-typing]), [data-typing]),
+    :root:not(:has([data-save-status="failed"]))
+      [data-typing="on"]
+      [data-recedes] {
       pointer-events: none;
     }
   }
@@ -69,7 +80,10 @@
   @media not (pointer: fine) {
     :root:not(:has([data-save-status="failed"]))
       :has([data-typing="on"])
-      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]) {
+      > :not(:has([data-typing]), [data-typing], [data-formatting-toolbar]),
+    :root:not(:has([data-save-status="failed"]))
+      [data-typing="on"]
+      [data-recedes] {
       pointer-events: none;
     }
   }
@@ -87,6 +101,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     :has([data-typing]) > :not(:has([data-typing]), [data-typing]),
+    [data-typing] [data-recedes],
     [data-typing] :focus-visible {
       transition: none;
     }
