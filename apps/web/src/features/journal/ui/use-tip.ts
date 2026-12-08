@@ -22,6 +22,8 @@ import {
   useState,
 } from 'react';
 
+import { claimEscape } from './escape-claim.ts';
+
 type ShownBy = 'pointer' | 'touch' | 'keyboard';
 
 const canHover = (): boolean => matchMedia('(hover: hover)').matches;
@@ -43,6 +45,7 @@ const useTipDismissal = (
     };
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        claimEscape(event);
         hide();
       }
     };
@@ -109,7 +112,8 @@ export const useTip = () => {
       setShownBy((current) => (current === 'pointer' ? current : undefined));
     },
     onKeyDown: (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && shownBy !== undefined) {
+        claimEscape(event);
         hide();
       }
     },

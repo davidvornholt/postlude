@@ -37,6 +37,7 @@ import {
   walkOrderOf,
 } from '../day-report-timeline-layout.ts';
 import type { TimelineRow } from '../schemas/day-report-timeline.ts';
+import { claimEscape } from './escape-claim.ts';
 
 export type MarkAt = { readonly row: number; readonly mark: number };
 
@@ -144,6 +145,7 @@ const useDismissal = (
     };
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        claimEscape(event);
         hide();
       }
     };
@@ -305,7 +307,12 @@ export const useTimelineMarks = (
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
-      show(undefined);
+      // Escape closes a shown card and nothing else. With no card, it is the
+      // day's, which goes back to its month.
+      if (active !== undefined) {
+        claimEscape(event);
+        show(undefined);
+      }
       return;
     }
     const from = active ?? firstMarkOf(map);

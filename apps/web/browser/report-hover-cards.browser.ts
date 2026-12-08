@@ -8,7 +8,7 @@ import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-confi
 import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-import { openDay, runDayOf } from './evening-days.ts';
+import { dayPath, openDay, runDayOf } from './evening-days.ts';
 import {
   drawingOf,
   markAt,
@@ -58,13 +58,19 @@ const clickTheControl = async (
   await page.mouse.move(awayPx, awayPx);
   await expect(tip).toBeHidden();
 
-  // From the keyboard the tip shows on focus, and leaving hides it. Escape
-  // would hide it too, but it also takes the page to the month, so the
-  // journey doesn't press it until that's fixed (#279).
+  // From the keyboard the tip shows on focus, and Escape or leaving hides
+  // it. Escape keeps focus on the control and the page on the day.
   await tabToDrawing(page);
   await page.keyboard.press('Shift+Tab');
   await expect(control).toBeFocused();
   await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(control).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(tip).toBeVisible();
+  await expect(page).toHaveURL(dayPath('2020-08-24'));
   await page.keyboard.press('Tab');
   await expect(drawingOf(page)).toBeFocused();
   return tip;
