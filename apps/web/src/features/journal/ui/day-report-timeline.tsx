@@ -8,7 +8,8 @@
  * color.
  *
  * When /wrap wrote the report before the day was over, the record stops
- * there, so the axis ends at that time (`axisOf`) and the legend says so.
+ * there, so the axis ends at that time, and the drawing gives the day as
+ * recorded beside its first group's heading (`axisOf`).
  *
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
@@ -157,11 +158,6 @@ export const TimelineView = ({
                   {text}
                 </li>
               ))}
-              {wrapped === undefined ? null : (
-                <li className={legendItemClass}>
-                  {`Ends at ${wrapped.clock}, when the report was written`}
-                </li>
-              )}
             </ul>
           </div>
         </div>

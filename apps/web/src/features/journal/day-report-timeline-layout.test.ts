@@ -4,6 +4,7 @@ import {
   axisClockOf,
   axisLabelsOf,
   axisOf,
+  daySpanText,
   dividersOf,
   instantAtShare,
   labelSpacingPx,
@@ -29,7 +30,14 @@ describe('the timeline axis', () => {
       hours: 9,
       offsetMinutes: 60,
       timeZone: undefined,
+      day: { from: Date.parse(at('08:10')), until: Date.parse(at('16:40')) },
     });
+  });
+
+  it('gives the day as recorded, until the report was written when that was on the day', () => {
+    expect(daySpanText(axis)).toBe('08:10–16:40');
+    const wrapped = axisOf(block, Date.parse(at('18:20')));
+    expect(wrapped && daySpanText(wrapped)).toBe('08:10–18:20');
   });
 
   it('ends when the report was written, where the record stops, and labels every hour before it', () => {

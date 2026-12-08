@@ -35,6 +35,8 @@ import { signIn } from './sign-in.ts';
 const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
 const landedPullRequest = /Landed postlude #\d+: /u;
+/** The sample day as recorded: from its first mark, after 07:00, until the report was written. */
+const recordedDay = /^07:\d\d–23:00$/u;
 /** The time under a pointer a pixel before the axis's end at 23:00. */
 const endTime = /^(?:22:5\d|23:00)$/u;
 /** A corner of the window, away from the drawing. */
@@ -63,13 +65,12 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
   );
   await expect(page.getByText(unknownBlockText)).toBeVisible();
   // /wrap wrote the report at 23:00 on the day itself, so the axis ends
-  // there, where the record stops, and the legend says so.
+  // there, where the record stops, and the day's own heading gives the day
+  // as recorded, from its first mark until then.
   await expect(drawingOf(page)).toHaveAccessibleName(
     'Timeline: a drawing of the day by the hour, until 23:00, when the report was written',
   );
-  await expect(
-    page.getByText('Ends at 23:00, when the report was written'),
-  ).toBeVisible();
+  await expect(drawingOf(page).getByText(recordedDay)).toBeVisible();
   // A pointer resting at the tracks' end reads the time there on the axis,
   // and the time goes when the pointer leaves the drawing.
   const track = drawingOf(page).locator('[data-track]').first();

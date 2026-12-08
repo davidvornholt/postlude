@@ -4,7 +4,9 @@
  * kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
  * labels as many hours as fit. Where a part begins, a dashed line runs down
- * through every row. A heading that names an area gives its screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
+ * through every row. The first group's heading gives the day as recorded,
+ * from its first mark until the record stops, and a heading that names an
+ * area gives its screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
  * axis, with the time under a resting pointer, by
  * `day-report-timeline-axis.tsx`.
  *
@@ -32,6 +34,7 @@ import {
 } from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
+  daySpanText,
   dividersOf,
   groupAreaOf,
   type TimelineAxis,
@@ -49,22 +52,39 @@ import {
   rowGridClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
-import { usePointerTime } from './use-pointer-time.ts';
 import { useTimelineMarks } from './use-timeline-marks.ts';
 
 /**
- * A group's heading, with its area's color and screen time where it names
- * one. Only then does it keep to the column of labels, so the time lines up
- * with the rows' totals; a longer title runs on over the tracks.
+ * What a group's heading gives beside its title, where the rows give their
+ * totals: for the first group, the day's own, the day as recorded, so it is
+ * plain where the day began and where the record stops; for a group that
+ * names an area, the area's screen time.
+ */
+const groupAsideOf = (
+  groupIndex: number,
+  axis: TimelineAxis,
+  minutes: number | undefined,
+): string | undefined => {
+  if (groupIndex === 0) {
+    return daySpanText(axis);
+  }
+  return minutes === undefined ? undefined : minutesText(minutes);
+};
+
+/**
+ * A group's heading, with its area's color where it names one, and what
+ * `groupAsideOf` gives beside it. Only with that does it keep to the column
+ * of labels, so the aside lines up with the rows' totals; a longer title runs
+ * on over the tracks.
  */
 const GroupHeading = ({
   group,
   area,
-  minutes,
+  aside,
 }: {
   readonly group: TimelineGroup;
   readonly area: number | undefined;
-  readonly minutes: number | undefined;
+  readonly aside: string | undefined;
 }) => {
   const title = (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -75,13 +95,13 @@ const GroupHeading = ({
     </span>
   );
   const headingClass = 'mt-3 mb-1 text-ink-faint text-xs';
-  return minutes === undefined ? (
+  return aside === undefined ? (
     <p className={headingClass}>{title}</p>
   ) : (
     <div className={`${rowGridClass} ${headingClass}`}>
       <p className="flex min-w-0 items-baseline justify-between gap-2">
         {title}
-        <span className="shrink-0 tabular-nums">{minutesText(minutes)}</span>
+        <span className="shrink-0 tabular-nums">{aside}</span>
       </p>
     </div>
   );
@@ -249,7 +269,6 @@ export const TimelineDrawing = ({
     shown === undefined ? undefined : `${active?.row}:${active?.mark}`;
   usePlacedCard(drawing, card, ring, markId);
   const trackPx = useTrackWidth(drawing);
-  const pointerShare = usePointerTime(drawing);
 
   let rowIndex = 0;
   const groups: Array<ReactNode> = drawnGroups.map((group, groupIndex) => {
@@ -260,12 +279,14 @@ export const TimelineDrawing = ({
       <div key={groupIndex}>
         <GroupHeading
           area={area}
-          group={group}
-          minutes={
+          aside={groupAsideOf(
+            groupIndex,
+            axis,
             areaLabel === undefined
               ? undefined
-              : areaMinutes?.areas.get(areaLabel)
-          }
+              : areaMinutes?.areas.get(areaLabel),
+          )}
+          group={group}
         />
         {group.rows.map((row) => {
           const index = rowIndex;
@@ -303,7 +324,7 @@ export const TimelineDrawing = ({
         {...marks.drawingHandlers}
       >
         <div aria-hidden={true}>
-          <Axis axis={axis} pointerShare={pointerShare} trackPx={trackPx} />
+          <Axis axis={axis} drawing={drawing} trackPx={trackPx} />
           <div className="relative">
             <Dividers dividers={dividers} />
             {groups}

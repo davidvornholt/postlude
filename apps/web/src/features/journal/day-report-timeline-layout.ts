@@ -6,7 +6,9 @@
  * The axis runs from the whole hour of the first mark on the day's own clock
  * to the whole hour after the last. When /wrap wrote the report before the
  * day was over, the record stops there, so the axis ends at that very time
- * instead, and an empty end of the day isn't taken for an evening away. Each
+ * instead. The day as recorded, from its first mark to where the record
+ * stops, is given in words beside the first group's heading, so an empty end
+ * of the day isn't taken for an evening away. Each
  * hour is labelled in the journal's zone where the page knows it, so the
  * night the clocks go back shows 02:00 twice; without it, every hour takes
  * the first mark's offset. A mark's place is a share of it, so the drawing
@@ -53,6 +55,12 @@ export type TimelineAxis = {
   readonly offsetMinutes: number;
   /** The journal's zone, which labels each hour at its own offset, where it is known. */
   readonly timeZone: string | undefined;
+  /**
+   * The day as recorded: from the start of its first mark until the report
+   * was written, when that was on the day itself, or else the end of its
+   * last mark.
+   */
+  readonly day: { readonly from: number; readonly until: number };
 };
 
 const startOf = (mark: TimelineMark): string =>
@@ -90,19 +98,21 @@ export const axisOf = (
   const offsetMinutes = offsetMinutesOf(first);
   const shift = offsetMinutes * millisecondsPerMinute;
   const start = Math.floor((low + shift) / hourMs) * hourMs - shift;
+  const until = Math.max(high, wrappedAt ?? high);
   const end =
     wrappedAt === undefined
       ? Math.max(
           start + hourMs,
           Math.ceil((high + shift) / hourMs) * hourMs - shift,
         )
-      : Math.max(start + millisecondsPerMinute, high, wrappedAt);
+      : Math.max(start + millisecondsPerMinute, until);
   return {
     start,
     end,
     hours: (end - start) / hourMs,
     offsetMinutes,
     timeZone,
+    day: { from: low, until },
   };
 };
 
@@ -163,6 +173,10 @@ export const axisClockOf = (at: number, axis: TimelineAxis): string =>
   axis.timeZone === undefined
     ? clockAt(at, axis.offsetMinutes)
     : clockTimeIn(new Date(at), axis.timeZone);
+
+/** The day as recorded, as its heading gives it: "08:31–22:00". */
+export const daySpanText = (axis: TimelineAxis): string =>
+  `${axisClockOf(axis.day.from, axis)}–${axisClockOf(axis.day.until, axis)}`;
 
 /** The instant at a place on the axis, in percent of its length. */
 export const instantAtShare = (share: number, axis: TimelineAxis): number =>
