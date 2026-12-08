@@ -51,6 +51,11 @@ const holdsEscape = [
  */
 const closesOnEscape = 'dialog[open]';
 
+/**
+ * Goes back to the month on Escape. A held Escape repeats, and its repeats are
+ * ignored: the first press may have closed a card or a tip, and the repeats
+ * that follow find nothing open, but the reader only meant to close it.
+ */
 const usePullBackKey = (pullBack: () => void): void => {
   const pullBackRef = useRef(pullBack);
   useEffect(() => {
@@ -60,6 +65,7 @@ const usePullBackKey = (pullBack: () => void): void => {
     const press = (event: KeyboardEvent) => {
       if (
         event.key !== 'Escape' ||
+        event.repeat ||
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||

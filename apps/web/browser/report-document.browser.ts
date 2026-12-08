@@ -157,8 +157,12 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
   }
 
   // Escape only hides the card: focus and the page stay on the day, and the
-  // next key shows a card again. Leaving the drawing hides it too.
-  await page.keyboard.press('Escape');
+  // next key shows a card again. Held down, Escape repeats, and the repeats
+  // find no card open but still leave the page on the day. Leaving the
+  // drawing hides the card too.
+  await page.keyboard.down('Escape');
+  await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
   await expect(card).toBeHidden();
   await expect(live).toHaveText('');
   await expect(drawingOf(page)).toBeFocused();
