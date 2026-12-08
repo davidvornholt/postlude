@@ -86,15 +86,18 @@ export const PanelRow = ({
   <PageFrame>
     <div className={rowInset}>
       <div
-        className="group/panel relative isolate -mx-5 px-5 sm:-mx-7 sm:px-7 md:max-w-[54rem]"
+        className="group/panel relative -mx-5 px-5 sm:-mx-7 sm:px-7 md:max-w-[54rem]"
         data-wide-panel={true}
       >
         <div
           aria-hidden={true}
-          className={`absolute inset-y-0 left-0 -z-10 w-full transition-colors duration-200 ease-standard group-data-timeline-moving/panel:motion-safe:transition-[left,width,background-color] group-data-timeline-moving/panel:motion-safe:duration-300 motion-reduce:transition-none ${sunken ? 'bg-room-sunken' : ''} ${wide ? 'lg:left-(--panel-shift) lg:w-(--panel-wide)' : ''}`}
+          className={`absolute inset-y-0 left-0 w-full transition-colors duration-200 ease-standard group-data-timeline-moving/panel:motion-safe:transition-[left,width,background-color] group-data-timeline-moving/panel:motion-safe:duration-300 motion-reduce:transition-none ${sunken ? 'bg-room-sunken' : ''} ${wide ? 'lg:left-(--panel-shift) lg:w-(--panel-wide)' : ''}`}
         />
-        <RowGrid {...grid} />
-        {below}
+        {/* Positioned after the background, so it paints over it without a stacking context of its own, which would keep a mark's card under what follows the panel. */}
+        <div className="relative">
+          <RowGrid {...grid} />
+          {below}
+        </div>
       </div>
     </div>
   </PageFrame>
