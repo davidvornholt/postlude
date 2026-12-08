@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'bun:test';
+// biome-ignore lint/correctness/noNodejsModules: This test runs only under Bun, and only the process can tell its CPU time apart from time spent waiting for the CPU.
 import process from 'node:process';
 import { addressWordLimit, agentNotePromptOf } from './agent-note-prompt.ts';
 import {
