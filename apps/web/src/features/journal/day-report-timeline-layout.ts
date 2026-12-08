@@ -1,6 +1,7 @@
 /**
  * Where a timeline block's marks sit and what each one says, worked out from
- * the block alone, so the server and the browser draw the same timeline.
+ * the block and the time the report was written, so the server and the
+ * browser draw the same timeline.
  *
  * The axis runs in whole hours of the day's own clock, from the hour of the
  * first mark to the hour after the last, or after the time /wrap wrote the
@@ -55,9 +56,9 @@ export const isPoint = (mark: TimelineMark): boolean => 'at' in mark;
 
 /**
  * The hours the block's marks fall in, or nothing for a timeline without
- * marks. Where the instant the report was written is given, the axis runs at
- * least to the whole hour after it, so the line marking it never sits on the
- * axis's edge.
+ * marks. Where the instant the report was written is given, the axis also
+ * runs from its hour to the whole hour after it, so the line marking it never
+ * sits on the axis's end.
  */
 export const axisOf = (
   block: TimelineBlock,
@@ -80,7 +81,9 @@ export const axisOf = (
   }
   const offsetMinutes = offsetMinutesOf(first);
   const shift = offsetMinutes * millisecondsPerMinute;
-  const start = Math.floor((low + shift) / hourMs) * hourMs - shift;
+  const start =
+    Math.floor((Math.min(low, wrappedAt ?? low) + shift) / hourMs) * hourMs -
+    shift;
   const end = Math.max(
     start + hourMs,
     Math.ceil((high + shift) / hourMs) * hourMs - shift,
