@@ -190,9 +190,17 @@ for (const colorScheme of colorSchemes) {
 
     // The window of the day before opens that day, and the way back finds
     // the draft where it was left.
-    await page.getByRole('link', { name: windowNameOf(monday) }).focus();
+    const mondayWindow = page.getByRole('link', { name: windowNameOf(monday) });
+    await mondayWindow.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(`/day/${monday}`);
+    // The address changes as the day starts to turn, and focus lands on the
+    // day's window once its page is in place. Focus moved before that would be
+    // taken back.
+    await expect(
+      page.getByRole('heading', { name: headingOf(monday) }),
+    ).toBeVisible();
+    await expect(mondayWindow).toBeFocused();
     await page.getByRole('link', { exact: true, name: heading }).focus();
     await page.keyboard.press('Enter');
 
