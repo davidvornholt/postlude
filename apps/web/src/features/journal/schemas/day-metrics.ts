@@ -5,9 +5,7 @@
  * /wrap writes them through the CLI, so they arrive as untrusted input and are
  * held to this shape before they are stored. Postlude stores `metricsVersion`
  * as given: /wrap bumps it whenever a definition changes, even when the shape
- * stays, and then measures every stored day again under the new definitions
- * (`agent-area outdated` and `remeasure`). A change of shape needs a change
- * here.
+ * stays. A change of shape needs a change here.
  *
  * Any number may be null when the source behind it was unreachable, and
  * `coverage` says which source that was. Postlude never fills a gap in.

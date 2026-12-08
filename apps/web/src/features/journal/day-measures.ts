@@ -3,8 +3,7 @@
  * version is not compared with a day measured under another, and a number that
  * was not measured is missing, never zero. So every finding that reads the
  * metrics takes them from the days measured under a single version, the latest
- * one the days hold. A day measured under an older one drops out until /wrap
- * measures it again.
+ * one the days hold.
  */
 
 import { dayMinuteOf } from './insights-clock.ts';
