@@ -50,9 +50,9 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@axe-core/playwright": "^4.13.0",
+        "@axe-core/playwright": "^4.14.0",
         "@babel/parser": "^8.1.5",
-        "@davidvornholt/a11y-testing": "workspace:*",
+        "@davidvornholt/browser-testing": "workspace:*",
         "@davidvornholt/typescript-config": "workspace:*",
         "@playwright/test": "1.65.0",
         "@types/bun": "^1.4.2",
