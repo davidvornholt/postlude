@@ -12,6 +12,10 @@
  * The rest of that line holds the way back to the present and whatever else
  * leads on from this stretch. It keeps its height when it is empty, so a step
  * away from the present adds the link without moving what is below.
+ *
+ * A name that may run onto a second line on a phone, such as a week across
+ * two months, would still push the arrows down. Such a heading keeps room for
+ * two lines there and sets the name at their foot, so the arrows stay put.
  */
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -54,19 +58,30 @@ export const UnavailableStep = ({
 export const PeriodHeading = ({
   steps,
   line,
+  twoLines = false,
   children,
 }: {
   /** The two steps, or nothing for a stretch that has no neighbours. */
   readonly steps: ReactNode;
   /** What follows the arrows under the name, such as the way back to the present. */
   readonly line: ReactNode;
+  /** Keeps room for a name of two lines on a phone. */
+  readonly twoLines?: boolean;
   /** The name itself, which becomes the page's heading. */
   readonly children: ReactNode;
 }) => {
   const stepped = steps !== undefined && steps !== null;
   return (
     <div>
-      <h1 className={`text-balance text-ink ${pageTitleClass}`}>{children}</h1>
+      <h1
+        className={[
+          'text-balance text-ink',
+          pageTitleClass,
+          twoLines ? 'max-sm:grid max-sm:min-h-[2lh] max-sm:content-end' : '',
+        ].join(' ')}
+      >
+        {children}
+      </h1>
       {/* The arrows' glyphs, not their touch targets, line up with the name
           above, so the row is pulled left by the targets' inner margin. */}
       <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
