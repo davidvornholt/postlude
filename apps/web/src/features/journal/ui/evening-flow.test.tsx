@@ -64,7 +64,7 @@ it('asks for the ratings above the writing and keeps the closing below it shut u
 
   expect(inOrder).not.toContain(-1);
   expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
-  expect(text).toContain('Would you repeat this day?YesPartlyNo');
+  expect(text).toContain('Would you repeat this day?NoPartlyYes');
   expect(html.match(/type="radio"/gu)?.length).toBe(9);
   expect(html).not.toContain('checked=""');
   const close = closeControl(html);
