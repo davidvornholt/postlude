@@ -160,8 +160,6 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   });
   await expect(markCard(page)).toContainText(agentWork);
 
-  // A stretch in an area's Other row says that its time went to none of the
-  // day's tasks, and what was in front in it and in the row all day.
   const rest = markAt(page, otherRow, 0);
   await rest.scrollIntoViewIfNeeded();
   await point(page, hasTouch, await middleOf(rest));

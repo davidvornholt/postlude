@@ -90,6 +90,38 @@ describe('what was in front', () => {
     ]);
   });
 
+  it("gives no minutes over the whole day on an area's only row, whose group heading gives them", () => {
+    const only: TimelineRow = {
+      label: 'Other',
+      area: 'Work',
+      rest: true,
+      inFront: [{ kind: 'window', app: 'Mail', title: 'Inbox', seconds: 204 }],
+      marks: [
+        {
+          kind: 'screen',
+          start: at('09:00'),
+          end: at('09:02'),
+          minutes: 2,
+          inFront: [
+            { kind: 'window', app: 'Mail', title: 'Inbox', seconds: 102 },
+          ],
+        },
+        {
+          kind: 'screen',
+          start: at('11:00'),
+          end: at('11:02'),
+          minutes: 2,
+          inFront: [
+            { kind: 'window', app: 'Mail', title: 'Inbox', seconds: 102 },
+          ],
+        },
+      ],
+    };
+    expect(cardFor(only, 0, ['Work']).lists?.at(-1)?.heading).toBe(
+      'Over the whole day',
+    );
+  });
+
   it("leaves out the row's whole day where its one stretch already says it", () => {
     const task: TimelineRow = {
       label: 'Garden plan',

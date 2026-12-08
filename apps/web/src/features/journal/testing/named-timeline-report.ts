@@ -88,14 +88,22 @@ export const namedTimeline = {
               label: 'Other',
               area: 'Side projects',
               rest: true,
+              // The row's whole day names what its stretch gives only among the rest.
               inFront: [
                 {
                   kind: 'window',
                   app: 'Penwell',
                   title: 'Seed list',
-                  seconds: 300,
+                  seconds: 270,
                 },
                 { kind: 'thread', name: 'Tidy tests', seconds: 60 },
+                {
+                  kind: 'window',
+                  app: 'Penwell',
+                  title: 'Sowing dates',
+                  seconds: 20,
+                },
+                { kind: 'thread', name: 'Water the beds', seconds: 10 },
               ],
               marks: [
                 {
@@ -108,9 +116,10 @@ export const namedTimeline = {
                       kind: 'window',
                       app: 'Penwell',
                       title: 'Seed list',
-                      seconds: 300,
+                      seconds: 270,
                     },
                     { kind: 'thread', name: 'Tidy tests', seconds: 60 },
+                    { kind: 'more', count: 2, seconds: 30 },
                   ],
                 },
               ],

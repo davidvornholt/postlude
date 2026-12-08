@@ -273,6 +273,7 @@ const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [
         row.label,
         row.note ?? '',
         ...row.marks.flatMap(markWords),
+        ...inFrontWords(row.inFront),
       ])
       .map(foldedText)
       .filter((name) => name !== ''),

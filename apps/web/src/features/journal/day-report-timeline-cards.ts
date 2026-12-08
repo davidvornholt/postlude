@@ -193,8 +193,8 @@ const areaName = (
   mark.area ?? row.area ?? (areas === undefined ? row.label : undefined);
 
 /**
- * What was in front in a stretch, and, in a row of more than one stretch,
- * over the whole day in the row.
+ * The row's total heads its whole day where the row has one. An area's only
+ * row has none, because its group's heading gives it.
  */
 const inFrontLists = (
   mark: Extract<TimelineMark, { kind: 'screen' }>,
@@ -202,12 +202,6 @@ const inFrontLists = (
 ): ReadonlyArray<CardList> => {
   const stretches = row.marks.filter((other) => other.kind === 'screen');
   const day = stretches.length > 1 ? row.inFront : undefined;
-  const dayMinutes =
-    row.total?.minutes ??
-    Math.round(
-      (day ?? []).reduce((sum, item) => sum + item.seconds, 0) /
-        secondsPerMinute,
-    );
   return [
     ...(mark.inFront === undefined
       ? []
@@ -216,7 +210,10 @@ const inFrontLists = (
       ? []
       : [
           {
-            heading: `Over the whole day · ${minutesText(dayMinutes)}`,
+            heading:
+              row.total === undefined
+                ? 'Over the whole day'
+                : `Over the whole day · ${minutesText(row.total.minutes)}`,
             entries: day.map(entryOf),
           },
         ]),

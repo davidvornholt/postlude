@@ -8,7 +8,13 @@ describe('the day report as the agent note reads it', () => {
     const text = dayReportForNote(namedTimeline);
     expect(text).toContain('Parser refactor');
     expect(text).toContain('Garden plan');
-    for (const left of ['Notes - Editor', 'Seed list', 'Tidy tests']) {
+    for (const left of [
+      'Notes - Editor',
+      'Seed list',
+      'Tidy tests',
+      'Sowing dates',
+      'Water the beds',
+    ]) {
       expect(text).not.toContain(left);
     }
   });
