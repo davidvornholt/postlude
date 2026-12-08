@@ -17,6 +17,12 @@
  * it. A run, a prompt and the user's time on a task say the area of their
  * row, and the user's time on a task in no area says so, since only the
  * group heading, which assistive technology doesn't read, shows it otherwise.
+ * The user's time in an area's last row, Other, is the area's time outside the
+ * day's tasks, and its card says so.
+ *
+ * A stretch's card lists what was in front in it, and in a row of more than
+ * one stretch, such as a task's, also what was in front in the row over the
+ * whole day, so a short stretch still shows what the row's time went to.
  */
 
 import {
@@ -26,6 +32,7 @@ import {
   minutesText,
 } from './day-report-format.ts';
 import type {
+  InFront,
   ScreenFocus,
   TimelineMark,
   TimelineRow,
@@ -34,10 +41,24 @@ import type {
 /** The summary's switch grace: a switch away this long ends a focus block. */
 const switchGraceMinutes = 2;
 const millisecondsPerMinute = 60_000;
+const secondsPerMinute = 60;
+
+/** An entry of a card's list: what it names, such as an app, a detail, such as a window's title, and how long. */
+export type CardEntry = {
+  readonly name: string;
+  readonly detail?: string;
+  readonly time: string;
+};
+
+export type CardList = {
+  readonly heading: string;
+  readonly entries: ReadonlyArray<CardEntry>;
+};
 
 export type MarkCard = {
   readonly title: string;
   readonly lines: ReadonlyArray<string>;
+  readonly lists?: ReadonlyArray<CardList>;
 };
 
 /**
@@ -49,6 +70,28 @@ const lengthText = (minutes: number): string =>
 
 const span = (start: string, end: string): string =>
   `${clockRange(start, end)} · ${lengthText(minutesBetween(start, end))}`;
+
+/** Seconds as "40 s" under a minute and as whole minutes from there. */
+const secondsText = (seconds: number): string =>
+  seconds < secondsPerMinute
+    ? `${seconds} s`
+    : minutesText(Math.round(seconds / secondsPerMinute));
+
+const entryOf = (item: InFront): CardEntry => {
+  const time = secondsText(item.seconds);
+  switch (item.kind) {
+    case 'window':
+      return item.app === undefined || item.title === undefined
+        ? { name: item.app ?? item.title ?? '', time }
+        : { name: item.app, detail: item.title, time };
+    case 'thread':
+      return { name: 'T3 Code', detail: item.name ?? 'thread not known', time };
+    case 'unrecorded':
+      return { name: 'No window recorded', time };
+    default:
+      return { name: `${item.count} more`, time };
+  }
+};
 
 /** Whole minutes from start to end, cut down like a stretch's screen time. */
 const wholeMinutesBetween = (start: string, end: string): number =>
@@ -89,6 +132,18 @@ const taskAreaLines = (
   row.area === undefined && areas !== undefined
     ? ['No area']
     : rowAreaLines(row);
+
+/**
+ * The area of the user's time in a row: a task's, or, in an area's last row,
+ * the area's time that went to none of the day's tasks.
+ */
+const ownTimeAreaLines = (
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): ReadonlyArray<string> =>
+  row.rest === true && row.area !== undefined
+    ? [`In ${row.area}, outside the day's tasks`]
+    : taskAreaLines(row, areas);
 
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;
 
@@ -137,6 +192,34 @@ const areaName = (
 ): string | undefined =>
   mark.area ?? row.area ?? (areas === undefined ? row.label : undefined);
 
+/**
+ * The row's total heads its whole day where the row has one. An area's only
+ * row has none, because its group's heading gives it.
+ */
+const inFrontLists = (
+  mark: Extract<TimelineMark, { kind: 'screen' }>,
+  row: TimelineRow,
+): ReadonlyArray<CardList> => {
+  const stretches = row.marks.filter((other) => other.kind === 'screen');
+  const day = stretches.length > 1 ? row.inFront : undefined;
+  return [
+    ...(mark.inFront === undefined
+      ? []
+      : [{ heading: 'On screen', entries: mark.inFront.map(entryOf) }]),
+    ...(day === undefined
+      ? []
+      : [
+          {
+            heading:
+              row.total === undefined
+                ? 'Over the whole day'
+                : `Over the whole day · ${minutesText(row.total.minutes)}`,
+            entries: day.map(entryOf),
+          },
+        ]),
+  ];
+};
+
 const screenCard = (
   mark: Extract<TimelineMark, { kind: 'screen' }>,
   row: TimelineRow,
@@ -150,13 +233,14 @@ const screenCard = (
   const projects = mark.projects ?? [];
   const task =
     mark.area === undefined && (row.area !== undefined || holdsAgentWork(row));
+  const lists = inFrontLists(mark, row);
   return {
     title: task
       ? `Your screen time · ${rowName(row)}`
       : `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,
     lines: [
       `${clockRange(mark.start, mark.end)} · ${onScreen}`,
-      ...(task ? taskAreaLines(row, areas) : []),
+      ...(task ? ownTimeAreaLines(row, areas) : []),
       ...(mark.focus === undefined ? [] : [focusLine(mark.focus, mark)]),
       ...namesLine(projects.length > 1 ? 'Projects' : 'Project', projects),
       ...namesLine('Prompted in', mark.threads, mark.moreThreads),
@@ -168,6 +252,7 @@ const screenCard = (
         ? []
         : [`Windows: ${mark.windows.join('; ')}`]),
     ],
+    ...(lists.length === 0 ? {} : { lists }),
   };
 };
 
@@ -248,6 +333,15 @@ export const cardOf = (
   }
 };
 
+const entryText = ({ name, detail, time }: CardEntry): string =>
+  detail === undefined ? `${name}, ${time}` : `${name}, ${detail}, ${time}`;
+
 /** A card as one sentence, for the live region that reads it out. */
 export const cardText = (card: MarkCard): string =>
-  [card.title, ...card.lines].join('. ');
+  [
+    card.title,
+    ...card.lines,
+    ...(card.lists ?? []).map(
+      (list) => `${list.heading}: ${list.entries.map(entryText).join('; ')}`,
+    ),
+  ].join('. ');

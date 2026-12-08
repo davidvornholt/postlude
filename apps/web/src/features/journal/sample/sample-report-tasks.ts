@@ -6,11 +6,13 @@
  * rows in turn, and, for a task agents worked on, a run after each stretch
  * from a prompt at its end, as when the user writes a prompt in T3 Code and
  * leaves the agent to it. Each row's total is its share of the area's time,
- * by its screen time, so an area's rows add up to it.
+ * by its screen time, so an area's rows add up to it, and each row lists what
+ * was in front in it over the day.
  * Every task and thread name in it is made up.
  */
 
 import type {
+  InFront,
   TimelineGroup,
   TimelineMark,
   TimelineRow,
@@ -41,8 +43,11 @@ const sampleTasks = [
 ] as const;
 
 const otherRow = 'Other';
+/** The entries a list of what was in front names before it gives the rest as one. */
+const namedInFront = 5;
+const secondsPerMinute = 60;
 
-/** A stretch of the screen row as a task's row draws it: in the row's area, with its apps and windows. */
+/** A stretch of the screen row as a task's row draws it: in the row's area, with what was in front. */
 const ownTimeOf = (mark: TimelineMark): ReadonlyArray<TimelineMark> =>
   mark.kind === 'screen'
     ? [
@@ -51,17 +56,70 @@ const ownTimeOf = (mark: TimelineMark): ReadonlyArray<TimelineMark> =>
           start: mark.start,
           end: mark.end,
           minutes: mark.minutes,
-          ...(mark.apps === undefined ? {} : { apps: mark.apps }),
-          ...(mark.windows === undefined ? {} : { windows: mark.windows }),
+          ...(mark.inFront === undefined ? {} : { inFront: mark.inFront }),
         },
       ]
     : [];
+
+const frontKey = (front: InFront): string =>
+  JSON.stringify({ ...front, seconds: 0 });
+
+/** What was in front in a row's stretches, as /wrap lists it for the row: the longest first, and the rest as one. */
+const rowInFrontOf = (
+  marks: ReadonlyArray<TimelineMark>,
+): ReadonlyArray<InFront> => {
+  const byKey = new Map<string, InFront>();
+  for (const mark of marks) {
+    for (const front of mark.kind === 'screen' ? (mark.inFront ?? []) : []) {
+      const key = frontKey(front);
+      const seen = byKey.get(key);
+      byKey.set(key, {
+        ...front,
+        seconds: (seen?.seconds ?? 0) + front.seconds,
+      });
+    }
+  }
+  const fronts = [...byKey.values()].sort((a, b) => b.seconds - a.seconds);
+  if (fronts.length <= namedInFront + 1) {
+    return fronts;
+  }
+  const rest = fronts.slice(namedInFront);
+  return [
+    ...fronts.slice(0, namedInFront),
+    {
+      kind: 'more',
+      count: rest.length,
+      seconds: rest.reduce((sum, front) => sum + front.seconds, 0),
+    },
+  ];
+};
 
 const minutesOf = (marks: ReadonlyArray<TimelineMark>): number =>
   marks.reduce(
     (sum, mark) => sum + (mark.kind === 'screen' ? mark.minutes : 0),
     0,
   );
+
+/**
+ * What was in front in a row, its seconds scaled to add up to the row's
+ * total where it has one, as /wrap's do, since a sample row's total is its
+ * share of the area's minutes rather than its stretches' sum.
+ */
+const scaledTo = (
+  minutes: number | undefined,
+  fronts: ReadonlyArray<InFront>,
+): ReadonlyArray<InFront> => {
+  const sum = fronts.reduce((total, front) => total + front.seconds, 0);
+  return minutes === undefined || minutes === 0 || sum === 0
+    ? fronts
+    : fronts.map((front) => ({
+        ...front,
+        seconds: Math.max(
+          1,
+          Math.round((front.seconds * minutes * secondsPerMinute) / sum),
+        ),
+      }));
+};
 
 /**
  * An area's minutes split between its rows by their screen time, the largest
@@ -154,7 +212,7 @@ export const taskGroupsOf = (
           ],
         };
       }),
-      { label: otherRow, marks: ownTime(tasks.length) },
+      { label: otherRow, rest: true as const, marks: ownTime(tasks.length) },
     ].filter((row) => row.marks.length > 0);
     const totals = shareOut(
       area.minutes,
@@ -167,9 +225,14 @@ export const taskGroupsOf = (
             title: area.label,
             rows: rows.map((row, index) => {
               const minutes = totals[index] ?? 0;
+              const inFront = scaledTo(
+                rows.length > 1 ? minutes : undefined,
+                rowInFrontOf(row.marks),
+              );
               return {
                 ...row,
                 area: area.label,
+                ...(inFront.length === 0 ? {} : { inFront }),
                 ...(rows.length > 1 && minutes > 0
                   ? { total: { minutes } }
                   : {}),

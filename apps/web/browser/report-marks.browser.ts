@@ -1,7 +1,8 @@
 /**
  * The timeline's marks that a pointer and the eye find among others: moments
  * in their lanes, one drawn on another where they crowd, a task's agent work
- * under the user's own time, and a prompt on its run with forced colors.
+ * under the user's own time, an area's Other row with what its time went to,
+ * and a prompt on its run with forced colors.
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
@@ -125,7 +126,14 @@ const agentWork = /^(?:Agent running|Prompt)/u;
 const taskMark = (kind: TimelineMark['kind']): number =>
   rows[task]?.marks.findIndex((mark) => mark.kind === kind) ?? -1;
 
-test("a task's row draws agents' work as a thin line under the user's own time, and a pointer finds each in its lane", {
+/** An area's last row, Other, with more than one stretch of the user's time. */
+const otherRow = rows.findIndex(
+  (row) =>
+    row.rest === true &&
+    row.marks.filter((mark) => mark.kind === 'screen').length > 1,
+);
+
+test("a task's row draws agents' work as a thin line under the user's own time, a pointer finds each in its lane, and Other says what its time went to", {
   tag: mobileDeviceTag,
 }, async ({ page, hasTouch }) => {
   await signIn(page);
@@ -151,6 +159,13 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
     y: line.y + line.height / 2,
   });
   await expect(markCard(page)).toContainText(agentWork);
+
+  const rest = markAt(page, otherRow, 0);
+  await rest.scrollIntoViewIfNeeded();
+  await point(page, hasTouch, await middleOf(rest));
+  await expect(markCard(page)).toContainText("outside the day's tasks");
+  await expect(markCard(page)).toContainText('On screen');
+  await expect(markCard(page)).toContainText('Over the whole day');
 });
 
 test('with forced colors, a prompt keeps an outline of the page color on its run', async ({

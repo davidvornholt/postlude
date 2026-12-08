@@ -30,6 +30,7 @@ import {
 } from './schemas/day-report-blocks.ts';
 import { richTextPlain } from './schemas/day-report-text.ts';
 import type {
+  InFront,
   TimelineBlock,
   TimelineMark,
 } from './schemas/day-report-timeline.ts';
@@ -69,6 +70,7 @@ const unspokenKeys = new Set([
   'apps',
   'mailbox',
   'windows',
+  'inFront',
 ]);
 const instantPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u;
 const fallbackLineLimit = 200;
@@ -207,6 +209,21 @@ const pullRequestWords = (pullRequest: {
   pullRequest.title,
 ];
 
+/** The windows' titles and the threads' names of what was in front. */
+const inFrontWords = (
+  inFront: ReadonlyArray<InFront> | undefined,
+): ReadonlyArray<string> =>
+  (inFront ?? []).flatMap((item) => {
+    switch (item.kind) {
+      case 'window':
+        return [item.title ?? ''];
+      case 'thread':
+        return [item.name ?? ''];
+      default:
+        return [];
+    }
+  });
+
 /** What a mark names, without the apps and mailboxes behind it. */
 const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
   switch (mark.kind) {
@@ -217,6 +234,7 @@ const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
         ...(mark.projects ?? []),
         ...(mark.threads ?? []),
         ...(mark.windows ?? []),
+        ...inFrontWords(mark.inFront),
       ];
     case 'run':
       return (mark.pullRequests ?? []).flatMap(pullRequestWords);
@@ -255,6 +273,7 @@ const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [
         row.label,
         row.note ?? '',
         ...row.marks.flatMap(markWords),
+        ...inFrontWords(row.inFront),
       ])
       .map(foldedText)
       .filter((name) => name !== ''),
