@@ -82,9 +82,6 @@ export const JournalIconButton = ({
           hintAlign === 'end' ? 'right-0' : 'left-0',
           tip.shown ? 'visible' : 'invisible',
         ].join(' ')}
-        // Says that the tip is on show, so the day's Escape key knows that
-        // Escape closes the tip first (`day-header.tsx`).
-        data-shown={tip.shown ? '' : undefined}
         id={hintId}
         role="tooltip"
       >

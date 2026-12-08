@@ -10,6 +10,7 @@ import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { workLanesOf } from '../src/features/journal/day-report-timeline-rows.ts';
+import { dayPath } from './evening-days.ts';
 import { scan } from './pages.ts';
 import {
   cardTextOf,
@@ -155,15 +156,21 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
     await expect(live).toContainText(area);
   }
 
-  // Leaving the drawing hides the card. Escape would too, but it also takes
-  // the page to the month, so the journey doesn't press it until that's
-  // fixed (#279).
+  // Escape only hides the card: focus and the page stay on the day, and the
+  // next key shows a card again. Leaving the drawing hides it too.
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await expect(live).toHaveText('');
+  await expect(drawingOf(page)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(card).toBeVisible();
+  await expect(page).toHaveURL(dayPath('2020-08-04'));
   await page.keyboard.press('Tab');
   await expect(card).toBeHidden();
   await expect(drawingOf(page)).not.toBeFocused();
 });
 
-/** A mouse shows the nearest mark's card, which stays while the pointer is on it, and goes once it leaves. */
+/** A mouse shows the nearest mark's card, which stays while the pointer is on it, and goes once it leaves or on Escape. */
 const pointAtMarks = async (page: playwright.Page): Promise<void> => {
   const card = markCard(page);
   await markAt(page, 0, 1).scrollIntoViewIfNeeded();
@@ -187,6 +194,18 @@ const pointAtMarks = async (page: playwright.Page): Promise<void> => {
   await expect(card).toBeVisible();
   await page.mouse.move(4, 4);
   await expect(card).toBeHidden();
+
+  // Escape hides the card and leaves the page on the day, where the next
+  // visit shows it again.
+  await page.mouse.move(mark.x, mark.y);
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await page.mouse.move(4, 4);
+  await page.mouse.move(mark.x, mark.y);
+  await expect(card).toBeVisible();
+  await page.mouse.move(4, 4);
+  await expect(page).toHaveURL(dayPath('2020-08-05'));
 };
 
 /** A tap shows a mark's card, and a second tap or one elsewhere hides it. */

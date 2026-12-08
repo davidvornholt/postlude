@@ -281,6 +281,35 @@ const pasteTwoImagesInTurn = async (
   ).toHaveCount(3);
 };
 
+/**
+ * The viewer opens on its close control and Escape closes it, back to the
+ * image. Opened from the keyboard, the control shows its tip, and Escape
+ * still closes the viewer, not only the tip.
+ */
+const enlargeAndClose = async (
+  page: playwright.Page,
+  enlarge: playwright.Locator,
+): Promise<void> => {
+  await enlarge.click();
+  const viewer = page.getByRole('dialog', { name: 'Evening at the lake' });
+  await expect(viewer).toBeVisible();
+  await expect(
+    viewer.getByRole('button', { name: 'Close image' }),
+  ).toBeFocused();
+  await scan(page);
+  await page.keyboard.press('Escape');
+  await expect(viewer).not.toBeVisible();
+  await expect(enlarge).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    viewer.getByRole('tooltip').filter({ hasText: 'Close image' }),
+  ).toBeVisible();
+  await scan(page);
+  await page.keyboard.press('Escape');
+  await expect(viewer).not.toBeVisible();
+  await expect(enlarge).toBeFocused();
+};
+
 test('an image that fails to upload keeps the writing and the form, and uploaded and pasted images show, enlarge and stay', async ({
   page,
 }, testInfo) => {
@@ -342,16 +371,7 @@ test('an image that fails to upload keeps the writing and the form, and uploaded
   await expect(evening.locator('strong')).toHaveText('A quiet evening.');
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await enlarge.click();
-  const viewer = page.getByRole('dialog', { name: 'Evening at the lake' });
-  await expect(viewer).toBeVisible();
-  await expect(
-    viewer.getByRole('button', { name: 'Close image' }),
-  ).toBeFocused();
-  await scan(page);
-  await page.keyboard.press('Escape');
-  await expect(viewer).not.toBeVisible();
-  await expect(enlarge).toBeFocused();
+  await enlargeAndClose(page, enlarge);
 
   await pasteTwoImagesInTurn(evening, uploads);
   await expect(page.getByText('Autosave on', { exact: true })).toBeVisible();

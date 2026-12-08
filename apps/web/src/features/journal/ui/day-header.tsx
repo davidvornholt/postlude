@@ -45,8 +45,11 @@ const holdsEscape = [
   'dialog',
 ].join(', ');
 
-/** Something open that Escape closes first: a dialog, or a control's tip. */
-const closesOnEscape = 'dialog[open], [role="tooltip"][data-shown]';
+/**
+ * A dialog, which Escape closes first. A control's tip and a timeline mark's
+ * card close on Escape too, and take it (`escape-claim.ts`).
+ */
+const closesOnEscape = 'dialog[open]';
 
 const usePullBackKey = (pullBack: () => void): void => {
   const pullBackRef = useRef(pullBack);
