@@ -131,7 +131,6 @@ const Dividers = ({
   </div>
 );
 
-/** The line where the record stops, down through every row. */
 const WrapLine = ({ left }: { readonly left: number }) => (
   <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
     <span />
