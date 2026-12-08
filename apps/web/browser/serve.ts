@@ -99,5 +99,14 @@ await serveOnFreshDatabase({
     GITHUB_CLIENT_SECRET: 'browser-journeys-client-secret',
     GITHUB_ALLOWED_ACCOUNT_ID: allowedAccountId,
     JOURNAL_TIME_ZONE: journalTimeZone,
+    // The journeys run without image storage and without a note generator, so
+    // the server must not take either from the developer's .env.local or
+    // shell: it would upload to the development bucket and send made-up days
+    // to the Claude API, at a cost. The app reads an empty value as unset.
+    R2_ENDPOINT: '',
+    R2_BUCKET: '',
+    R2_ACCESS_KEY_ID: '',
+    R2_SECRET_ACCESS_KEY: '',
+    ANTHROPIC_API_KEY: '',
   },
 });

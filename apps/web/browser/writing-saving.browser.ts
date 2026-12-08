@@ -4,6 +4,7 @@ import { journalWriteConflictMessage } from '../src/features/journal/errors/jour
 import { scan } from './pages.ts';
 import { signIn } from './sign-in.ts';
 import {
+  allSaved,
   authenticationMessage,
   connectionMessage,
   editAndLeave,
@@ -39,7 +40,9 @@ test('a failed save keeps the words, says so, and stores them on a retry or the 
   saves.next('pass');
   await retry.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Autosave on', { exact: true })).toBeVisible();
+  // The retry has to settle before the next edit, or that edit rides on its
+  // answer and the saves after it are counted differently.
+  await expect(allSaved(page)).toBeVisible();
   await expect(retry).toHaveCount(0);
   expect(saves.count()).toBe(2);
 
@@ -57,7 +60,7 @@ test('a failed save keeps the words, says so, and stores them on a retry or the 
   for (const _ of ' And these.') {
     await page.keyboard.press('Backspace');
   }
-  await expect(page.getByText('Autosave on', { exact: true })).toBeVisible();
+  await expect(allSaved(page)).toBeVisible();
   await expect(retry).toHaveCount(0);
   expect(saves.count()).toBe(4);
   expect((await undone).ok()).toBe(true);
@@ -103,7 +106,8 @@ test('a write from another tab and an ended sign-in each keep the words and say 
   const other = await context.newPage();
   await openDay(other, date);
   await editAndLeave(other, 'Morning scripture notes', 'Written elsewhere.');
-  await expect(other.getByText('Autosave on', { exact: true })).toBeVisible();
+  // Closing the tab while its save is on its way could cancel the save.
+  await expect(allSaved(other)).toBeVisible();
   await other.close();
 
   const stale = 'Keep this version from the stale tab.';

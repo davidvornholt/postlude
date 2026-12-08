@@ -59,12 +59,15 @@ const clickTheControl = async (
   await expect(tip).toBeHidden();
 
   // From the keyboard the tip shows on focus, and Escape or leaving hides
-  // it. Escape keeps focus on the control and the page on the day.
+  // it. Escape keeps focus on the control and the page on the day, also
+  // when it is held down and repeats after the tip has gone.
   await tabToDrawing(page);
   await page.keyboard.press('Shift+Tab');
   await expect(control).toBeFocused();
   await expect(tip).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.keyboard.down('Escape');
+  await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
   await expect(tip).toBeHidden();
   await expect(control).toBeFocused();
   await page.keyboard.press('Shift+Tab');
