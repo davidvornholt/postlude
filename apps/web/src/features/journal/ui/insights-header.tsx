@@ -157,6 +157,7 @@ export const RangeHeading = ({
           </>
         )
       }
+      twoLines={true}
     >
       <span className="sr-only">Insights: </span>
       {rangeLabel(range)}

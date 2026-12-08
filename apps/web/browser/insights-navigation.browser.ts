@@ -21,6 +21,7 @@ import {
   insightsYear,
   openDay,
   openInsights,
+  seedInsightsYear,
   sidewaysOverflow,
   sizesOf,
   smallestTarget,
@@ -41,6 +42,12 @@ const writingDays = {
 } as const satisfies Record<string, JournalDate>;
 /** A Tuesday only read, or written to with every save turned away. */
 const unwrittenDay: JournalDate = '2015-06-02';
+
+// The weeks stepped through here need the made-up year, which the other
+// Insights journeys may not have written yet.
+test.beforeAll(async ({ browser }) => {
+  await seedInsightsYear(browser);
+});
 
 const thisYearsHeading = (): string =>
   `Insights: ${parseJournalDate(journalToday()).year}`;
@@ -253,12 +260,12 @@ test('switching and stepping the range keeps the reader on the control', {
   tag: mobileDeviceTag,
 }, async ({ page }) => {
   // The week holding the first of the month the page shows, and the one
-  // before it. Both names fit on one line of a phone: a week across two
-  // months wraps there and pushes the arrows down (#281).
-  const monday: JournalDate = `${insightsYear}-08-01`;
+  // before it. On a phone the first one's name, across two months, takes two
+  // lines, and the one before it fits on one.
+  const monday: JournalDate = `${insightsYear}-11-28`;
   const mondayBefore = shiftJournalDate(monday, -7);
   await signIn(page);
-  await openInsights(page, `/insights?range=month&month=${insightsYear}-08`);
+  await openInsights(page, `/insights?range=month&month=${insightsYear}-12`);
   const ranges = page.getByRole('navigation', { name: 'Insights range' });
   const rangesBefore = await ranges.boundingBox();
 
