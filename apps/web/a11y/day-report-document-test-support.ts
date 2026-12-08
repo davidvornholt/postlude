@@ -12,10 +12,8 @@ import {
   cardOf,
   cardText,
 } from '../src/features/journal/day-report-timeline-cards.ts';
-import {
-  drawnGroupsOf,
-  walkOrderOf,
-} from '../src/features/journal/day-report-timeline-layout.ts';
+import { walkOrderOf } from '../src/features/journal/day-report-timeline-layout.ts';
+import { drawnGroupsOf } from '../src/features/journal/day-report-timeline-rows.ts';
 import type {
   TimelineMark,
   TimelineRow,
@@ -97,7 +95,7 @@ export const openReport = async (page: playwright.Page): Promise<void> => {
   await expect(drawingOf(page)).toBeVisible();
 };
 
-const boxOf = async (
+export const boxOf = async (
   locator: playwright.Locator,
 ): Promise<{ x: number; y: number; width: number; height: number }> => {
   const box = await locator.boundingBox();

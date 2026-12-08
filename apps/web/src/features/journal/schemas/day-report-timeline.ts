@@ -39,7 +39,7 @@ const windowsPerMark = 3;
 const pullRequestsPerRun = 40;
 const marksPerRow = 2000;
 const rowsPerGroup = 80;
-/** The day, the events, and a group of lines of work for each area. */
+/** The day, the events, and a group of tasks for each area. */
 const groupsPerTimeline = 24;
 const notesPerTimeline = 8;
 /**
@@ -116,8 +116,9 @@ const AreaSchema = ReportLabelSchema;
  * two minutes, the stretch the summary's focus rule tests. Its area is its
  * own `area`, else its row's, else, in a block without `areas`, the row's
  * label. In a block with `areas`, a stretch without an area is time in no
- * area. Its other fields are missing in reports converted from pages that
- * didn't keep them.
+ * area. A stretch in a task's row names no area of its own and is the user's
+ * own time on the task. Its other fields are missing in reports converted
+ * from pages that didn't keep them.
  */
 const ScreenMarkSchema = Schema.Struct({
   kind: Schema.Literal('screen'),
@@ -158,7 +159,7 @@ const FocusMarkSchema = Schema.Struct({
   minutes: Schema.optionalKey(MinutesSchema),
 }).check(endsAfterStart);
 
-/** An agent running in the row's thread or line of work. */
+/** An agent running in the row's thread or task. */
 const RunMarkSchema = Schema.Struct({
   kind: Schema.Literal('run'),
   ...timeRangeFields,
@@ -170,7 +171,7 @@ const RunMarkSchema = Schema.Struct({
   ),
 }).check(endsAfterStart);
 
-/** A prompt in the row's thread or line of work. Its words are never stored. */
+/** A prompt in the row's thread or task. Its words are never stored. */
 const PromptMarkSchema = Schema.Struct({
   kind: Schema.Literal('prompt'),
   at: InstantSchema,
@@ -231,11 +232,11 @@ export type TimelineMarkKind = TimelineMark['kind'];
 
 const TimelineRowSchema = Schema.Struct({
   label: ReportLabelSchema,
-  /** The area of the row's marks that don't name one, such as a line of work's. */
+  /** The area of the row's marks that don't name one, such as a task's. */
   area: Schema.optionalKey(AreaSchema),
-  /** A few words more about the row, such as a thread's project. */
+  /** A few words more about the row, such as the threads of a task. */
   note: Schema.optionalKey(ReportLabelSchema),
-  /** The row's total, shown beside its label, such as an area's screen time. */
+  /** The row's total, shown beside its label, such as the user's screen time on a task. */
   total: Schema.optionalKey(Schema.Struct({ minutes: MinutesSchema })),
   marks: Schema.Array(TimelineMarkSchema).check(
     Schema.isMaxLength(marksPerRow),

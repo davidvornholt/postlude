@@ -1,7 +1,7 @@
 /**
  * The timeline itself: an axis of the day's hours, and under it the rows of
- * marks /wrap drew, such as the parts, the moments, screen time, lines of
- * work and kinds of event, grouped as /wrap grouped them. Every mark is placed
+ * marks /wrap drew, such as the parts, the moments, screen time, tasks and
+ * kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
  * labels as many hours as fit. Where a part begins, a dashed line runs down
  * through every row, and where the report was written, if on the day itself,
@@ -29,13 +29,13 @@ import {
   type AreaMinutes,
   axisLabelsOf,
   dividersOf,
-  drawnGroupsOf,
   groupAreaOf,
   labelStepOf,
   shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
+import { drawnGroupsOf } from '../day-report-timeline-rows.ts';
 import type {
   TimelineBlock,
   TimelineGroup,

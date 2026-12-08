@@ -11,6 +11,7 @@ import {
   placeOf,
   walkOrderOf,
 } from './day-report-timeline-layout.ts';
+import type { TimelineRow } from './schemas/day-report-timeline.ts';
 import { at, block, code, thread } from './testing/timeline-blocks.ts';
 
 const axis = axisOf(block);
@@ -150,6 +151,62 @@ describe('the legend', () => {
       'pullRequest',
       'mail',
     ]);
+  });
+
+  it('also names the kinds in a task’s row, whose label doesn’t say who did the work', () => {
+    const onScreen: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      marks: [
+        { kind: 'screen', start: at('09:00'), end: at('09:30'), minutes: 30 },
+      ],
+    };
+    const byAgent: TimelineRow = {
+      label: 'Parser refactor',
+      area: 'Work',
+      marks: [{ kind: 'run', start: at('10:00'), end: at('10:40') }],
+    };
+    expect(
+      legendOf({
+        ...block,
+        areas: ['Work'],
+        groups: [{ title: 'Work', rows: [onScreen, byAgent] }],
+      }).map(([kind]) => kind),
+    ).toEqual(['screen', 'run']);
+  });
+
+  it('leaves out a kind the drawing shows none of, such as a task’s screen time made only of short visits', () => {
+    const shortVisits: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      total: { minutes: 1 },
+      marks: [
+        {
+          kind: 'screen',
+          start: at('09:00'),
+          end: '2026-10-29T09:00:25+01:00',
+          minutes: 0,
+        },
+        {
+          kind: 'screen',
+          start: at('14:00'),
+          end: '2026-10-29T14:00:25+01:00',
+          minutes: 0,
+        },
+      ],
+    };
+    const byAgent: TimelineRow = {
+      label: 'Parser refactor',
+      area: 'Work',
+      marks: [{ kind: 'run', start: at('10:00'), end: at('10:40') }],
+    };
+    expect(
+      legendOf({
+        ...block,
+        areas: ['Work'],
+        groups: [{ title: 'Work', rows: [shortVisits, byAgent] }],
+      }).map(([kind]) => kind),
+    ).toEqual(['run']);
   });
 });
 

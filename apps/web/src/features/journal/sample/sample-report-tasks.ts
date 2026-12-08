@@ -1,0 +1,181 @@
+/**
+ * The tasks of a sample day's report, as /wrap draws them: a group for each
+ * area with screen time, with a row for each task in it and a last row,
+ * Other, for the area's time no task took. A task's row holds the user's own
+ * time on it, the area's stretches of screen time dealt out to the area's
+ * rows in turn, and, for a task agents worked on, a run after each stretch
+ * from a prompt at its end, as when the user writes a prompt in T3 Code and
+ * leaves the agent to it. Each row's total is its share of the area's time,
+ * by its screen time, so an area's rows add up to it.
+ * Every task and thread name in it is made up.
+ */
+
+import type {
+  TimelineGroup,
+  TimelineMark,
+  TimelineRow,
+} from '../schemas/day-report-timeline.ts';
+import type { SampleArea } from './sample-report-screen.ts';
+
+/** A sample day's tasks, the area of the day's metrics each is in, and the threads agents worked on for it. */
+const sampleTasks = [
+  {
+    label: 'Draw the report natively',
+    area: 'code',
+    threads: ['Native timeline', 'Timeline cards'],
+  },
+  { label: 'Review the parser change', area: 'code', threads: [] },
+  {
+    label: 'Write up the release notes',
+    area: 'writing',
+    threads: ['Release notes', 'Changelog'],
+  },
+  { label: 'Plan the garden', area: 'writing', threads: [] },
+  { label: 'Weekly planning', area: 'meetings', threads: [] },
+  { label: 'Answer the team', area: 'mail', threads: [] },
+  {
+    label: 'Read up on the axis',
+    area: 'reading',
+    threads: ['Axis research'],
+  },
+] as const;
+
+const otherRow = 'Other';
+
+/** A stretch of the screen row as a task's row draws it: in the row's area, with its apps and windows. */
+const ownTimeOf = (mark: TimelineMark): ReadonlyArray<TimelineMark> =>
+  mark.kind === 'screen'
+    ? [
+        {
+          kind: 'screen',
+          start: mark.start,
+          end: mark.end,
+          minutes: mark.minutes,
+          ...(mark.apps === undefined ? {} : { apps: mark.apps }),
+          ...(mark.windows === undefined ? {} : { windows: mark.windows }),
+        },
+      ]
+    : [];
+
+const minutesOf = (marks: ReadonlyArray<TimelineMark>): number =>
+  marks.reduce(
+    (sum, mark) => sum + (mark.kind === 'screen' ? mark.minutes : 0),
+    0,
+  );
+
+/**
+ * An area's minutes split between its rows by their screen time, the largest
+ * remainders taking a minute more, so the rows add up to the area's time as
+ * /wrap's do.
+ */
+const shareOut = (
+  minutes: number,
+  weights: ReadonlyArray<number>,
+): ReadonlyArray<number> => {
+  const sum = weights.reduce((total, weight) => total + weight, 0);
+  if (sum === 0) {
+    return weights.map(() => 0);
+  }
+  const exact = weights.map((weight) => (minutes * weight) / sum);
+  const left =
+    minutes - exact.reduce((total, share) => total + Math.floor(share), 0);
+  const takesMore = new Set(
+    exact
+      .map((share, index) => ({ index, rest: share - Math.floor(share) }))
+      .sort((a, b) => b.rest - a.rest || a.index - b.index)
+      .slice(0, left)
+      .map(({ index }) => index),
+  );
+  return exact.map(
+    (share, index) => Math.floor(share) + (takesMore.has(index) ? 1 : 0),
+  );
+};
+
+/**
+ * Makes the day's `run`th run of an agent, from a prompt at `start`, ending
+ * by `until`, where the user comes back to the task.
+ */
+export type SampleRunOf = (
+  start: number,
+  until: number | undefined,
+  run: number,
+) => ReadonlyArray<TimelineMark>;
+
+/** A run after each of a task's stretches, the user's next stretch on it ending the run at the latest. */
+const agentWorkOf = (
+  own: ReadonlyArray<TimelineMark>,
+  runOf: SampleRunOf,
+  nextRun: () => number,
+): ReadonlyArray<TimelineMark> =>
+  own.flatMap((stretch, index) => {
+    const next = own[index + 1];
+    return stretch.kind === 'screen'
+      ? runOf(
+          Date.parse(stretch.end),
+          next?.kind === 'screen' ? Date.parse(next.start) : undefined,
+          nextRun(),
+        )
+      : [];
+  });
+
+/** A group for each area with screen time, in the areas' order. */
+export const taskGroupsOf = (
+  areas: ReadonlyArray<SampleArea>,
+  screen: TimelineRow,
+  runOf: SampleRunOf,
+): ReadonlyArray<TimelineGroup> => {
+  let run = 0;
+  const nextRun = () => {
+    run += 1;
+    return run - 1;
+  };
+  return areas.flatMap((area) => {
+    const tasks = sampleTasks.filter((task) => task.area === area.id);
+    const stretches = screen.marks.filter(
+      (mark) => mark.kind === 'screen' && mark.area === area.label,
+    );
+    const ownTime = (row: number) =>
+      stretches
+        .filter((_, index) => index % (tasks.length + 1) === row)
+        .flatMap(ownTimeOf);
+    const rows: ReadonlyArray<Omit<TimelineRow, 'area'>> = [
+      ...tasks.map((task, index) => {
+        const own = ownTime(index);
+        return {
+          label: task.label,
+          ...(task.threads.length === 0
+            ? {}
+            : { note: task.threads.join('; ') }),
+          marks: [
+            ...own,
+            ...(task.threads.length === 0
+              ? []
+              : agentWorkOf(own, runOf, nextRun)),
+          ],
+        };
+      }),
+      { label: otherRow, marks: ownTime(tasks.length) },
+    ].filter((row) => row.marks.length > 0);
+    const totals = shareOut(
+      area.minutes,
+      rows.map((row) => minutesOf(row.marks)),
+    );
+    return rows.length === 0
+      ? []
+      : [
+          {
+            title: area.label,
+            rows: rows.map((row, index) => {
+              const minutes = totals[index] ?? 0;
+              return {
+                ...row,
+                area: area.label,
+                ...(rows.length > 1 && minutes > 0
+                  ? { total: { minutes } }
+                  : {}),
+              };
+            }),
+          },
+        ];
+  });
+};

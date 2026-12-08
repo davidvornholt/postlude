@@ -2,6 +2,9 @@
  * The timeline's rows and marks as the drawing and its legend show them, so a
  * swatch in the legend is the very mark it names.
  *
+ * The user's own time is a thick bar and agents' work a thin line with its
+ * prompts as dots on it, so the two tell apart by shape wherever they meet.
+ *
  * A mark's shape comes from its kind and its color from its paint
  * (`day-report-timeline-layout.ts`): its kind's own color, a neutral ink that
  * leaves its shape alone to tell it, its area's color, or the outline of
@@ -34,7 +37,7 @@ const shapeClass: Readonly<Record<MarkKind, string>> = {
   part: 'top-0 h-[18px] overflow-hidden bg-border bg-clip-content px-0.5 text-center text-[11px] text-ink-muted leading-[18px] tabular-nums',
   screen: 'top-[3px] h-3',
   focus: 'top-px h-4 border-2',
-  run: 'top-[5px] h-2',
+  run: 'top-[7px] h-1',
   appointment: 'top-[3px] h-3',
   prompt: 'top-[5px] size-2 -translate-x-1/2 rounded-full',
   phonePrompt:
