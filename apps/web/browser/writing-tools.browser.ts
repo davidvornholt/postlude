@@ -304,6 +304,7 @@ const enlargeAndClose = async (
   await expect(
     viewer.getByRole('tooltip').filter({ hasText: 'Close image' }),
   ).toBeVisible();
+  await scan(page);
   await page.keyboard.press('Escape');
   await expect(viewer).not.toBeVisible();
   await expect(enlarge).toBeFocused();
