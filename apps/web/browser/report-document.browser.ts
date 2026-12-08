@@ -35,6 +35,10 @@ import { signIn } from './sign-in.ts';
 const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
 const landedPullRequest = /Landed postlude #\d+: /u;
+/** The time under a pointer a pixel right of the line at 23:00. */
+const lineTime = /^23:0\d$/u;
+/** A corner of the window, away from the drawing. */
+const awayPx = 4;
 /** Longer than a card stays once the pointer has left it and its mark. */
 const pastHideDelayMs = 600;
 
@@ -65,7 +69,9 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
   );
   await expect(page.getByText('Report written at 23:00')).toBeVisible();
   // The line falls between the 22:00 label and the axis's end at midnight.
-  const line = await drawingOf(page).locator('span.border-l-2').boundingBox();
+  const wrapLine = drawingOf(page).locator('span.border-l.border-ink-muted');
+  await wrapLine.scrollIntoViewIfNeeded();
+  const line = await wrapLine.boundingBox();
   const tenPm = await drawingOf(page)
     .getByText('22:00', { exact: true })
     .boundingBox();
@@ -75,6 +81,13 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
   expect(line?.x ?? 0).toBeLessThan(
     (drawing?.x ?? 0) + (drawing?.width ?? 0) - 10,
   );
+  // A pointer resting on the line reads its time on the axis, and the time
+  // goes when the pointer leaves the drawing.
+  const pointerTime = drawingOf(page).getByText(lineTime);
+  await page.mouse.move((line?.x ?? 0) + 1, (line?.y ?? 0) + 4);
+  await expect(pointerTime).toBeVisible();
+  await page.mouse.move(awayPx, awayPx);
+  await expect(pointerTime).toBeHidden();
   await scan(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   await scan(page);

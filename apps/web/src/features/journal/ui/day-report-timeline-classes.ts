@@ -48,9 +48,13 @@ const shapeClass: Readonly<Record<MarkKind, string>> = {
     'top-[3px] h-3 w-0.5 -translate-x-1/2 bg-ink forced-colors:bg-[CanvasText]',
 };
 
-/** The line where the record stops, at the time /wrap wrote the report: solid, unlike a part's dashed divider. */
+/**
+ * The line where the record stops, at the time /wrap wrote the report: solid,
+ * unlike a part's dashed divider, and as thin and muted, since it only
+ * explains the empty end of the axis.
+ */
 export const wrapLineClass =
-  'absolute inset-y-0 border-ink border-l-2 forced-colors:border-[CanvasText]';
+  'absolute inset-y-0 border-ink-muted border-l forced-colors:border-[CanvasText]';
 
 /** The kinds drawn by their outline rather than filled. */
 const outlined: ReadonlySet<MarkKind> = new Set(['focus', 'phonePrompt']);

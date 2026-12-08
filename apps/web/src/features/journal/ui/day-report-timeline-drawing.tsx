@@ -6,7 +6,9 @@
  * labels as many hours as fit. Where a part begins, a dashed line runs down
  * through every row, and where the report was written, if on the day itself,
  * a solid one does. A heading that names an area gives its
- * screen time. Each row is drawn by `day-report-timeline-row.tsx`.
+ * screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
+ * axis, with the time under a resting pointer, by
+ * `day-report-timeline-axis.tsx`.
  *
  * To assistive technology the drawing is one focusable group whose marks are
  * read out one at a time as the arrow keys reach them; the day in parts says
@@ -32,10 +34,8 @@ import {
 } from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
-  axisLabelsOf,
   dividersOf,
   groupAreaOf,
-  labelStepOf,
   shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
@@ -45,6 +45,7 @@ import type {
   TimelineBlock,
   TimelineGroup,
 } from '../schemas/day-report-timeline.ts';
+import { Axis } from './day-report-timeline-axis.tsx';
 import {
   areaFillOf,
   percentText,
@@ -52,32 +53,8 @@ import {
   wrapLineClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
+import { usePointerTime } from './use-pointer-time.ts';
 import { useTimelineMarks } from './use-timeline-marks.ts';
-
-const Axis = ({
-  axis,
-  step,
-}: {
-  readonly axis: TimelineAxis;
-  readonly step: number;
-}) => (
-  <div className={rowGridClass}>
-    <span />
-    <span className="relative block h-4 text-[11px] text-ink-muted tabular-nums">
-      {axisLabelsOf(axis, step).map((label, labelIndex) => (
-        <span
-          className={`absolute top-0 ${label.left === 0 ? '' : '-translate-x-1/2'}`}
-          // biome-ignore lint/suspicious/noArrayIndexKey: a day from 04:00 to 04:00 labels 04:00 twice.
-          key={labelIndex}
-          // biome-ignore lint/nursery/noInlineStyles: a label's place on the axis is data.
-          style={{ left: percentText(label.left) }}
-        >
-          {label.text}
-        </span>
-      ))}
-    </span>
-  </div>
-);
 
 /**
  * A group's heading, with its area's color and screen time where it names
@@ -291,7 +268,7 @@ export const TimelineDrawing = ({
     shown === undefined ? undefined : `${active?.row}:${active?.mark}`;
   usePlacedCard(drawing, card, ring, markId);
   const trackPx = useTrackWidth(drawing);
-  const step = labelStepOf(axis.hours, trackPx);
+  const pointerShare = usePointerTime(drawing);
 
   let rowIndex = 0;
   const groups: Array<ReactNode> = drawnGroups.map((group, groupIndex) => {
@@ -345,7 +322,7 @@ export const TimelineDrawing = ({
         {...marks.drawingHandlers}
       >
         <div aria-hidden={true}>
-          <Axis axis={axis} step={step} />
+          <Axis axis={axis} pointerShare={pointerShare} trackPx={trackPx} />
           <div className="relative">
             <Dividers dividers={dividers} />
             {groups}

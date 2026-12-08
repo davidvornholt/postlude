@@ -159,19 +159,23 @@ export const labelStepOf = (hours: number, trackPx: number): number =>
 
 export type AxisLabel = { readonly left: number; readonly text: string };
 
+/** The clock time of an instant, as the axis labels its hours. */
+export const axisClockOf = (at: number, axis: TimelineAxis): string =>
+  axis.timeZone === undefined
+    ? clockAt(at, axis.offsetMinutes)
+    : clockTimeIn(new Date(at), axis.timeZone);
+
+/** The instant at a place on the axis, in percent of its length. */
+export const instantAtShare = (share: number, axis: TimelineAxis): number =>
+  axis.start + (share / percent) * (axis.end - axis.start);
+
 /** The hours on the clock that are a multiple of the step, as labels. */
 export const axisLabelsOf = (
   axis: TimelineAxis,
   step: number,
 ): ReadonlyArray<AxisLabel> =>
   Array.from({ length: axis.hours }, (_, hour) => axis.start + hour * hourMs)
-    .map((at) => ({
-      at,
-      text:
-        axis.timeZone === undefined
-          ? clockAt(at, axis.offsetMinutes)
-          : clockTimeIn(new Date(at), axis.timeZone),
-    }))
+    .map((at) => ({ at, text: axisClockOf(at, axis) }))
     .filter(({ text }) => Number(text.slice(0, 2)) % step === 0)
     .map(({ at, text }) => ({ left: shareOf(at, axis), text }));
 

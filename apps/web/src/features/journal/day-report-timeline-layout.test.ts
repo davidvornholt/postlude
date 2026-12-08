@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
+  axisClockOf,
   axisLabelsOf,
   axisOf,
   dividersOf,
+  instantAtShare,
   labelSpacingPx,
   labelStepOf,
   legendOf,
@@ -176,6 +178,13 @@ describe('the axis on the night the clocks go back', () => {
       placeOf({ kind: 'mail', at: secondTwo, mailbox: 'Work' }, clocksGoBack)
         .left,
     ).toBe(labels.at(4)?.left ?? Number.NaN);
+  });
+});
+
+describe('the time under a pointer', () => {
+  it('reads the clock time at a place on the axis', () => {
+    expect(axisClockOf(instantAtShare(50, axis), axis)).toBe('12:30');
+    expect(axisClockOf(instantAtShare(0, axis), axis)).toBe('08:00');
   });
 });
 
