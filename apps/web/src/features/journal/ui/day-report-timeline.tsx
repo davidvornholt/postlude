@@ -46,13 +46,15 @@ export type WrapTime = { readonly at: number; readonly clock: string };
 /**
  * What the timeline takes beside its block: whether it is wide, which the
  * whole report shares, and how to change it, each area's screen time from
- * the day's metrics, and when the report was written, if on the day itself.
+ * the day's metrics, when the report was written, if on the day itself, and
+ * the journal's zone, which labels the hours, where it is known.
  */
 export type TimelineProps = {
   readonly wide: boolean;
   readonly onWideChange: (wide: boolean) => void;
   readonly areaMinutes: AreaMinutes | undefined;
   readonly wrapped: WrapTime | undefined;
+  readonly timeZone: string | undefined;
 };
 
 const pointKinds: ReadonlySet<LegendKind> = new Set([
@@ -87,9 +89,13 @@ export const TimelineView = ({
   onWideChange,
   areaMinutes,
   wrapped,
+  timeZone,
 }: BlockProps<TimelineBlock> & TimelineProps) => {
   const wrappedAt = wrapped?.at;
-  const axis = useMemo(() => axisOf(block, wrappedAt), [block, wrappedAt]);
+  const axis = useMemo(
+    () => axisOf(block, wrappedAt, timeZone),
+    [block, wrappedAt, timeZone],
+  );
   const legend = useMemo(() => legendOf(block), [block]);
   const areaLegend = useMemo(
     () => areaLegendOf(block, areaMinutes),
