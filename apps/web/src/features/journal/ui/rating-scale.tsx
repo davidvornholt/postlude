@@ -61,8 +61,8 @@ type ChoicesProps = {
 };
 
 /**
- * The answers, drawn again only when the answer itself changes. React writes
- * each radio's name back on every render, and when that happens while an
+ * The answers, kept apart from the page around them. React writes each
+ * radio's name back on every render, and when that happens while an
  * answer of a scale with none chosen has focus, Chromium's next Tab stops on
  * the scale's second answer instead of leaving it. A save draws the page
  * again while the writer may be on a scale, so the answers must not take part.
@@ -103,8 +103,6 @@ export const RatingScale = <Value extends string>({
   disabled,
 }: RatingScaleProps<Value>) => {
   const nameId = useId();
-  // The latest options and handler, so the answers keep one handler and
-  // aren't drawn again when the page around them is (`Choices`).
   const latestRef = useRef({ options, onChange });
   useEffect(() => {
     latestRef.current = { options, onChange };

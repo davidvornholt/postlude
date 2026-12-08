@@ -100,6 +100,9 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
       // The morning's words are saved while the first scale has focus,
       // which draws the page again under it.
       morningSavedOk = (await morningSaved)?.ok();
+      await page.waitForFunction(
+        () => document.querySelector('[data-save-status="saving"]') === null,
+      );
     } else if (name === 'Bold') {
       toolsShown.push(
         await page
