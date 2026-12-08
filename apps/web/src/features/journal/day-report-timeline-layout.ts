@@ -352,14 +352,29 @@ const isLonePart = (row: TimelineRow): boolean =>
   row.marks.length === 1 && row.marks[0]?.kind === 'part';
 
 /**
- * The groups as the drawing shows them: without a row of parts that holds
- * only one, and without a group that leaves empty.
+ * A stretch of screen time with no whole minute on screen, such as a few
+ * seconds in no area before the computer sat idle. Its bar is too thin to
+ * see, so a pointer in the gap beside it would show its card instead of
+ * nothing, and the card could only say "under 1 min".
+ */
+const isBlip = (mark: TimelineMark): boolean =>
+  mark.kind === 'screen' && mark.minutes === 0;
+
+/**
+ * The groups as the drawing shows them: without stretches of screen time
+ * under half a minute, without a row of parts that holds only one, and
+ * without a row or a group that leaves empty.
  */
 export const drawnGroupsOf = (
   block: TimelineBlock,
 ): ReadonlyArray<TimelineGroup> =>
   block.groups.flatMap((group) => {
-    const rows = group.rows.filter((row) => !isLonePart(row));
+    const rows = group.rows.flatMap((row) => {
+      const drawn = row.marks.some(isBlip)
+        ? { ...row, marks: row.marks.filter((mark) => !isBlip(mark)) }
+        : row;
+      return drawn.marks.length === 0 || isLonePart(drawn) ? [] : [drawn];
+    });
     return rows.length === 0 ? [] : [{ ...group, rows }];
   });
 

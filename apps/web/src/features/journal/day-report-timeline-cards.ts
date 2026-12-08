@@ -126,8 +126,8 @@ const screenCard = (
   const within = wholeMinutesBetween(mark.start, mark.end);
   const onScreen =
     within > mark.minutes
-      ? `${lengthText(mark.minutes)} of ${minutesText(within)} on screen`
-      : `${lengthText(mark.minutes)} on screen`;
+      ? `${minutesText(mark.minutes)} of ${minutesText(within)} on screen`
+      : `${minutesText(mark.minutes)} on screen`;
   const projects = mark.projects ?? [];
   return {
     title: `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,
