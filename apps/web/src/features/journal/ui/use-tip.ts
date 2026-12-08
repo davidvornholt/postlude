@@ -17,7 +17,7 @@ import {
   type PointerEvent,
   type RefObject,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -28,13 +28,17 @@ type ShownBy = 'pointer' | 'touch' | 'keyboard';
 
 const canHover = (): boolean => matchMedia('(hover: hover)').matches;
 
-/** Closes a shown tip on a press outside it, on Escape, and on scroll. */
+/**
+ * Closes a shown tip on a press outside it, on Escape, and on scroll. The
+ * listeners are in place by the time the tip is drawn, so an Escape pressed
+ * right after a pointer showed it closes the tip rather than leaving the day.
+ */
 const useTipDismissal = (
   shownBy: ShownBy | undefined,
   hide: () => void,
   holderRef: RefObject<HTMLElement | null>,
 ): void => {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownBy === undefined) {
       return;
     }

@@ -23,6 +23,7 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -128,13 +129,17 @@ const movedBy = (
 /**
  * Hides a card a pointer or a tap showed when the reader taps elsewhere,
  * presses Escape or scrolls, without the pointer having to move.
+ *
+ * The listeners are in place by the time the card is drawn. React runs an
+ * ordinary effect of a pointer's render only some time after it, and an Escape
+ * pressed in between went to the day, which went back to its month.
  */
 const useDismissal = (
   active: ActiveMark | undefined,
   hide: () => void,
   inside: (target: Node | null) => boolean,
 ): void => {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (active === undefined || active.via === 'keyboard') {
       return;
     }
