@@ -4,11 +4,13 @@ import { dayReportForNote } from './day-report-for-note.ts';
 import { namedTimeline } from './testing/named-timeline-report.ts';
 
 describe('the day report as the agent note reads it', () => {
-  it('gives what the timeline names without its window titles, which search keeps', () => {
+  it('gives what the timeline names without its window titles or what was in front, which search keeps', () => {
     const text = dayReportForNote(namedTimeline);
     expect(text).toContain('Parser refactor');
     expect(text).toContain('Garden plan');
-    expect(text).not.toContain('Notes - Editor');
+    for (const left of ['Notes - Editor', 'Seed list', 'Tidy tests']) {
+      expect(text).not.toContain(left);
+    }
   });
 
   it('gives a timeline it cannot read without its window titles, apps or mailboxes', () => {
@@ -21,7 +23,13 @@ describe('the day report as the agent note reads it', () => {
     );
     const text = dayReportForNote(later);
     expect(text).toContain('Garden plan');
-    for (const left of ['Notes - Editor', 'Inkwell', 'Work']) {
+    for (const left of [
+      'Notes - Editor',
+      'Inkwell',
+      'Work',
+      'Seed list',
+      'Penwell',
+    ]) {
       expect(text).not.toContain(left);
     }
   });

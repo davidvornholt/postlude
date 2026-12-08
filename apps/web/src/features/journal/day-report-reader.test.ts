@@ -199,10 +199,10 @@ describe("a timeline in the report's text", () => {
     expect(reportPlainText(read)).toBe('Timeline Parser refactor');
   });
 
-  it('gives what a timeline names after the rest of the report, each once, with window titles but without apps or mailboxes', () => {
+  it('gives what a timeline names after the rest of the report, each once, with window titles and the threads in front but without apps or mailboxes', () => {
     const read = readReportDocument(namedTimeline);
     expect(reportPlainText(read)).toBe(
-      'Timeline Mail was read from one mailbox Merged parser Moments Decided on Opus Appointments Lunch with Ana Code postlude Parser refactor Notes - Editor demo#7 Parse faster Pull requests The parser reads each line once. Sent mail Garden plan',
+      'Timeline Mail was read from one mailbox Merged parser Moments Decided on Opus Appointments Lunch with Ana Code postlude Parser refactor Notes - Editor demo#7 Parse faster Other Seed list Tidy tests Pull requests The parser reads each line once. Sent mail Garden plan',
     );
   });
 });

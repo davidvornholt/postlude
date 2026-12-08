@@ -84,6 +84,37 @@ export const namedTimeline = {
                 },
               ],
             },
+            {
+              label: 'Other',
+              area: 'Side projects',
+              rest: true,
+              inFront: [
+                {
+                  kind: 'window',
+                  app: 'Penwell',
+                  title: 'Seed list',
+                  seconds: 300,
+                },
+                { kind: 'thread', name: 'Tidy tests', seconds: 60 },
+              ],
+              marks: [
+                {
+                  kind: 'screen',
+                  start: at('10:10'),
+                  end: at('10:16'),
+                  minutes: 6,
+                  inFront: [
+                    {
+                      kind: 'window',
+                      app: 'Penwell',
+                      title: 'Seed list',
+                      seconds: 300,
+                    },
+                    { kind: 'thread', name: 'Tidy tests', seconds: 60 },
+                  ],
+                },
+              ],
+            },
           ],
         },
         {

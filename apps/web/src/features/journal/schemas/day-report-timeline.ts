@@ -17,6 +17,10 @@
  * may name one for the marks in it that don't. Every area a row or a mark
  * names has to be in the block's list. A block without the list is drawn in
  * the colors of its kinds of mark, as reports were before areas had colors.
+ *
+ * A stretch of screen time and a row of a task say what was in front in
+ * their screen time (`inFront`), so a card can say what the time went to,
+ * also in an area's last row, which holds the area's time that no task took.
  */
 
 import { Schema } from 'effect';
@@ -36,6 +40,8 @@ const appsPerMark = 12;
 const projectsPerMark = 8;
 const threadsPerMark = 8;
 const windowsPerMark = 3;
+/** Five entries and one for the rest, which fit in a card beside another list. */
+const inFrontPerList = 6;
 const pullRequestsPerRun = 40;
 const marksPerRow = 2000;
 const rowsPerGroup = 80;
@@ -111,6 +117,63 @@ const labelsOf = (most: number) =>
 /** The area a mark or a row is in, one of the block's `areas`. */
 const AreaSchema = ReportLabelSchema;
 
+/** At least one: seconds of screen time, or how many entries a list leaves out. */
+const PositiveIntSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
+
+/**
+ * A window of the user's own, by its app and its title, of which one may be
+ * unknown. The title leaves out an end that only repeats the app, such as
+ * " - Mail", because a card names the app beside it.
+ */
+const WindowInFrontSchema = Schema.Struct({
+  kind: Schema.Literal('window'),
+  app: Schema.optionalKey(ReportLabelSchema),
+  title: Schema.optionalKey(ReportLabelSchema),
+  seconds: PositiveIntSchema,
+}).check(
+  Schema.makeFilter(
+    (window: { readonly app?: string; readonly title?: string }) =>
+      window.app !== undefined || window.title !== undefined,
+    {
+      identifier: 'NamedWindow',
+      expected: 'a window with an app, a title, or both',
+    },
+  ),
+);
+
+/**
+ * What was in front for some of a stretch's or a row's screen time, with how
+ * long: a window of the user's own; T3 Code, with the name of the thread it
+ * showed where that is known; screen time no window was recorded for, such
+ * as a private window the activity log leaves out; or, in a list with no room
+ * for them, the rest. A list puts the longest first and the rest last, and
+ * its entries add up to the screen time they are of.
+ */
+const InFrontSchema = Schema.Union([
+  WindowInFrontSchema,
+  Schema.Struct({
+    kind: Schema.Literal('thread'),
+    name: Schema.optionalKey(ReportLabelSchema),
+    seconds: PositiveIntSchema,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal('unrecorded'),
+    seconds: PositiveIntSchema,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal('more'),
+    count: PositiveIntSchema,
+    seconds: PositiveIntSchema,
+  }),
+]);
+
+export type InFront = Schema.Schema.Type<typeof InFrontSchema>;
+
+const InFrontListSchema = Schema.Array(InFrontSchema).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(inFrontPerList),
+);
+
 /**
  * A stretch of screen time in one area, joined across switches shorter than
  * two minutes, the stretch the summary's focus rule tests. Its area is its
@@ -118,7 +181,8 @@ const AreaSchema = ReportLabelSchema;
  * label. In a block with `areas`, a stretch without an area is time in no
  * area. A stretch in a task's row names no area of its own and is the user's
  * own time on the task. Its other fields are missing in reports converted
- * from pages that didn't keep them.
+ * from pages that didn't keep them, and reports written before `inFront`
+ * name its apps and windows apart instead.
  */
 const ScreenMarkSchema = Schema.Struct({
   kind: Schema.Literal('screen'),
@@ -126,7 +190,9 @@ const ScreenMarkSchema = Schema.Struct({
   area: Schema.optionalKey(AreaSchema),
   /** The row's screen time inside the stretch, without the gaps it joins. */
   minutes: MinutesSchema,
-  /** The apps used, most used first, with their minutes in the stretch. */
+  /** What was in front in that screen time. */
+  inFront: Schema.optionalKey(InFrontListSchema),
+  /** Before `inFront`: the apps used, most used first, with their minutes. */
   apps: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({ name: ReportLabelSchema, minutes: MinutesSchema }),
@@ -138,7 +204,7 @@ const ScreenMarkSchema = Schema.Struct({
   threads: labelsOf(threadsPerMark),
   /** How many more threads were prompted than threads names. */
   moreThreads: Schema.optionalKey(CountSchema),
-  /** The titles of the user's own windows in front longest. */
+  /** Before `inFront`: the titles of the user's own windows in front longest. */
   windows: labelsOf(windowsPerMark),
   focus: Schema.optionalKey(ScreenFocusSchema),
 }).check(endsAfterStart);
@@ -238,6 +304,13 @@ const TimelineRowSchema = Schema.Struct({
   note: Schema.optionalKey(ReportLabelSchema),
   /** The row's total, shown beside its label, such as the user's screen time on a task. */
   total: Schema.optionalKey(Schema.Struct({ minutes: MinutesSchema })),
+  /**
+   * The last row of an area's group, which holds the area's time and threads
+   * that no task's or thread's row takes, such as a window in no task.
+   */
+  rest: Schema.optionalKey(Schema.Literal(true)),
+  /** What was in front in the row's screen time over the whole day. */
+  inFront: Schema.optionalKey(InFrontListSchema),
   marks: Schema.Array(TimelineMarkSchema).check(
     Schema.isMaxLength(marksPerRow),
   ),
