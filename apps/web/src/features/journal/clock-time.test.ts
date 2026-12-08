@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { clockTimeIn, closedSinceLabel } from './clock-time.ts';
+import { clockTimeIn, clockTimeOnDay, closedSinceLabel } from './clock-time.ts';
 
 const berlin = 'Europe/Berlin';
 
@@ -22,6 +22,18 @@ it('reads the same instant differently in another zone', () => {
 
   expect(clockTimeIn(instant, 'UTC')).toBe('21:05');
   expect(clockTimeIn(instant, 'America/New_York')).toBe('17:05');
+});
+
+it('reads the time of an instant only on its own journal day, which runs until four the next morning', () => {
+  expect(
+    clockTimeOnDay(new Date('2026-08-27T01:30:00.000Z'), berlin, '2026-08-26'),
+  ).toBe('03:30');
+  expect(
+    clockTimeOnDay(new Date('2026-08-27T02:00:00.000Z'), berlin, '2026-08-26'),
+  ).toBeUndefined();
+  expect(
+    clockTimeOnDay(new Date('2026-08-26T01:59:00.000Z'), berlin, '2026-08-26'),
+  ).toBeUndefined();
 });
 
 it('gives only the time for a day closed on its own journal day', () => {

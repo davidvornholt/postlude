@@ -19,6 +19,16 @@ export const clockTimeIn = (instant: Date, timeZone: string): string => {
   return `${read('hour')}:${read('minute')}`;
 };
 
+/** The time of day an instant falls at, when it falls on the given journal day. */
+export const clockTimeOnDay = (
+  instant: Date,
+  timeZone: string,
+  day: JournalDate,
+): string | undefined =>
+  journalDateAt(instant, timeZone) === day
+    ? clockTimeIn(instant, timeZone)
+    : undefined;
+
 /**
  * Since when a day has been closed: "Since 22:41" when it was closed on its
  * own journal day, which runs until four the next morning, and with the date
@@ -29,10 +39,11 @@ export const closedSinceLabel = (
   timeZone: string,
   day: JournalDate,
 ): string => {
-  const time = clockTimeIn(closedAt, timeZone);
-  if (journalDateAt(closedAt, timeZone) === day) {
-    return `Since ${time}`;
+  const sameDay = clockTimeOnDay(closedAt, timeZone, day);
+  if (sameDay !== undefined) {
+    return `Since ${sameDay}`;
   }
+  const time = clockTimeIn(closedAt, timeZone);
   const date = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',

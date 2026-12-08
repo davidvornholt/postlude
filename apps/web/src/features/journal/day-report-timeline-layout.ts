@@ -3,7 +3,9 @@
  * the block alone, so the server and the browser draw the same timeline.
  *
  * The axis runs in whole hours of the day's own clock, from the hour of the
- * first mark to the hour after the last. A mark's place is a share of it, so
+ * first mark to the hour after the last, or after the time /wrap wrote the
+ * report, when it wrote it before the day was over, so the line that marks
+ * where the record stops falls on the axis. A mark's place is a share of it, so
  * the drawing scales with its width. Its labels thin out to every second,
  * third or fourth hour, and further, as the drawing narrows, so they never
  * run into each other.
@@ -51,8 +53,16 @@ const endOf = (mark: TimelineMark): string =>
 
 export const isPoint = (mark: TimelineMark): boolean => 'at' in mark;
 
-/** The hours the block's marks fall in, or nothing for a timeline without marks. */
-export const axisOf = (block: TimelineBlock): TimelineAxis | undefined => {
+/**
+ * The hours the block's marks fall in, or nothing for a timeline without
+ * marks. Where the instant the report was written is given, the axis runs at
+ * least to the whole hour after it, so the line marking it never sits on the
+ * axis's edge.
+ */
+export const axisOf = (
+  block: TimelineBlock,
+  wrappedAt?: number,
+): TimelineAxis | undefined => {
   let first: string | undefined;
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;
@@ -74,11 +84,15 @@ export const axisOf = (block: TimelineBlock): TimelineAxis | undefined => {
   const end = Math.max(
     start + hourMs,
     Math.ceil((high + shift) / hourMs) * hourMs - shift,
+    wrappedAt === undefined
+      ? Number.NEGATIVE_INFINITY
+      : Math.floor((wrappedAt + shift) / hourMs + 1) * hourMs - shift,
   );
   return { start, end, hours: (end - start) / hourMs, offsetMinutes };
 };
 
-const shareOf = (ms: number, axis: TimelineAxis): number =>
+/** Where an instant falls on the axis, in percent of its length. */
+export const shareOf = (ms: number, axis: TimelineAxis): number =>
   Math.min(
     percent,
     Math.max(0, ((ms - axis.start) / (axis.end - axis.start)) * percent),

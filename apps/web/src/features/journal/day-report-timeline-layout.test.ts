@@ -28,6 +28,17 @@ describe('the timeline axis', () => {
     });
   });
 
+  it('reaches the whole hour after the report was written, when that is after the last mark', () => {
+    expect(axisOf(block, Date.parse(at('18:20')))).toMatchObject({
+      start: Date.parse(at('08:00')),
+      end: Date.parse(at('19:00')),
+    });
+    expect(axisOf(block, Date.parse(at('18:00')))).toMatchObject({
+      end: Date.parse(at('19:00')),
+    });
+    expect(axisOf(block, Date.parse(at('12:00')))).toEqual(axis);
+  });
+
   it('is an hour long for a single moment, and missing without marks', () => {
     expect(
       axisOf({

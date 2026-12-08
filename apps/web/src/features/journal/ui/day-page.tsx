@@ -324,6 +324,7 @@ const DayBody = ({
           begun={begun}
           evening={evening}
           onToWriting={toWriting}
+          timeZone={week?.timeZone}
         />
 
         <EveningWriting

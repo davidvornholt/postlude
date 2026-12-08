@@ -28,10 +28,12 @@ import { useId, useState } from 'react';
 
 import { Button } from '#/shared/ui/action.tsx';
 import { Collapsible } from '#/shared/ui/collapsible.tsx';
+import { clockTimeOnDay } from '../clock-time.ts';
 import { type ReadDocument, readReportDocument } from '../day-report-reader.ts';
 import { areaMinutesOf } from '../day-report-timeline-layout.ts';
 import type { WrapArea } from '../schemas/agent-area.ts';
 import { richTextPlain } from '../schemas/day-report-text.ts';
+import type { WrapTime } from './day-report-timeline.tsx';
 import { DayReportView } from './day-report-view.tsx';
 import {
   DayRow,
@@ -48,9 +50,26 @@ type DayReportProps = {
   /** A closed day folds the row to one line. */
   readonly closed: boolean;
   readonly onToWriting: () => void;
+  /** The zone the journal keeps its clock in, when it is known. */
+  readonly timeZone: string | undefined;
 };
 
 const title = 'Day report';
+
+/** When the report was written, if on its own day, before the day was over. */
+const wrapTimeOf = (
+  wrap: WrapArea,
+  timeZone: string | undefined,
+): WrapTime | undefined => {
+  const at = wrap.reportGeneratedAt;
+  const clock =
+    at === null || timeZone === undefined
+      ? undefined
+      : clockTimeOnDay(at, timeZone, wrap.date);
+  return at === null || clock === undefined
+    ? undefined
+    : { at: at.getTime(), clock };
+};
 
 const disabledQuietClass =
   'disabled:cursor-not-allowed disabled:text-ink-faint disabled:hover:text-ink-faint';
@@ -151,6 +170,7 @@ export const DayReport = ({
   unlocked,
   closed,
   onToWriting,
+  timeZone,
 }: DayReportProps) => {
   // The report folds again whenever the day is closed or reopened, so a day
   // closed with its report open still folds to one line a row.
@@ -187,6 +207,7 @@ export const DayReport = ({
                 document={document}
                 onWideChange={setWide}
                 wide={wide}
+                wrapped={wrapTimeOf(wrap, timeZone)}
               />
               <Button className="mt-6" onClick={onToWriting} variant="quiet">
                 Go to the writing

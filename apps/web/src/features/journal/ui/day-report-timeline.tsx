@@ -7,6 +7,10 @@
  * (`legendOf`), each drawn as the drawing draws a mark of it in no area's
  * color.
  *
+ * When /wrap wrote the report before the day was over, the record stops
+ * there, so a line marks that time down through the drawing and the legend
+ * names it, and an empty end of the day isn't taken for an evening away.
+ *
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
  * margin, and narrows it again (`use-timeline-width.ts`); it stays wide until
@@ -31,20 +35,24 @@ import {
 import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
 import type { BlockProps } from './day-report-blocks.tsx';
 import { ReportHeading } from './day-report-text.tsx';
-import { markClass } from './day-report-timeline-classes.ts';
+import { markClass, wrapLineClass } from './day-report-timeline-classes.ts';
 import { TimelineDrawing } from './day-report-timeline-drawing.tsx';
 import { JournalIconButton } from './journal-icon-button.tsx';
 import { useTimelineWidth } from './use-timeline-width.ts';
 
+/** When /wrap wrote the report on the day itself: the instant, and its time of day. */
+export type WrapTime = { readonly at: number; readonly clock: string };
+
 /**
  * What the timeline takes beside its block: whether it is wide, which the
- * whole report shares, and how to change it, and each area's screen time
- * from the day's metrics.
+ * whole report shares, and how to change it, each area's screen time from
+ * the day's metrics, and when the report was written, if on the day itself.
  */
 export type TimelineProps = {
   readonly wide: boolean;
   readonly onWideChange: (wide: boolean) => void;
   readonly areaMinutes: AreaMinutes | undefined;
+  readonly wrapped: WrapTime | undefined;
 };
 
 const pointKinds: ReadonlySet<LegendKind> = new Set([
@@ -78,8 +86,10 @@ export const TimelineView = ({
   wide,
   onWideChange,
   areaMinutes,
+  wrapped,
 }: BlockProps<TimelineBlock> & TimelineProps) => {
-  const axis = useMemo(() => axisOf(block), [block]);
+  const wrappedAt = wrapped?.at;
+  const axis = useMemo(() => axisOf(block, wrappedAt), [block, wrappedAt]);
   const legend = useMemo(() => legendOf(block), [block]);
   const areaLegend = useMemo(
     () => areaLegendOf(block, areaMinutes),
@@ -115,7 +125,8 @@ export const TimelineView = ({
               areaMinutes={areaMinutes}
               axis={axis}
               block={block}
-              label={`${block.heading}: a drawing of the day by the hour`}
+              label={`${block.heading}: a drawing of the day by the hour${wrapped === undefined ? '' : `, until ${wrapped.clock}, when the report was written`}`}
+              wrappedAt={wrappedAt}
             />
             {areaLegend.length === 0 ? null : (
               <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
@@ -142,6 +153,14 @@ export const TimelineView = ({
                   {text}
                 </li>
               ))}
+              {wrapped === undefined ? null : (
+                <li className={legendItemClass}>
+                  <span className="relative inline-block h-[18px] w-4 shrink-0">
+                    <span className={`left-1/2 ${wrapLineClass}`} />
+                  </span>
+                  {`Report written at ${wrapped.clock}`}
+                </li>
+              )}
             </ul>
           </div>
         </div>

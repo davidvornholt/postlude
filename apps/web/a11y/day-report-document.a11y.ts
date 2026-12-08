@@ -52,6 +52,11 @@ for (const colorScheme of colorSchemes) {
       "The day in parts describes the day in words. Use the arrow keys to read the timeline's marks one at a time.",
     );
     await expect(page.getByText(unknownBlockText)).toBeVisible();
+    // /wrap wrote the report at 23:00 on the day itself, so a line and the legend mark where the record stops.
+    await expect(drawingOf(page)).toHaveAccessibleName(
+      'Timeline: a drawing of the day by the hour, until 23:00, when the report was written',
+    );
+    await expect(page.getByText('Report written at 23:00')).toBeVisible();
     await scanPage(page);
 
     // A section /wrap folded away opens from its heading.
