@@ -52,6 +52,22 @@ for (const colorScheme of colorSchemes) {
       "The day in parts describes the day in words. Use the arrow keys to read the timeline's marks one at a time.",
     );
     await expect(page.getByText(unknownBlockText)).toBeVisible();
+    // /wrap wrote the report at 23:00 on the day itself, so a line and the legend mark where the record stops.
+    await expect(drawingOf(page)).toHaveAccessibleName(
+      'Timeline: a drawing of the day by the hour, until 23:00, when the report was written',
+    );
+    await expect(page.getByText('Report written at 23:00')).toBeVisible();
+    // The line falls between the 22:00 label and the axis's end at midnight.
+    const line = await drawingOf(page).locator('span.border-l-2').boundingBox();
+    const tenPm = await drawingOf(page)
+      .getByText('22:00', { exact: true })
+      .boundingBox();
+    const drawing = await drawingOf(page).boundingBox();
+    expect(line?.height ?? 0).toBeGreaterThan(100);
+    expect(line?.x ?? 0).toBeGreaterThan((tenPm?.x ?? 0) + (tenPm?.width ?? 0));
+    expect(line?.x ?? 0).toBeLessThan(
+      (drawing?.x ?? 0) + (drawing?.width ?? 0) - 10,
+    );
     await scanPage(page);
 
     // A section /wrap folded away opens from its heading.

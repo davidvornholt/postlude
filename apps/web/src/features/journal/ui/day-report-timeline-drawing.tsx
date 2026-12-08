@@ -3,9 +3,10 @@
  * marks /wrap drew, such as the parts, the moments, screen time, lines of
  * work and kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
- * labels as many hours as fit. Where a part begins, a line runs down through
- * every row. A heading that names an area gives its screen time. Each row is
- * drawn by `day-report-timeline-row.tsx`.
+ * labels as many hours as fit. Where a part begins, a dashed line runs down
+ * through every row, and where the report was written, if on the day itself,
+ * a solid one does. A heading that names an area gives its
+ * screen time. Each row is drawn by `day-report-timeline-row.tsx`.
  *
  * To assistive technology the drawing is one focusable group whose marks are
  * read out one at a time as the arrow keys reach them; the day in parts says
@@ -31,6 +32,7 @@ import {
   drawnGroupsOf,
   groupAreaOf,
   labelStepOf,
+  shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
@@ -42,6 +44,7 @@ import {
   areaFillOf,
   percentText,
   rowGridClass,
+  wrapLineClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
 import { useTimelineMarks } from './use-timeline-marks.ts';
@@ -128,6 +131,19 @@ const Dividers = ({
   </div>
 );
 
+const WrapLine = ({ left }: { readonly left: number }) => (
+  <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
+    <span />
+    <span className="relative self-stretch">
+      <span
+        className={wrapLineClass}
+        // biome-ignore lint/nursery/noInlineStyles: the line's place on the axis is data.
+        style={{ left: percentText(left) }}
+      />
+    </span>
+  </div>
+);
+
 const cardGapPx = 6;
 const ringPx = 3;
 
@@ -189,11 +205,13 @@ export const TimelineDrawing = ({
   axis,
   areaMinutes,
   label,
+  wrappedAt,
 }: {
   readonly block: TimelineBlock;
   readonly axis: TimelineAxis;
   readonly areaMinutes: AreaMinutes | undefined;
   readonly label: string;
+  readonly wrappedAt: number | undefined;
 }) => {
   const drawnGroups = useMemo(() => drawnGroupsOf(block), [block]);
   const rows = useMemo(
@@ -289,6 +307,9 @@ export const TimelineDrawing = ({
           <div className="relative">
             <Dividers dividers={dividers} />
             {groups}
+            {wrappedAt === undefined ? null : (
+              <WrapLine left={shareOf(wrappedAt, axis)} />
+            )}
           </div>
         </div>
         <span

@@ -262,12 +262,15 @@ export const EveningRatings = ({
   begun,
   evening,
   onToWriting,
+  timeZone,
 }: {
   /** False for a day that hasn't begun by the server's clock. */
   readonly begun: boolean;
   /** Undefined when the evening couldn't be read with the day. */
   readonly evening: Evening | undefined;
   readonly onToWriting: () => void;
+  /** The zone the journal keeps its clock in, when it is known. */
+  readonly timeZone: string | undefined;
 }) => {
   if (!begun || evening === undefined) {
     return (
@@ -298,6 +301,7 @@ export const EveningRatings = ({
       <DayReport
         closed={closed}
         onToWriting={onToWriting}
+        timeZone={timeZone}
         unlocked={isDayRated(rating)}
         wrap={evening.wrap}
       />
