@@ -15,7 +15,7 @@
  * label as a target wide enough for a thumb.
  */
 
-import { useId } from 'react';
+import { memo, useCallback, useEffect, useId, useRef } from 'react';
 
 import type { RatingOption, RatingStep } from '../evening-labels.ts';
 
@@ -53,6 +53,48 @@ const lightClass: Readonly<Record<RatingStep, string>> = {
   high: 'after:bg-rating-high has-[:checked]:bg-rating-high has-[:checked]:text-on-rating-high',
 };
 
+type ChoicesProps = {
+  readonly name: string;
+  readonly options: ReadonlyArray<RatingOption<string>>;
+  readonly value: string | null;
+  readonly onChoose: (value: string) => void;
+};
+
+/**
+ * The answers, kept apart from the page around them. React writes each
+ * radio's name back on every render, and when that happens while an
+ * answer of a scale with none chosen has focus, Chromium's next Tab stops on
+ * the scale's second answer instead of leaving it. A save draws the page
+ * again while the writer may be on a scale, so the answers must not take part.
+ */
+const Choices = memo(function RatingChoices({
+  name,
+  options,
+  value,
+  onChoose,
+}: ChoicesProps) {
+  return (
+    <div className="clear-left grid grid-cols-3 gap-3 pt-2 pb-[3px] sm:gap-4">
+      {options.map((option) => (
+        <label
+          className={[choiceClass, lightClass[option.step]].join(' ')}
+          key={option.value}
+        >
+          <input
+            checked={value === option.value}
+            className="sr-only appearance-none"
+            name={name}
+            onChange={() => onChoose(option.value)}
+            type="radio"
+            value={option.value}
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  );
+});
+
 export const RatingScale = <Value extends string>({
   legend,
   options,
@@ -61,29 +103,29 @@ export const RatingScale = <Value extends string>({
   disabled,
 }: RatingScaleProps<Value>) => {
   const nameId = useId();
+  const latestRef = useRef({ options, onChange });
+  useEffect(() => {
+    latestRef.current = { options, onChange };
+  });
+  const choose = useCallback((chosen: string) => {
+    const option = latestRef.current.options.find(
+      (candidate) => candidate.value === chosen,
+    );
+    if (option !== undefined) {
+      latestRef.current.onChange(option.value);
+    }
+  }, []);
   return (
     <fieldset className="flow-root pt-5" disabled={disabled}>
       {/* A floated legend is laid out like any other block, below the
           fieldset's padding rather than in its border. */}
       <legend className="float-left pr-3 font-medium text-ink">{legend}</legend>
-      <div className="clear-left grid grid-cols-3 gap-3 pt-2 pb-[3px] sm:gap-4">
-        {options.map((option) => (
-          <label
-            className={[choiceClass, lightClass[option.step]].join(' ')}
-            key={option.value}
-          >
-            <input
-              checked={value === option.value}
-              className="sr-only appearance-none"
-              name={nameId}
-              onChange={() => onChange(option.value)}
-              type="radio"
-              value={option.value}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
+      <Choices
+        name={nameId}
+        onChoose={choose}
+        options={options}
+        value={value}
+      />
     </fieldset>
   );
 };

@@ -89,18 +89,21 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
   ];
   const visited: Array<string> = [];
   const toolsShown: Array<boolean> = [];
+  let morningSaved: Promise<playwright.Response> | undefined;
+  let morningSavedOk: boolean | undefined;
   let eveningSaved: Promise<playwright.Response> | undefined;
   while (visited.at(-1) !== 'Evening journal' && visited.length < 40) {
     await page.keyboard.press('Tab');
     const name = await focusedName(page);
-    // Once the day has been saved, Tab from the first answer of an unanswered
-    // scale stops on its second before it leaves (#280), so a
-    // scale's stops count as one, the first.
-    const [scale] = name.split(': ');
-    if (!(name.includes(': ') && visited.at(-1)?.startsWith(`${scale}: `))) {
-      visited.push(name);
-    }
-    if (name === 'Bold') {
+    visited.push(name);
+    if (name === 'Energy: Drained') {
+      // The morning's words are saved while the first scale has focus,
+      // which draws the page again under it.
+      morningSavedOk = (await morningSaved)?.ok();
+      await page.waitForFunction(
+        () => document.querySelector('[data-save-status="saving"]') === null,
+      );
+    } else if (name === 'Bold') {
       toolsShown.push(
         await page
           .getByRole('toolbar')
@@ -110,6 +113,9 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
     } else if (name === 'Passage or topic') {
       await page.keyboard.type('Proverbs 12:5-13');
     } else if (name === 'Morning scripture notes') {
+      morningSaved = savedWhen(page, (body) =>
+        body.includes('Mercy arrived this morning.'),
+      );
       await page.keyboard.type('Mercy arrived this morning.');
     } else if (name === 'Evening journal') {
       eveningSaved = savedWhen(page, (body) =>
@@ -123,6 +129,7 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
       typeof name === 'string' ? name : expect.stringMatching(name),
     ),
   );
+  expect(morningSavedOk).toBe(true);
   // The tools show when focus reaches them.
   expect(toolsShown).toEqual([true, true]);
   const morning = field(page, 'Morning scripture notes');
