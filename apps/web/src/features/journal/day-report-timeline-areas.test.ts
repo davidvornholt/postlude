@@ -46,6 +46,27 @@ describe('the rows drawn', () => {
     expect(drawnGroupsOf(block)).toEqual(block.groups);
   });
 
+  it('leaves out a stretch of screen time with no whole minute on screen, and a row it leaves empty', () => {
+    const blip = {
+      kind: 'screen',
+      start: '2026-10-29T13:46:10+01:00',
+      end: '2026-10-29T13:46:30+01:00',
+      minutes: 0,
+    } as const;
+    expect(
+      drawnGroupsOf({
+        ...block,
+        groups: [
+          {
+            title: 'Day',
+            rows: [{ ...screen, marks: [...screen.marks, blip] }, code],
+          },
+          { title: 'Blips', rows: [{ label: 'Screen', marks: [blip] }] },
+        ],
+      }),
+    ).toEqual([{ title: 'Day', rows: [screen, code] }]);
+  });
+
   it('counts the events of a row of one kind of them', () => {
     const [pullRequest, mail] = events.marks;
     expect(
