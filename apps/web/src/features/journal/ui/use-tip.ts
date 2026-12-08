@@ -43,6 +43,9 @@ const useTipDismissal = (
     };
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        // The tip takes this Escape, so the day doesn't also go back to its
+        // month.
+        event.preventDefault();
         hide();
       }
     };
@@ -109,7 +112,8 @@ export const useTip = () => {
       setShownBy((current) => (current === 'pointer' ? current : undefined));
     },
     onKeyDown: (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && shownBy !== undefined) {
+        event.preventDefault();
         hide();
       }
     },

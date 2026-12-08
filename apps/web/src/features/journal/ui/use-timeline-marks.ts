@@ -144,6 +144,9 @@ const useDismissal = (
     };
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        // The card takes this Escape, so the day doesn't also go back to
+        // its month.
+        event.preventDefault();
         hide();
       }
     };
@@ -305,7 +308,12 @@ export const useTimelineMarks = (
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
-      show(undefined);
+      // Escape closes a shown card and nothing else. With no card, it is the
+      // day's, which goes back to its month.
+      if (active !== undefined) {
+        event.preventDefault();
+        show(undefined);
+      }
       return;
     }
     const from = active ?? firstMarkOf(map);
