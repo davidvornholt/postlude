@@ -175,8 +175,8 @@
     },
     {
       // The app-owned half of the operational tooling biome.base.jsonc already
-      // exempts (root `scripts/**`, packages/a11y-testing,
-      // packages/standards-cli), for the path the canonical list cannot name.
+      // exempts (root `scripts/**`, packages/standards-cli), for the path the
+      // canonical list cannot name.
       // The production server resolves real paths through `node:fs/promises` to
       // keep a symlink inside dist/client from escaping it, and reports a
       // failed boot through `node:process`; both run only under Bun, never in a
