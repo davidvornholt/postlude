@@ -215,7 +215,13 @@ const widthsOf = (samples: ReadonlyArray<Sample>): ReadonlyArray<number> => [
   ),
 ];
 
-/** Each edge only ever moves the one way, through many widths. */
+/**
+ * Each edge only ever moves the one way, through many widths. The right edge
+ * is the figure's moving left edge plus its moving width, which layout rounds
+ * to its 64ths each on its own, so in a frame where both barely move it can
+ * step back by one 64th, as it does in the last frame before the figure
+ * settles.
+ */
 const expectSteadyMotion = (
   samples: ReadonlyArray<Sample>,
   direction: 'out' | 'in',
@@ -229,7 +235,7 @@ const expectSteadyMotion = (
       sign * (span.right - before.right),
     );
   });
-  expect(Math.min(...steps)).toBeGreaterThanOrEqual(-0.01);
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1 / layoutUnitsPerPx);
   expect(widthsOf(samples).length).toBeGreaterThan(4);
 };
 
