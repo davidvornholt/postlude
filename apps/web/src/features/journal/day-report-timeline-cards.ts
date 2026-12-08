@@ -11,11 +11,12 @@
  *
  * Screen time and focus are named by their area: the mark's own or its row's,
  * and in a timeline that doesn't name areas, the row's label, since each of
- * its areas had a row of its own. Screen time in a task's row is the user's
- * own time on the task, so its card names the task as an agent's run beside
- * it does, and says who spent it. A run, a prompt and the user's time on a
- * task say the area of their row, since only the group heading, which
- * assistive technology doesn't read, shows it otherwise.
+ * its areas had a row of its own. Screen time in a task's row, one that names
+ * an area or holds agents' work, is the user's own time on the task, so its
+ * card names the task as an agent's run beside it does, and says who spent
+ * it. A run, a prompt and the user's time on a task say the area of their
+ * row, and the user's time on a task in no area says so, since only the
+ * group heading, which assistive technology doesn't read, shows it otherwise.
  */
 
 import {
@@ -72,6 +73,22 @@ const rowName = (row: TimelineRow): string =>
 /** The area of a task, which its row gives its marks. */
 const rowAreaLines = (row: TimelineRow): ReadonlyArray<string> =>
   row.area === undefined ? [] : [`Area: ${row.area}`];
+
+/** A row that holds agents' work, such as a task's or a thread's. */
+const holdsAgentWork = (row: TimelineRow): boolean =>
+  row.marks.some((mark) => mark.kind === 'run' || mark.kind === 'prompt');
+
+/**
+ * The area of the user's time on a task: its row's, or, in a timeline that
+ * names its areas, none, which its bar's outline shows too.
+ */
+const taskAreaLines = (
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): ReadonlyArray<string> =>
+  row.area === undefined && areas !== undefined
+    ? ['No area']
+    : rowAreaLines(row);
 
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;
 
@@ -131,14 +148,15 @@ const screenCard = (
       ? `${minutesText(mark.minutes)} of ${minutesText(within)} on screen`
       : `${minutesText(mark.minutes)} on screen`;
   const projects = mark.projects ?? [];
-  const task = mark.area === undefined && row.area !== undefined;
+  const task =
+    mark.area === undefined && (row.area !== undefined || holdsAgentWork(row));
   return {
     title: task
       ? `Your screen time · ${rowName(row)}`
       : `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,
     lines: [
       `${clockRange(mark.start, mark.end)} · ${onScreen}`,
-      ...(task ? rowAreaLines(row) : []),
+      ...(task ? taskAreaLines(row, areas) : []),
       ...(mark.focus === undefined ? [] : [focusLine(mark.focus, mark)]),
       ...namesLine(projects.length > 1 ? 'Projects' : 'Project', projects),
       ...namesLine('Prompted in', mark.threads, mark.moreThreads),

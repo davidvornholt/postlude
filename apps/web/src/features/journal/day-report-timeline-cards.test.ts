@@ -315,6 +315,22 @@ describe('the cards of a task', () => {
       'Prompt. 10:00 · Day report timeline · 2 threads. Area: Work',
     );
   });
+
+  it('name a task in no area by its row too, where the row holds agents’ work, and say it is in no area', () => {
+    const review = rowOf('Review parser', [
+      { kind: 'screen', start: at('11:00'), end: at('11:20'), minutes: 20 },
+      { kind: 'run', start: at('11:20'), end: at('11:50') },
+    ]);
+    const screen = rowOf('Screen', [
+      { kind: 'screen', start: at('12:00'), end: at('12:10'), minutes: 10 },
+    ]);
+    expect(cardText(cardFor(review, 0, areas))).toBe(
+      'Your screen time · Review parser. 11:00–11:20 · 20 min on screen. No area',
+    );
+    expect(cardText(cardFor(screen, 0, areas))).toBe(
+      'Screen time · No area. 12:00–12:10 · 10 min on screen',
+    );
+  });
 });
 
 describe('a moment card', () => {
