@@ -182,15 +182,18 @@
       // failed boot through `node:process`; both run only under Bun, never in a
       // browser or on an edge runtime, which is what noNodejsModules protects.
       // The `Bun` global comes from that same runtime (typed via @types/bun).
+      // The browser journeys' server (`browser/serve.ts`) is the same kind of
+      // Bun boundary: it starts the production server and the suite's control
+      // server beside it.
       // PORT and TMPDIR are handed to the process at launch rather than
       // inherited from a Turbo task: PORT comes from `bun run start` on a
-      // deployed host, from `bun --env-file=.env.a11y run start` for the
-      // Playwright web server the test:a11y task boots, and from the explicit
-      // child env the boot tests spawn servers with; TMPDIR comes from the
-      // shell that runs the tests. A turbo.json `env` entry declares the
-      // ambient variables a task's cache key depends on, which none of these
-      // reads are, so noUndeclaredEnvVars has nothing to check them against.
-      "includes": ["apps/web/scripts/**"],
+      // deployed host, from `browser/serve.ts` for the server the browser
+      // journeys run against, and from the explicit child env the boot tests
+      // spawn servers with; TMPDIR comes from the shell that runs the tests.
+      // A turbo.json `env` entry declares the ambient variables a task's cache
+      // key depends on, which none of these reads are, so noUndeclaredEnvVars
+      // has nothing to check them against.
+      "includes": ["apps/web/scripts/**", "apps/web/browser/serve.ts"],
       "javascript": {
         "globals": ["Bun"]
       },
