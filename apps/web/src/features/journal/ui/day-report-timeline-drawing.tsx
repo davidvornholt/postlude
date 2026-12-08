@@ -4,9 +4,11 @@
  * kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
  * labels as many hours as fit. Where a part begins, a dashed line runs down
- * through every row, and where the report was written, if on the day itself,
- * a solid one does. A heading that names an area gives its
- * screen time. Each row is drawn by `day-report-timeline-row.tsx`.
+ * through every row. The first group's heading gives the day as recorded,
+ * from its first mark until the record stops, and a heading that names an
+ * area gives its screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
+ * axis, with the time under a resting pointer, by
+ * `day-report-timeline-axis.tsx`.
  *
  * To assistive technology the drawing is one focusable group whose marks are
  * read out one at a time as the arrow keys reach them; the day in parts says
@@ -32,11 +34,9 @@ import {
 } from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
-  axisLabelsOf,
+  daySpanText,
   dividersOf,
   groupAreaOf,
-  labelStepOf,
-  shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
@@ -45,53 +45,46 @@ import type {
   TimelineBlock,
   TimelineGroup,
 } from '../schemas/day-report-timeline.ts';
+import { Axis } from './day-report-timeline-axis.tsx';
 import {
   areaFillOf,
   percentText,
   rowGridClass,
-  wrapLineClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
 import { useTimelineMarks } from './use-timeline-marks.ts';
 
-const Axis = ({
-  axis,
-  step,
-}: {
-  readonly axis: TimelineAxis;
-  readonly step: number;
-}) => (
-  <div className={rowGridClass}>
-    <span />
-    <span className="relative block h-4 text-[11px] text-ink-muted tabular-nums">
-      {axisLabelsOf(axis, step).map((label, labelIndex) => (
-        <span
-          className={`absolute top-0 ${label.left === 0 ? '' : '-translate-x-1/2'}`}
-          // biome-ignore lint/suspicious/noArrayIndexKey: a day from 04:00 to 04:00 labels 04:00 twice.
-          key={labelIndex}
-          // biome-ignore lint/nursery/noInlineStyles: a label's place on the axis is data.
-          style={{ left: percentText(label.left) }}
-        >
-          {label.text}
-        </span>
-      ))}
-    </span>
-  </div>
-);
+/**
+ * What a group's heading gives beside its title, where the rows give their
+ * totals: for the first group, the day's own, the day as recorded, so it is
+ * plain where the day began and where the record stops; for a group that
+ * names an area, the area's screen time.
+ */
+const groupAsideOf = (
+  groupIndex: number,
+  axis: TimelineAxis,
+  minutes: number | undefined,
+): string | undefined => {
+  if (groupIndex === 0) {
+    return daySpanText(axis);
+  }
+  return minutes === undefined ? undefined : minutesText(minutes);
+};
 
 /**
- * A group's heading, with its area's color and screen time where it names
- * one. Only then does it keep to the column of labels, so the time lines up
- * with the rows' totals; a longer title runs on over the tracks.
+ * A group's heading, with its area's color where it names one, and what
+ * `groupAsideOf` gives beside it. Only with that does it keep to the column
+ * of labels, so the aside lines up with the rows' totals; a longer title runs
+ * on over the tracks.
  */
 const GroupHeading = ({
   group,
   area,
-  minutes,
+  aside,
 }: {
   readonly group: TimelineGroup;
   readonly area: number | undefined;
-  readonly minutes: number | undefined;
+  readonly aside: string | undefined;
 }) => {
   const title = (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -102,13 +95,13 @@ const GroupHeading = ({
     </span>
   );
   const headingClass = 'mt-3 mb-1 text-ink-faint text-xs';
-  return minutes === undefined ? (
+  return aside === undefined ? (
     <p className={headingClass}>{title}</p>
   ) : (
     <div className={`${rowGridClass} ${headingClass}`}>
       <p className="flex min-w-0 items-baseline justify-between gap-2">
         {title}
-        <span className="shrink-0 tabular-nums">{minutesText(minutes)}</span>
+        <span className="shrink-0 tabular-nums">{aside}</span>
       </p>
     </div>
   );
@@ -132,19 +125,6 @@ const Dividers = ({
           style={{ left: percentText(left) }}
         />
       ))}
-    </span>
-  </div>
-);
-
-const WrapLine = ({ left }: { readonly left: number }) => (
-  <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
-    <span />
-    <span className="relative self-stretch">
-      <span
-        className={wrapLineClass}
-        // biome-ignore lint/nursery/noInlineStyles: the line's place on the axis is data.
-        style={{ left: percentText(left) }}
-      />
     </span>
   </div>
 );
@@ -247,13 +227,11 @@ export const TimelineDrawing = ({
   axis,
   areaMinutes,
   label,
-  wrappedAt,
 }: {
   readonly block: TimelineBlock;
   readonly axis: TimelineAxis;
   readonly areaMinutes: AreaMinutes | undefined;
   readonly label: string;
-  readonly wrappedAt: number | undefined;
 }) => {
   const drawnGroups = useMemo(() => drawnGroupsOf(block), [block]);
   const rows = useMemo(
@@ -291,7 +269,6 @@ export const TimelineDrawing = ({
     shown === undefined ? undefined : `${active?.row}:${active?.mark}`;
   usePlacedCard(drawing, card, ring, markId);
   const trackPx = useTrackWidth(drawing);
-  const step = labelStepOf(axis.hours, trackPx);
 
   let rowIndex = 0;
   const groups: Array<ReactNode> = drawnGroups.map((group, groupIndex) => {
@@ -302,12 +279,14 @@ export const TimelineDrawing = ({
       <div key={groupIndex}>
         <GroupHeading
           area={area}
-          group={group}
-          minutes={
+          aside={groupAsideOf(
+            groupIndex,
+            axis,
             areaLabel === undefined
               ? undefined
-              : areaMinutes?.areas.get(areaLabel)
-          }
+              : areaMinutes?.areas.get(areaLabel),
+          )}
+          group={group}
         />
         {group.rows.map((row) => {
           const index = rowIndex;
@@ -345,13 +324,10 @@ export const TimelineDrawing = ({
         {...marks.drawingHandlers}
       >
         <div aria-hidden={true}>
-          <Axis axis={axis} step={step} />
+          <Axis axis={axis} drawing={drawing} trackPx={trackPx} />
           <div className="relative">
             <Dividers dividers={dividers} />
             {groups}
-            {wrappedAt === undefined ? null : (
-              <WrapLine left={shareOf(wrappedAt, axis)} />
-            )}
           </div>
         </div>
         <span

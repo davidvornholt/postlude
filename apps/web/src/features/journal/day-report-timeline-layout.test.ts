@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
+  axisClockOf,
   axisLabelsOf,
   axisOf,
+  daySpanText,
   dividersOf,
+  instantAtShare,
   labelSpacingPx,
   labelStepOf,
   legendOf,
@@ -27,25 +30,42 @@ describe('the timeline axis', () => {
       hours: 9,
       offsetMinutes: 60,
       timeZone: undefined,
+      day: { from: Date.parse(at('08:10')), until: Date.parse(at('16:40')) },
     });
   });
 
-  it('reaches the whole hour after the report was written, when that is after the last mark', () => {
-    expect(axisOf(block, Date.parse(at('18:20')))).toMatchObject({
+  it('gives the day as recorded, until the report was written when that was on the day', () => {
+    expect(daySpanText(axis)).toBe('08:10–16:40');
+    const wrapped = axisOf(block, Date.parse(at('18:20')));
+    expect(wrapped && daySpanText(wrapped)).toBe('08:10–18:20');
+  });
+
+  it('ends when the report was written, where the record stops, and labels every hour before it', () => {
+    const wrapped = axisOf(block, Date.parse(at('18:20')));
+    expect(wrapped).toMatchObject({
       start: Date.parse(at('08:00')),
-      end: Date.parse(at('19:00')),
+      end: Date.parse(at('18:20')),
     });
-    expect(axisOf(block, Date.parse(at('18:00')))).toMatchObject({
-      end: Date.parse(at('19:00')),
-    });
-    expect(axisOf(block, Date.parse(at('12:00')))).toEqual(axis);
+    expect(wrapped?.hours).toBeCloseTo(10 + 1 / 3);
+    expect(
+      wrapped &&
+        axisLabelsOf(wrapped, 1)
+          .map(({ text }) => text)
+          .at(-1),
+    ).toBe('18:00');
   });
 
-  it('begins at the hour the report was written, when that is before the first mark', () => {
-    expect(axisOf(block, Date.parse(at('07:30')))).toMatchObject({
-      start: Date.parse(at('07:00')),
-      end: Date.parse(at('17:00')),
-    });
+  it('ends at the last mark should one run on past the time the report was written', () => {
+    const last = Math.max(
+      ...block.groups.flatMap((group) =>
+        group.rows.flatMap((row) =>
+          row.marks.map((mark) =>
+            Date.parse('at' in mark ? mark.at : mark.end),
+          ),
+        ),
+      ),
+    );
+    expect(axisOf(block, Date.parse(at('12:00')))?.end).toBe(last);
   });
 
   it('is an hour long for a single moment, and missing without marks', () => {
@@ -176,6 +196,13 @@ describe('the axis on the night the clocks go back', () => {
       placeOf({ kind: 'mail', at: secondTwo, mailbox: 'Work' }, clocksGoBack)
         .left,
     ).toBe(labels.at(4)?.left ?? Number.NaN);
+  });
+});
+
+describe('the time under a pointer', () => {
+  it('reads the clock time at a place on the axis', () => {
+    expect(axisClockOf(instantAtShare(50, axis), axis)).toBe('12:30');
+    expect(axisClockOf(instantAtShare(0, axis), axis)).toBe('08:00');
   });
 });
 

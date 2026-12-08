@@ -3,13 +3,16 @@
  * the block and the time the report was written, so the server and the
  * browser draw the same timeline.
  *
- * The axis runs in whole hours of the day's own clock, from the hour of the
- * first mark to the hour after the last, or after the time /wrap wrote the
- * report, when it wrote it before the day was over, so the line that marks
- * where the record stops falls on the axis. Each hour is labelled in the
- * journal's zone where the page knows it, so the night the clocks go back
- * shows 02:00 twice; without it, every hour takes the first mark's offset. A mark's place is a share of it, so
- * the drawing scales with its width. Its labels thin out to every second,
+ * The axis runs from the whole hour of the first mark on the day's own clock
+ * to the whole hour after the last. When /wrap wrote the report before the
+ * day was over, the record stops there, so the axis ends at that very time
+ * instead. The day as recorded, from its first mark to where the record
+ * stops, is given in words beside the first group's heading, so an empty end
+ * of the day isn't taken for an evening away. Each
+ * hour is labelled in the journal's zone where the page knows it, so the
+ * night the clocks go back shows 02:00 twice; without it, every hour takes
+ * the first mark's offset. A mark's place is a share of it, so the drawing
+ * scales with its width. Its labels thin out to every second,
  * third or fourth hour, and further, as the drawing narrows, so they never
  * run into each other.
  *
@@ -46,11 +49,18 @@ const percent = 100;
 export type TimelineAxis = {
   readonly start: number;
   readonly end: number;
+  /** The axis's length in hours, which may end part-way through one. */
   readonly hours: number;
   /** The offset the day's instants were written in, for its clock times. */
   readonly offsetMinutes: number;
   /** The journal's zone, which labels each hour at its own offset, where it is known. */
   readonly timeZone: string | undefined;
+  /**
+   * The day as recorded: from the start of its first mark until the report
+   * was written, when that was on the day itself, or else the end of its
+   * last mark.
+   */
+  readonly day: { readonly from: number; readonly until: number };
 };
 
 const startOf = (mark: TimelineMark): string =>
@@ -62,9 +72,8 @@ export const isPoint = (mark: TimelineMark): boolean => 'at' in mark;
 
 /**
  * The hours the block's marks fall in, or nothing for a timeline without
- * marks. Where the instant the report was written is given, the axis also
- * runs from its hour to the whole hour after it, so the line marking it never
- * sits on the axis's end.
+ * marks. Where the instant the report was written is given, the axis ends
+ * there, or at the end of the last mark, should one run on past it.
  */
 export const axisOf = (
   block: TimelineBlock,
@@ -88,22 +97,22 @@ export const axisOf = (
   }
   const offsetMinutes = offsetMinutesOf(first);
   const shift = offsetMinutes * millisecondsPerMinute;
-  const start =
-    Math.floor((Math.min(low, wrappedAt ?? low) + shift) / hourMs) * hourMs -
-    shift;
-  const end = Math.max(
-    start + hourMs,
-    Math.ceil((high + shift) / hourMs) * hourMs - shift,
+  const start = Math.floor((low + shift) / hourMs) * hourMs - shift;
+  const until = Math.max(high, wrappedAt ?? high);
+  const end =
     wrappedAt === undefined
-      ? Number.NEGATIVE_INFINITY
-      : Math.floor((wrappedAt + shift) / hourMs + 1) * hourMs - shift,
-  );
+      ? Math.max(
+          start + hourMs,
+          Math.ceil((high + shift) / hourMs) * hourMs - shift,
+        )
+      : Math.max(start + millisecondsPerMinute, until);
   return {
     start,
     end,
     hours: (end - start) / hourMs,
     offsetMinutes,
     timeZone,
+    day: { from: low, until },
   };
 };
 
@@ -159,19 +168,30 @@ export const labelStepOf = (hours: number, trackPx: number): number =>
 
 export type AxisLabel = { readonly left: number; readonly text: string };
 
+/** The clock time of an instant, as the axis labels its hours. */
+export const axisClockOf = (at: number, axis: TimelineAxis): string =>
+  axis.timeZone === undefined
+    ? clockAt(at, axis.offsetMinutes)
+    : clockTimeIn(new Date(at), axis.timeZone);
+
+/** The day as recorded, as its heading gives it: "08:31–22:00". */
+export const daySpanText = (axis: TimelineAxis): string =>
+  `${axisClockOf(axis.day.from, axis)}–${axisClockOf(axis.day.until, axis)}`;
+
+/** The instant at a place on the axis, in percent of its length. */
+export const instantAtShare = (share: number, axis: TimelineAxis): number =>
+  axis.start + (share / percent) * (axis.end - axis.start);
+
 /** The hours on the clock that are a multiple of the step, as labels. */
 export const axisLabelsOf = (
   axis: TimelineAxis,
   step: number,
 ): ReadonlyArray<AxisLabel> =>
-  Array.from({ length: axis.hours }, (_, hour) => axis.start + hour * hourMs)
-    .map((at) => ({
-      at,
-      text:
-        axis.timeZone === undefined
-          ? clockAt(at, axis.offsetMinutes)
-          : clockTimeIn(new Date(at), axis.timeZone),
-    }))
+  Array.from(
+    { length: Math.ceil(axis.hours) },
+    (_, hour) => axis.start + hour * hourMs,
+  )
+    .map((at) => ({ at, text: axisClockOf(at, axis) }))
     .filter(({ text }) => Number(text.slice(0, 2)) % step === 0)
     .map(({ at, text }) => ({ left: shareOf(at, axis), text }));
 
