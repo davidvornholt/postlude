@@ -4,9 +4,7 @@
  * kinds of event, grouped as /wrap grouped them. Every mark is placed
  * in percent of the axis, so the drawing follows its width, and the axis
  * labels as many hours as fit. Where a part begins, a dashed line runs down
- * through every row, and where the report was written, if on the day itself,
- * a solid one does. A heading that names an area gives its
- * screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
+ * through every row. A heading that names an area gives its screen time. Each row is drawn by `day-report-timeline-row.tsx`, and the
  * axis, with the time under a resting pointer, by
  * `day-report-timeline-axis.tsx`.
  *
@@ -36,7 +34,6 @@ import {
   type AreaMinutes,
   dividersOf,
   groupAreaOf,
-  shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
@@ -50,7 +47,6 @@ import {
   areaFillOf,
   percentText,
   rowGridClass,
-  wrapLineClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
 import { usePointerTime } from './use-pointer-time.ts';
@@ -109,19 +105,6 @@ const Dividers = ({
           style={{ left: percentText(left) }}
         />
       ))}
-    </span>
-  </div>
-);
-
-const WrapLine = ({ left }: { readonly left: number }) => (
-  <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
-    <span />
-    <span className="relative self-stretch">
-      <span
-        className={wrapLineClass}
-        // biome-ignore lint/nursery/noInlineStyles: the line's place on the axis is data.
-        style={{ left: percentText(left) }}
-      />
     </span>
   </div>
 );
@@ -224,13 +207,11 @@ export const TimelineDrawing = ({
   axis,
   areaMinutes,
   label,
-  wrappedAt,
 }: {
   readonly block: TimelineBlock;
   readonly axis: TimelineAxis;
   readonly areaMinutes: AreaMinutes | undefined;
   readonly label: string;
-  readonly wrappedAt: number | undefined;
 }) => {
   const drawnGroups = useMemo(() => drawnGroupsOf(block), [block]);
   const rows = useMemo(
@@ -326,9 +307,6 @@ export const TimelineDrawing = ({
           <div className="relative">
             <Dividers dividers={dividers} />
             {groups}
-            {wrappedAt === undefined ? null : (
-              <WrapLine left={shareOf(wrappedAt, axis)} />
-            )}
           </div>
         </div>
         <span

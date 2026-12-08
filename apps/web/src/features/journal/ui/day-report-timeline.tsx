@@ -8,8 +8,7 @@
  * color.
  *
  * When /wrap wrote the report before the day was over, the record stops
- * there, so a line marks that time down through the drawing and the legend
- * names it, and an empty end of the day isn't taken for an evening away.
+ * there, so the axis ends at that time (`axisOf`) and the legend says so.
  *
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
@@ -35,7 +34,7 @@ import {
 import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
 import type { BlockProps } from './day-report-blocks.tsx';
 import { ReportHeading } from './day-report-text.tsx';
-import { markClass, wrapLineClass } from './day-report-timeline-classes.ts';
+import { markClass } from './day-report-timeline-classes.ts';
 import { TimelineDrawing } from './day-report-timeline-drawing.tsx';
 import { JournalIconButton } from './journal-icon-button.tsx';
 import { useTimelineWidth } from './use-timeline-width.ts';
@@ -132,7 +131,6 @@ export const TimelineView = ({
               axis={axis}
               block={block}
               label={`${block.heading}: a drawing of the day by the hour${wrapped === undefined ? '' : `, until ${wrapped.clock}, when the report was written`}`}
-              wrappedAt={wrappedAt}
             />
             {areaLegend.length === 0 ? null : (
               <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
@@ -161,10 +159,7 @@ export const TimelineView = ({
               ))}
               {wrapped === undefined ? null : (
                 <li className={legendItemClass}>
-                  <span className="relative inline-block h-[18px] w-4 shrink-0">
-                    <span className={`left-1/2 ${wrapLineClass}`} />
-                  </span>
-                  {`Report written at ${wrapped.clock}`}
+                  {`Ends at ${wrapped.clock}, when the report was written`}
                 </li>
               )}
             </ul>

@@ -1,8 +1,11 @@
 /**
  * The timeline's axis: the day's hours above the tracks, and the time under
  * a resting pointer (`use-pointer-time.ts`), so the time of any place, such
- * as a line down through the rows, can be read where the hours are. The
- * pointer's time covers the hours it would run into.
+ * as a line down through the rows or the axis's end, can be read where the
+ * hours are. The pointer's time is drawn like a mark's card and covers the
+ * hours it would run into. An hour too close to an axis that ends part-way
+ * through one, when the report was written, isn't labelled, so its label
+ * never runs past the end.
  */
 
 import {
@@ -27,15 +30,24 @@ const pointerTimeLeftPx = (share: number, trackPx: number): number =>
     Math.max(0, trackPx - pointerTimePx),
   );
 
-/** Whether an hour's label, placed as the axis places it, runs into the pointer's time. */
-const coveredBy = (
+/**
+ * Whether an hour's label, placed as the axis places it, would run past the
+ * axis's end or into the pointer's time.
+ */
+const hiddenLabel = (
   hourLeft: number,
-  timeLeftPx: number,
   trackPx: number,
+  timeLeftPx: number | undefined,
 ): boolean => {
   const from =
     hourLeft === 0 ? 0 : (hourLeft / percent) * trackPx - hourLabelPx / 2;
-  return from < timeLeftPx + pointerTimePx && from + hourLabelPx > timeLeftPx;
+  const to = from + hourLabelPx;
+  return (
+    to > trackPx ||
+    (timeLeftPx !== undefined &&
+      from < timeLeftPx + pointerTimePx &&
+      to > timeLeftPx)
+  );
 };
 
 /** The axis at the tracks' measured width, which says how many hours it labels. */
@@ -56,10 +68,10 @@ export const Axis = ({
   return (
     <div className={rowGridClass}>
       <span />
-      <span className="relative block h-4 text-[11px] text-ink-muted tabular-nums">
+      <span className="relative block h-4 text-[11px] text-ink-muted tabular-nums leading-4">
         {axisLabelsOf(axis, step).map((label, labelIndex) => (
           <span
-            className={`absolute top-0 ${label.left === 0 ? '' : '-translate-x-1/2'} ${timeLeftPx !== undefined && coveredBy(label.left, timeLeftPx, trackPx) ? 'invisible' : ''}`}
+            className={`absolute top-0 ${label.left === 0 ? '' : '-translate-x-1/2'} ${hiddenLabel(label.left, trackPx, timeLeftPx) ? 'invisible' : ''}`}
             // biome-ignore lint/suspicious/noArrayIndexKey: a day from 04:00 to 04:00 labels 04:00 twice.
             key={labelIndex}
             // biome-ignore lint/nursery/noInlineStyles: a label's place on the axis is data.
@@ -70,7 +82,7 @@ export const Axis = ({
         ))}
         {pointerShare === undefined || timeLeftPx === undefined ? null : (
           <span
-            className="absolute top-0 w-10 text-center text-ink"
+            className="absolute top-0 w-10 bg-ink text-center text-background"
             // biome-ignore lint/nursery/noInlineStyles: the pointer's place on the axis is data.
             style={{ left: `${timeLeftPx}px` }}
           >

@@ -35,8 +35,8 @@ import { signIn } from './sign-in.ts';
 const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
 const landedPullRequest = /Landed postlude #\d+: /u;
-/** The time under a pointer a pixel right of the line at 23:00. */
-const lineTime = /^23:0\d$/u;
+/** The time under a pointer a pixel before the axis's end at 23:00. */
+const endTime = /^(?:22:5\d|23:00)$/u;
 /** A corner of the window, away from the drawing. */
 const awayPx = 4;
 /** Longer than a card stays once the pointer has left it and its mark. */
@@ -62,29 +62,24 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
     "The day in parts describes the day in words. Use the arrow keys to read the timeline's marks one at a time.",
   );
   await expect(page.getByText(unknownBlockText)).toBeVisible();
-  // /wrap wrote the report at 23:00 on the day itself, so a line and the
-  // legend mark where the record stops.
+  // /wrap wrote the report at 23:00 on the day itself, so the axis ends
+  // there, where the record stops, and the legend says so.
   await expect(drawingOf(page)).toHaveAccessibleName(
     'Timeline: a drawing of the day by the hour, until 23:00, when the report was written',
   );
-  await expect(page.getByText('Report written at 23:00')).toBeVisible();
-  // The line falls between the 22:00 label and the axis's end at midnight.
-  const wrapLine = drawingOf(page).locator('span.border-l.border-ink-muted');
-  await wrapLine.scrollIntoViewIfNeeded();
-  const line = await wrapLine.boundingBox();
-  const tenPm = await drawingOf(page)
-    .getByText('22:00', { exact: true })
-    .boundingBox();
-  const drawing = await drawingOf(page).boundingBox();
-  expect(line?.height ?? 0).toBeGreaterThan(100);
-  expect(line?.x ?? 0).toBeGreaterThan((tenPm?.x ?? 0) + (tenPm?.width ?? 0));
-  expect(line?.x ?? 0).toBeLessThan(
-    (drawing?.x ?? 0) + (drawing?.width ?? 0) - 10,
+  await expect(
+    page.getByText('Ends at 23:00, when the report was written'),
+  ).toBeVisible();
+  // A pointer resting at the tracks' end reads the time there on the axis,
+  // and the time goes when the pointer leaves the drawing.
+  const track = drawingOf(page).locator('[data-track]').first();
+  await track.scrollIntoViewIfNeeded();
+  const trackBox = await track.boundingBox();
+  const pointerTime = drawingOf(page).getByText(endTime);
+  await page.mouse.move(
+    (trackBox?.x ?? 0) + (trackBox?.width ?? 0) - 1,
+    (trackBox?.y ?? 0) + (trackBox?.height ?? 0) / 2,
   );
-  // A pointer resting on the line reads its time on the axis, and the time
-  // goes when the pointer leaves the drawing.
-  const pointerTime = drawingOf(page).getByText(lineTime);
-  await page.mouse.move((line?.x ?? 0) + 1, (line?.y ?? 0) + 4);
   await expect(pointerTime).toBeVisible();
   await page.mouse.move(awayPx, awayPx);
   await expect(pointerTime).toBeHidden();
