@@ -179,6 +179,9 @@ const fieldGeometry = (passage: playwright.Locator) =>
     scrollHeight: element.scrollHeight,
   }));
 
+/** The day's two places to write, without On this day beside them. */
+const writingRegions = /^(?:Morning scripture|Evening)$/u;
+
 /** Keeps the page's scripts from loading, so it stays as the server drew it. */
 const withoutScripts = (route: playwright.Route) =>
   route.request().resourceType() === 'script'
@@ -197,9 +200,14 @@ test('the first paint sets the writing as the live page does, a long topic wraps
   await page.goto(`/day/${date}`);
   const passage = field(page, 'Passage or topic');
   const firstPaint = await fieldGeometry(passage);
-  // The prompts wear the prose recipe too, but stand beside the writing.
+  // The prompts wear the prose recipe too, but stand beside the writing. On
+  // this day may show another journey's day of an earlier year in it as well.
   expect(
-    await writingSettings(page.locator('.journal-prose:not([aria-hidden])')),
+    await writingSettings(
+      page
+        .getByRole('region', { name: writingRegions })
+        .locator('.journal-prose:not([aria-hidden])'),
+    ),
   ).toEqual(expectedSettings);
   await page.unroute('**/*', withoutScripts);
 
