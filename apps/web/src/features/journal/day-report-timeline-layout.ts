@@ -6,7 +6,9 @@
  * The axis runs in whole hours of the day's own clock, from the hour of the
  * first mark to the hour after the last, or after the time /wrap wrote the
  * report, when it wrote it before the day was over, so the line that marks
- * where the record stops falls on the axis. A mark's place is a share of it, so
+ * where the record stops falls on the axis. Each hour is labelled in the
+ * journal's zone where the page knows it, so the night the clocks go back
+ * shows 02:00 twice; without it, every hour takes the first mark's offset. A mark's place is a share of it, so
  * the drawing scales with its width. Its labels thin out to every second,
  * third or fourth hour, and further, as the drawing narrows, so they never
  * run into each other.
@@ -26,6 +28,7 @@
  * `day-report-timeline-rows.ts`.
  */
 
+import { clockTimeIn } from './clock-time.ts';
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
 import { drawnGroupsOf } from './day-report-timeline-rows.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
@@ -46,6 +49,8 @@ export type TimelineAxis = {
   readonly hours: number;
   /** The offset the day's instants were written in, for its clock times. */
   readonly offsetMinutes: number;
+  /** The journal's zone, which labels each hour at its own offset, where it is known. */
+  readonly timeZone: string | undefined;
 };
 
 const startOf = (mark: TimelineMark): string =>
@@ -64,6 +69,7 @@ export const isPoint = (mark: TimelineMark): boolean => 'at' in mark;
 export const axisOf = (
   block: TimelineBlock,
   wrappedAt?: number,
+  timeZone?: string,
 ): TimelineAxis | undefined => {
   let first: string | undefined;
   let low = Number.POSITIVE_INFINITY;
@@ -92,7 +98,13 @@ export const axisOf = (
       ? Number.NEGATIVE_INFINITY
       : Math.floor((wrappedAt + shift) / hourMs + 1) * hourMs - shift,
   );
-  return { start, end, hours: (end - start) / hourMs, offsetMinutes };
+  return {
+    start,
+    end,
+    hours: (end - start) / hourMs,
+    offsetMinutes,
+    timeZone,
+  };
 };
 
 /** Where an instant falls on the axis, in percent of its length. */
@@ -153,7 +165,13 @@ export const axisLabelsOf = (
   step: number,
 ): ReadonlyArray<AxisLabel> =>
   Array.from({ length: axis.hours }, (_, hour) => axis.start + hour * hourMs)
-    .map((at) => ({ at, text: clockAt(at, axis.offsetMinutes) }))
+    .map((at) => ({
+      at,
+      text:
+        axis.timeZone === undefined
+          ? clockAt(at, axis.offsetMinutes)
+          : clockTimeIn(new Date(at), axis.timeZone),
+    }))
     .filter(({ text }) => Number(text.slice(0, 2)) % step === 0)
     .map(({ at, text }) => ({ left: shareOf(at, axis), text }));
 

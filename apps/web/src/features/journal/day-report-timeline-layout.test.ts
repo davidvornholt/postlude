@@ -26,6 +26,7 @@ describe('the timeline axis', () => {
       end: Date.parse(at('17:00')),
       hours: 9,
       offsetMinutes: 60,
+      timeZone: undefined,
     });
   });
 
@@ -122,6 +123,59 @@ describe('the timeline axis', () => {
       : [];
     expect(texts.at(0)).toBe('04:00');
     expect(texts.at(-1)).toBe('04:00');
+  });
+});
+
+describe('the axis on the night the clocks go back', () => {
+  it('labels each hour in the journal’s zone, so 02:00 comes twice and a mark at the second sits under it', () => {
+    const secondTwo = '2026-10-25T02:00:00+01:00';
+    const clocksGoBack = axisOf(
+      {
+        kind: 'timeline',
+        heading: 'Timeline',
+        groups: [
+          {
+            title: 'Mail',
+            rows: [
+              {
+                label: 'Work',
+                marks: [
+                  {
+                    kind: 'mail',
+                    at: '2026-10-24T23:00:00+02:00',
+                    mailbox: 'Work',
+                  },
+                  { kind: 'mail', at: secondTwo, mailbox: 'Work' },
+                  {
+                    kind: 'mail',
+                    at: '2026-10-25T03:30:00+01:00',
+                    mailbox: 'Work',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      undefined,
+      'Europe/Berlin',
+    );
+    if (clocksGoBack === undefined) {
+      throw new Error('The timeline has marks, so it has an axis.');
+    }
+    const labels = axisLabelsOf(clocksGoBack, 1);
+    expect(labels.map(({ text }) => text)).toEqual([
+      '23:00',
+      '00:00',
+      '01:00',
+      '02:00',
+      '02:00',
+      '03:00',
+    ]);
+    expect(
+      placeOf({ kind: 'mail', at: secondTwo, mailbox: 'Work' }, clocksGoBack)
+        .left,
+    ).toBe(labels.at(4)?.left ?? Number.NaN);
   });
 });
 

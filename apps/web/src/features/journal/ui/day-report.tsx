@@ -206,6 +206,7 @@ export const DayReport = ({
                 areaMinutes={areaMinutesOf(wrap.dayMetrics)}
                 document={document}
                 onWideChange={setWide}
+                timeZone={timeZone}
                 wide={wide}
                 wrapped={wrapTimeOf(wrap, timeZone)}
               />
