@@ -223,6 +223,7 @@ export const DayReport = ({
           </RowHeading>
         }
         sunken={!closed || shown}
+        wide={wide && shown}
       >
         {closed ? (
           <FoldedReportLine {...line} opening={openingOf(document)} />
