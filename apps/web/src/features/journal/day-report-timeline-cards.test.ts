@@ -128,6 +128,23 @@ describe('a screen-time card', () => {
   });
 });
 
+describe('a card for a mark shorter than a minute', () => {
+  it('gives one clock time and under a minute for a stretch shorter than a minute', () => {
+    const blip = rowOf('Screen time', [
+      {
+        kind: 'screen',
+        start: '2026-10-29T13:46:10+01:00',
+        end: '2026-10-29T13:46:30+01:00',
+        minutes: 0,
+      },
+    ]);
+    expect(cardFor(blip, 0, ['Code'])).toEqual({
+      title: 'Screen time · No area',
+      lines: ['13:46 · under 1 min on screen'],
+    });
+  });
+});
+
 describe('the other cards', () => {
   const thread: TimelineRow = {
     label: 'Parser refactor',

@@ -26,6 +26,9 @@ describe('report values as text', () => {
     expect(
       clockRange('2026-10-29T09:05:00+01:00', '2026-10-29T10:00:00+01:00'),
     ).toBe('09:05–10:00');
+    expect(
+      clockRange('2026-10-29T13:46:10+01:00', '2026-10-29T13:46:40+01:00'),
+    ).toBe('13:46');
   });
 
   it('reads the offset of an instant in minutes east of UTC', () => {
