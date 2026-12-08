@@ -20,14 +20,14 @@
  * The legend explains only what the drawing doesn't name: the areas no
  * group's heading names, with time in no area, and the kinds of mark that
  * share a row with another kind or sit in a row that names an area, such as
- * a task's, whose label doesn't say who did the work. Any other row of one
- * kind, such as the pull requests, says what its marks are in its label.
- * Each area's screen time, from the day's metrics, stands beside its name,
- * in the heading or the legend. Which rows the drawing shows, and in how
- * many lanes, is in `day-report-timeline-rows.ts`.
+ * a task's, whose label doesn't say who did the work. Each area's screen
+ * time, from the day's metrics, stands beside its name, in the heading or the
+ * legend. Which rows the drawing shows, and in how many lanes, is in
+ * `day-report-timeline-rows.ts`.
  */
 
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
+import { drawnGroupsOf } from './day-report-timeline-rows.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
 import type {
   TimelineBlock,
@@ -183,13 +183,14 @@ export const legendKindOf = (mark: TimelineMark): LegendKind | undefined => {
 
 /**
  * The kinds of mark the legend explains, in its order: those that share a row
- * with another kind or sit in a row that names an area.
+ * with another kind or sit in a row that names an area, among the marks the
+ * drawing shows.
  */
 export const legendOf = (
   block: TimelineBlock,
 ): ReadonlyArray<readonly [LegendKind, string]> => {
   const explained = new Set(
-    block.groups.flatMap((group) =>
+    drawnGroupsOf(block).flatMap((group) =>
       group.rows.flatMap((row) => {
         const kinds = new Set(
           row.marks.flatMap((mark) => legendKindOf(mark) ?? []),
