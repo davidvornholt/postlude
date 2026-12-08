@@ -5,8 +5,10 @@
  * them late.
  */
 
+import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
+import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import {
   answeredCalls,
   choose,
@@ -35,6 +37,27 @@ const fromFirstRating = (calls: ReadonlyArray<string>) =>
     ),
   );
 
+/**
+ * Goes back to the day, which the router shows as it held it while it reads
+ * the evening again in the background, and waits for that read to land. The
+ * read waits for no call of the day, so on a slow machine it could otherwise
+ * land between the calls the journey lets through next.
+ */
+const comeBack = async (
+  page: playwright.Page,
+  day: JournalDate,
+  calls: ReadonlyArray<string>,
+): Promise<void> => {
+  const readsBefore = calls.filter((call) => call === 'read').length;
+  await page.goBack();
+  await expect(
+    page.getByRole('heading', { level: 1, name: headingOf(day) }),
+  ).toBeVisible();
+  await expect
+    .poll(() => calls.filter((call) => call === 'read').length)
+    .toBe(readsBefore + 1);
+};
+
 test('a rating chosen after coming back to the day outlasts the ones before it', async ({
   page,
 }, testInfo) => {
@@ -51,10 +74,7 @@ test('a rating chosen after coming back to the day outlasts the ones before it',
   await expect(
     page.getByRole('heading', { level: 1, name: headingOf(neighbourOf(day)) }),
   ).toBeVisible();
-  await page.goBack();
-  await expect(
-    page.getByRole('heading', { level: 1, name: headingOf(day) }),
-  ).toBeVisible();
+  await comeBack(page, day, calls);
   await choose(page, 'Energy', 'Drained');
   await okay.releaseAll();
 
@@ -90,10 +110,7 @@ test('coming back to a day shows the calls that landed while it was read again',
   await expect(
     page.getByRole('heading', { level: 1, name: headingOf(neighbourOf(day)) }),
   ).toBeVisible();
-  await page.goBack();
-  await expect(
-    page.getByRole('heading', { level: 1, name: headingOf(day) }),
-  ).toBeVisible();
+  await comeBack(page, day, calls);
   await okay.releaseAll();
 
   await expect(closedLine(page)).toBeVisible();
