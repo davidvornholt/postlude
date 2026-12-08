@@ -154,3 +154,67 @@ test("a mark's card never stays after a click, and a tapped one goes on scroll",
   await (hasTouch ? tapAMarkAndScroll(page) : clickAMark(page));
   await expect(markCard(page)).toBeHidden();
 });
+
+/**
+ * Has the page press Escape in the moment `shown` turns visible, right after
+ * the render that showed it and before React runs that render's ordinary
+ * effects, and resolves once it did. A reader quick on the key, or a busy
+ * phone, gets there in that moment too.
+ */
+const escapeOnceShown = async (
+  shown: playwright.Locator,
+): Promise<() => Promise<void>> => {
+  const element = await shown.elementHandle();
+  // Wrapped, so that Playwright hands back the promise instead of awaiting it.
+  const pressed = await element.evaluateHandle((watched) => ({
+    done: new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (watched.checkVisibility({ visibilityProperty: true })) {
+          observer.disconnect();
+          (document.activeElement ?? document.body).dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'Escape',
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          resolve();
+        }
+      });
+      observer.observe(watched, { attributes: true });
+    }),
+  }));
+  return async () => {
+    await pressed.evaluate(({ done }) => done);
+  };
+};
+
+test("Escape the moment a pointer shows a mark's card or a tip closes only it", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(wideScreen);
+  await openReport(page, '2020-08-24');
+
+  const card = markCard(page);
+  const mark = markAt(page, 0, 1);
+  await mark.scrollIntoViewIfNeeded();
+  const onMark = await middleOf(mark);
+  const cardEscaped = await escapeOnceShown(card);
+  await page.mouse.move(onMark.x, onMark.y);
+  await cardEscaped();
+  await expect(card).toBeHidden();
+  await expect(page).toHaveURL(dayPath('2020-08-24'));
+
+  await page.mouse.move(awayPx, awayPx);
+  const tip = page
+    .getByRole('tooltip', { includeHidden: true })
+    .filter({ hasText: widen.name });
+  const onControl = await middleOf(page.getByRole('button', widen));
+  const tipEscaped = await escapeOnceShown(tip);
+  await page.mouse.move(onControl.x, onControl.y);
+  await tipEscaped();
+  await expect(tip).toBeHidden();
+  await expect(page).toHaveURL(dayPath('2020-08-24'));
+});
