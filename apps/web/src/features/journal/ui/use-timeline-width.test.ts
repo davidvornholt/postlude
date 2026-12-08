@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { wideFigureOf } from './use-timeline-width.ts';
+import { wideSpanOf } from './use-timeline-width.ts';
 
 /** A screen scaled by 5/3, as the browser reports it. */
 const fiveThirds = Math.fround(5 / 3);
@@ -12,9 +12,9 @@ const onDevicePixels = (px: number, ratio: number): boolean =>
 describe('the wide timeline’s place', () => {
   it('reaches from the margin at the window’s left to the margin at its right', () => {
     expect(
-      wideFigureOf({
-        slotLeft: 400,
-        slotWidth: 640,
+      wideSpanOf({
+        left: 400,
+        width: 640,
         window: 1440,
         margin,
         pixelRatio: 1,
@@ -23,9 +23,9 @@ describe('the wide timeline’s place', () => {
   });
 
   it('reaches out further on the side with more room', () => {
-    const { shift, width } = wideFigureOf({
-      slotLeft: 600,
-      slotWidth: 640,
+    const { shift, width } = wideSpanOf({
+      left: 600,
+      width: 640,
       window: 1728,
       margin,
       pixelRatio: 1,
@@ -39,9 +39,9 @@ describe('the wide timeline’s place', () => {
     for (const pixelRatio of [1, 1.25, 1.5, fiveThirds, 2]) {
       for (const window of [1280, 1400, 1728, 2560]) {
         const slotLeft = (window - 640) / 2 + 0.4;
-        const { shift, width } = wideFigureOf({
-          slotLeft,
-          slotWidth: 640,
+        const { shift, width } = wideSpanOf({
+          left: slotLeft,
+          width: 640,
           window,
           margin,
           pixelRatio,
@@ -54,9 +54,9 @@ describe('the wide timeline’s place', () => {
 
   it('is never narrower than the slot, nor left of where the slot already is', () => {
     expect(
-      wideFigureOf({
-        slotLeft: 16,
-        slotWidth: 311,
+      wideSpanOf({
+        left: 16,
+        width: 311,
         window: 343,
         margin,
         pixelRatio: 3,
@@ -66,9 +66,9 @@ describe('the wide timeline’s place', () => {
 
   it('takes a ratio it cannot use as one', () => {
     expect(
-      wideFigureOf({
-        slotLeft: 400,
-        slotWidth: 640,
+      wideSpanOf({
+        left: 400,
+        width: 640,
         window: 1440,
         margin,
         pixelRatio: 0,
