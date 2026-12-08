@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { scan } from './pages.ts';
 import { signIn } from './sign-in.ts';
 import {
+  allSaved,
   field,
   opacityOf,
   openDay,
@@ -203,12 +204,20 @@ test('a save that fails while the writer types brings its state into sight, in t
   await expect.poll(() => opacityOf(retry)).toBe(1);
   await expect(notes).toBeFocused();
   // And typing on does not send it away again.
+  const failedSaves = saves.count();
   await page.keyboard.type(' More.');
   expect(await opacityOf(retry)).toBe(1);
   await scan(page);
 
+  // The words typed on go out by themselves after a pause. Let through, that
+  // save would store them and leave nothing to try again, so it fails first.
+  await expect.poll(saves.count).toBeGreaterThan(failedSaves);
+  await expect(retry).toBeVisible();
   saves.next('pass');
   await retry.click();
+  // The retry has to land before the evening's save is turned away, or that
+  // save could turn away the retry instead.
+  await expect(allSaved(page)).toBeVisible();
   await expect(retry).toHaveCount(0);
 
   saves.next('fail');
