@@ -68,20 +68,31 @@ export const RowColumns = (props: RowGridProps) => (
  * columns by its padding, so the row's name and content stay in line with the
  * rows around it, and on a phone it runs edge to edge. What is given as
  * `below` spans both columns inside the panel.
+ *
+ * Wide, the panel's background reaches out to where the report's wide
+ * timeline puts it (`use-timeline-width.ts`), while its content keeps its
+ * place, so the timeline never runs off the panel onto the room.
  */
 export const PanelRow = ({
   sunken,
+  wide,
   below,
   ...grid
 }: RowGridProps & {
   readonly sunken: boolean;
+  readonly wide: boolean;
   readonly below?: ReactNode;
 }) => (
   <PageFrame>
     <div className={rowInset}>
       <div
-        className={`-mx-5 px-5 transition-colors duration-200 ease-standard motion-reduce:transition-none sm:-mx-7 sm:px-7 md:max-w-[54rem] ${sunken ? 'bg-room-sunken' : ''}`}
+        className="group/panel relative isolate -mx-5 px-5 sm:-mx-7 sm:px-7 md:max-w-[54rem]"
+        data-wide-panel={true}
       >
+        <div
+          aria-hidden={true}
+          className={`absolute inset-y-0 left-0 -z-10 w-full transition-colors duration-200 ease-standard group-data-timeline-moving/panel:motion-safe:transition-[left,width,background-color] group-data-timeline-moving/panel:motion-safe:duration-300 motion-reduce:transition-none ${sunken ? 'bg-room-sunken' : ''} ${wide ? 'lg:left-(--panel-shift) lg:w-(--panel-wide)' : ''}`}
+        />
         <RowGrid {...grid} />
         {below}
       </div>

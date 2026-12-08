@@ -1,7 +1,8 @@
 /**
  * The report's timeline widens past the text column to the window, less an
  * even margin, on the screens and scale factors David reads it at, keeps the
- * text column still while it does, and moves in one steady motion.
+ * text column still while it does, and moves in one steady motion. The
+ * report's panel widens with it, so the timeline never runs off the panel.
  */
 
 import type * as playwright from '@playwright/test';
@@ -10,6 +11,7 @@ import { expect, test as it, test } from '@playwright/test';
 import {
   figureOf,
   openReport,
+  panelOf,
   type Span,
   scrollsSideways,
   slotOf,
@@ -19,8 +21,10 @@ import {
 import { type Sample, startRecording, stopRecording } from './report-motion.ts';
 import { signIn } from './sign-in.ts';
 
-/** The room the wide timeline leaves at each side of the window: the page's 2rem. */
+/** The room the wide panel leaves at each side of the window: the page's 2rem. */
 const marginPx = 32;
+/** The panel's padding at `sm` and wider, sm:px-7, which the wide figure keeps inside the panel. */
+const panelPaddingPx = 28;
 /** The widths David reads the report at, and the device scale factors of his screens. */
 const screenWidths = [1280, 1400, 1728, 2560] as const;
 const deviceScaleFactors = [1, 1.5, 5 / 3] as const;
@@ -66,11 +70,18 @@ const expectWide = async (
   const window = await page.evaluate(
     () => document.documentElement.clientWidth,
   );
+  const panel = await spanOf(panelOf(page));
   const figure = await spanOf(figureOf(page));
-  expect(Math.abs(figure.left - marginPx)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(window - marginPx - figure.right)).toBeLessThanOrEqual(0.5);
-  expect(onDevicePixel(figure.left, ratio)).toBe(true);
-  expect(onDevicePixel(figure.right, ratio)).toBe(true);
+  const figureMargin = marginPx + panelPaddingPx;
+  expect(Math.abs(panel.left - marginPx)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(window - marginPx - panel.right)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(figure.left - figureMargin)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(window - figureMargin - figure.right)).toBeLessThanOrEqual(
+    0.5,
+  );
+  for (const edge of [panel.left, panel.right, figure.left, figure.right]) {
+    expect(onDevicePixel(edge, ratio)).toBe(true);
+  }
   expect(await scrollsSideways(page)).toBe(false);
 };
 
@@ -142,9 +153,10 @@ test('the timeline stays wide until the page is left, and opens in the column ag
   await expectInColumn(page);
 });
 
-/** Marks the text column's parts around the timeline, and its figure, for recording. */
+/** Marks the panel's background, the text column's parts around the timeline, and its figure, for recording. */
 const watch = async (page: playwright.Page): Promise<void> => {
   for (const locator of [
+    panelOf(page),
     page.getByRole('heading', { name: 'The day in parts', exact: true }),
     page.getByRole('heading', { name: 'Timeline', exact: true }),
     figureOf(page),
@@ -165,9 +177,9 @@ const motionOfPress = async (
   return page.evaluate(stopRecording);
 };
 
-/** In document order the figure comes third, after the two headings above it. */
+/** In document order the panel's background comes first, and the figure after the two headings above it. */
 const figureIn = ({ spans }: Sample): Span => {
-  const [, , figure] = spans;
+  const [, , , figure] = spans;
   if (figure === undefined) {
     throw new Error('The figure was not recorded.');
   }
@@ -177,9 +189,23 @@ const figureIn = ({ spans }: Sample): Span => {
 const expectStillText = (samples: ReadonlyArray<Sample>): void => {
   expect(samples.length).toBeGreaterThan(4);
   const text = samples.map(({ spans }) =>
-    JSON.stringify([spans[0], spans[1], spans[3]]),
+    JSON.stringify([spans[1], spans[2], spans[4]]),
   );
   expect(new Set(text).size).toBe(1);
+};
+
+/** In every frame the panel's background reaches its padding past the figure at each side. */
+const expectPanelAroundFigure = (samples: ReadonlyArray<Sample>): void => {
+  for (const sample of samples) {
+    const [panel] = sample.spans;
+    const figure = figureIn(sample);
+    expect(
+      Math.abs((panel?.left ?? 0) - (figure.left - panelPaddingPx)),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((panel?.right ?? 0) - (figure.right + panelPaddingPx)),
+    ).toBeLessThanOrEqual(1);
+  }
 };
 
 const widthsOf = (samples: ReadonlyArray<Sample>): ReadonlyArray<number> => [
@@ -223,12 +249,14 @@ test('the timeline widens and narrows in one steady motion while the text keeps 
   const widening = await motionOfPress(page);
   expectSteadyMotion(widening, 'out');
   expectStillText(widening);
+  expectPanelAroundFigure(widening);
   await expectWide(page, ratio);
   const wide = await spanOf(figureOf(page));
 
   const narrowing = await motionOfPress(page);
   expectSteadyMotion(narrowing, 'in');
   expectStillText(narrowing);
+  expectPanelAroundFigure(narrowing);
   await expectInColumn(page);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });

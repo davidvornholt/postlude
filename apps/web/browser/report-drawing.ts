@@ -180,6 +180,10 @@ export const liveRegion = (page: playwright.Page): playwright.Locator =>
 export const figureOf = (page: playwright.Page): playwright.Locator =>
   drawingOf(page).locator('xpath=../..');
 
+/** The background of the report's sunken panel, which widens with the figure. */
+export const panelOf = (page: playwright.Page): playwright.Locator =>
+  page.locator('[data-wide-panel] > [aria-hidden="true"]');
+
 /** The figure's place in the text column, which never moves. */
 export const slotOf = (page: playwright.Page): playwright.Locator =>
   drawingOf(page).locator('xpath=../../..');
