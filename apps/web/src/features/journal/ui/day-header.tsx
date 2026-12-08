@@ -47,7 +47,7 @@ const holdsEscape = [
 
 /**
  * A dialog, which Escape closes first. A control's tip and a timeline mark's
- * card close on Escape too, and say so by preventing its default.
+ * card close on Escape too, and take it (`escape-claim.ts`).
  */
 const closesOnEscape = 'dialog[open]';
 

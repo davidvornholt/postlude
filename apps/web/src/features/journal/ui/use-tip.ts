@@ -22,6 +22,8 @@ import {
   useState,
 } from 'react';
 
+import { claimEscape } from './escape-claim.ts';
+
 type ShownBy = 'pointer' | 'touch' | 'keyboard';
 
 const canHover = (): boolean => matchMedia('(hover: hover)').matches;
@@ -43,9 +45,7 @@ const useTipDismissal = (
     };
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') {
-        // The tip takes this Escape, so the day doesn't also go back to its
-        // month.
-        event.preventDefault();
+        claimEscape(event);
         hide();
       }
     };
@@ -113,7 +113,7 @@ export const useTip = () => {
     },
     onKeyDown: (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && shownBy !== undefined) {
-        event.preventDefault();
+        claimEscape(event);
         hide();
       }
     },
