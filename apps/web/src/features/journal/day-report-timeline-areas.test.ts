@@ -70,6 +70,28 @@ describe('the rows drawn', () => {
     ).toEqual([{ title: 'Day', rows: [screen, code] }]);
   });
 
+  it('keeps a task whose stretches have no whole minute each but whose total does, so its area’s rows still add up', () => {
+    const visit = (clock: string, seconds: string) =>
+      ({
+        kind: 'screen',
+        start: at(clock),
+        end: `2026-10-29T${clock}:${seconds}+01:00`,
+        minutes: 0,
+      }) as const;
+    const glance: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      total: { minutes: 1 },
+      marks: [visit('09:00', '25'), visit('14:00', '25')],
+    };
+    expect(
+      drawnGroupsOf({
+        ...withAreas,
+        groups: [{ title: 'Work', rows: [glance, task] }],
+      }),
+    ).toEqual([{ title: 'Work', rows: [{ ...glance, marks: [] }, task] }]);
+  });
+
   it('draws the agents’ work in a row under the user’s own time, and a row of only one of them in one lane', () => {
     expect(workLanesOf(task)).toEqual({ yours: [0], agents: [1, 2] });
     expect(workLanesOf(screen)).toBeUndefined();

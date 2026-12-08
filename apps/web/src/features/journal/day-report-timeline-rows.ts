@@ -4,8 +4,8 @@
  *
  * The drawing leaves out what says nothing: a row of parts that holds only
  * one, and a stretch of screen time with no whole minute on screen, with a
- * row or a group that leaves empty. A row of one kind of event counts its
- * marks beside its label.
+ * row that leaves empty unless it has a total, and a group that leaves
+ * empty. A row of one kind of event counts its marks beside its label.
  *
  * A row that holds both the user's own time and agents' work, such as a
  * task's, draws them in two lanes, the user's screen time on top and the
@@ -54,6 +54,14 @@ const isBlip = (mark: TimelineMark): boolean =>
   mark.kind === 'screen' && mark.minutes === 0;
 
 /**
+ * A row left without marks and without a total, which says nothing. A row
+ * with a total stays, such as a task's minute made of two short visits hours
+ * apart, so its area's rows still add up to the time beside its heading.
+ */
+const isEmpty = (row: TimelineRow): boolean =>
+  row.marks.length === 0 && (row.total?.minutes ?? 0) === 0;
+
+/**
  * The groups as the drawing shows them: without stretches of screen time
  * under half a minute, without a row of parts that holds only one, and
  * without a row or a group that leaves empty.
@@ -66,7 +74,7 @@ export const drawnGroupsOf = (
       const drawn = row.marks.some(isBlip)
         ? { ...row, marks: row.marks.filter((mark) => !isBlip(mark)) }
         : row;
-      return drawn.marks.length === 0 || isLonePart(drawn) ? [] : [drawn];
+      return isEmpty(drawn) || isLonePart(drawn) ? [] : [drawn];
     });
     return rows.length === 0 ? [] : [{ ...group, rows }];
   });
