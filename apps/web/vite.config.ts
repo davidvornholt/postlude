@@ -7,10 +7,10 @@ import { precompressAssets } from './scripts/precompressed-assets.ts';
 
 /**
  * The browser's libraries go in chunks of their own, apart from the app's
- * code, so their file names change only when a library does. A deploy then
- * sends a returning reader just the app's few changed kilobytes instead of
- * every script again. The editor gets a chunk of its own, which only a day's
- * page loads.
+ * code, so their file names change only when the libraries, or the parts of
+ * them the app uses, change. Most deploys then send a returning reader just
+ * the app's few changed kilobytes instead of every script again. The editor
+ * gets a chunk of its own, which only a day's page loads.
  */
 const editorPackages =
   /[\\/]node_modules[\\/](?:@tiptap[\\/]|prosemirror-|marked[\\/]|linkifyjs[\\/]|rope-sequence[\\/]|orderedmap[\\/]|w3c-keyname[\\/])/u;
@@ -36,18 +36,15 @@ const libraryChunks = [
 ];
 const runtimeChunk = /^assets[\\/]rolldown-runtime-/u;
 
-/**
- * Fails the build when the libraries' chunk imports app code, as it would
- * once a library module that starts the app joined it: the chunk's name
- * would then change with every change of the app.
- */
 const keepLibrariesApart = (): Plugin => ({
   name: 'postlude:keep-libraries-apart',
   applyToEnvironment: (environment) => environment.name === 'client',
   generateBundle: (_options, bundle) => {
     const appImports = Object.values(bundle).flatMap((chunk) =>
       chunk.type === 'chunk' && chunk.name === 'libraries'
-        ? chunk.imports.filter((file) => !runtimeChunk.test(file))
+        ? [...chunk.imports, ...chunk.dynamicImports].filter(
+            (file) => !runtimeChunk.test(file),
+          )
         : [],
     );
     if (appImports.length > 0) {
