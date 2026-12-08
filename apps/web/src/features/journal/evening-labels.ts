@@ -9,7 +9,8 @@ import type { Energy, Progress, RepeatDay } from './schemas/day-rating.ts';
 /**
  * Where an answer sits on its scale. Every rating has three answers, and the
  * three steps are the colors they wear, the same for every scale: drained,
- * little and no are low; fresh, a lot and yes are high.
+ * little and no are low; fresh, a lot and yes are high. Every scale lists its
+ * answers from low to high, so the good end is always on the right.
  */
 export type RatingStep = 'low' | 'middle' | 'high';
 
@@ -34,11 +35,10 @@ export const progressOptions: ReadonlyArray<RatingOption<Progress>> = [
   { value: 'a_lot', label: 'A lot', step: 'high' },
 ];
 
-/** Listed as the evening asks it, yes first, so its steps run high to low. */
 export const repeatDayOptions: ReadonlyArray<RatingOption<RepeatDay>> = [
-  { value: 'yes', label: 'Yes', step: 'high' },
-  { value: 'partly', label: 'Partly', step: 'middle' },
   { value: 'no', label: 'No', step: 'low' },
+  { value: 'partly', label: 'Partly', step: 'middle' },
+  { value: 'yes', label: 'Yes', step: 'high' },
 ];
 
 /** The step an answer is drawn in, or null for a day without one. */

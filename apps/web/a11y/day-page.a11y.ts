@@ -70,7 +70,7 @@ for (const colorScheme of colorSchemes) {
     for (const [scale, first] of [
       ['Energy', 'Drained'],
       ['Progress', 'Little'],
-      ['Would you repeat this day?', 'Yes'],
+      ['Would you repeat this day?', 'No'],
     ] as const) {
       await page.keyboard.press('Tab');
       await expect(
