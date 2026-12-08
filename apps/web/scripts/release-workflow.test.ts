@@ -76,7 +76,7 @@ describe('production release boundary', () => {
     );
     expect(buildJob).toContain('provenance: false');
     expect(buildJob).toContain(
-      'cache-to: type=registry,ref=ghcr.io/davidvornholt/postlude:buildcache,mode=max,image-manifest=true,oci-mediatypes=true',
+      'cache-to: type=registry,ref=ghcr.io/davidvornholt/postlude:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,compression=zstd',
     );
     expect(buildJob).not.toContain('id-token');
   });
