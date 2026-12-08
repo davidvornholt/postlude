@@ -40,10 +40,17 @@ const keepLibrariesApart = (): Plugin => ({
   name: 'postlude:keep-libraries-apart',
   applyToEnvironment: (environment) => environment.name === 'client',
   generateBundle: (_options, bundle) => {
+    const isLibraryChunk = (file: string): boolean => {
+      const output = bundle[file];
+      return (
+        runtimeChunk.test(file) ||
+        (output?.type === 'chunk' && output.name === 'editor')
+      );
+    };
     const appImports = Object.values(bundle).flatMap((chunk) =>
       chunk.type === 'chunk' && chunk.name === 'libraries'
         ? [...chunk.imports, ...chunk.dynamicImports].filter(
-            (file) => !runtimeChunk.test(file),
+            (file) => !isLibraryChunk(file),
           )
         : [],
     );
