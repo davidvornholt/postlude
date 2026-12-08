@@ -37,8 +37,15 @@ export type MarkCard = {
   readonly lines: ReadonlyArray<string>;
 };
 
+/**
+ * How long a mark lasted. A mark always has some length, so one that rounds
+ * to no minutes lasted less than one.
+ */
+const lengthText = (minutes: number): string =>
+  minutes === 0 ? 'under 1 min' : minutesText(minutes);
+
 const span = (start: string, end: string): string =>
-  `${clockRange(start, end)} · ${minutesText(minutesBetween(start, end))}`;
+  `${clockRange(start, end)} · ${lengthText(minutesBetween(start, end))}`;
 
 /** Whole minutes from start to end, cut down like a stretch's screen time. */
 const wholeMinutesBetween = (start: string, end: string): number =>
@@ -119,8 +126,8 @@ const screenCard = (
   const within = wholeMinutesBetween(mark.start, mark.end);
   const onScreen =
     within > mark.minutes
-      ? `${minutesText(mark.minutes)} of ${minutesText(within)} on screen`
-      : `${minutesText(mark.minutes)} on screen`;
+      ? `${lengthText(mark.minutes)} of ${minutesText(within)} on screen`
+      : `${lengthText(mark.minutes)} on screen`;
   const projects = mark.projects ?? [];
   return {
     title: `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,

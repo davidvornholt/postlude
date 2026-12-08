@@ -28,8 +28,12 @@ export const clockOf = (instant: string): string => {
   return groups === undefined ? '–' : `${groups.hour}:${groups.minute}`;
 };
 
-export const clockRange = (start: string, end: string): string =>
-  `${clockOf(start)}–${clockOf(end)}`;
+/** A span's clock times, or one clock time for a span within one minute. */
+export const clockRange = (start: string, end: string): string => {
+  const from = clockOf(start);
+  const to = clockOf(end);
+  return from === to ? from : `${from}–${to}`;
+};
 
 const offsetPattern = /(?<offset>Z|[+-]\d{2}:\d{2})$/u;
 const millisecondsPerMinute = 60_000;
