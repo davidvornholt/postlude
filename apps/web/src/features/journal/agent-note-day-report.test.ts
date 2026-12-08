@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'bun:test';
-
+import process from 'node:process';
 import { addressWordLimit, agentNotePromptOf } from './agent-note-prompt.ts';
 import {
   agentNoteInput,
@@ -191,10 +191,15 @@ describe('a long day report as the model is given it', () => {
     ['long words of dotted names', longWordsOf('a.b-')],
     ['long words of path-like hosts', longWordsOf(',a.b/')],
   ])('reads a report of a mebibyte of %s quickly', (_, dayReport) => {
-    const started = performance.now();
+    // The process's CPU time rather than the clock, so a runner busy with
+    // other work, such as the browser suite beside the unit tests on CI,
+    // doesn't count against the read. It takes about 50 ms; a pattern that
+    // reads a whole mebibyte at once takes many seconds.
+    const started = process.cpuUsage();
     const data = dataOf(agentNotePromptOf(agentNoteInput({ dayReport })));
-    const quickly = 500;
-    expect(performance.now() - started).toBeLessThan(quickly);
+    const { user, system } = process.cpuUsage(started);
+    const quicklyMicroseconds = 500_000;
+    expect(user + system).toBeLessThan(quicklyMicroseconds);
     expect(data.dayReport.length).toBeGreaterThan(0);
   });
 });
