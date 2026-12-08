@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
 
-import type { WrapPut } from '../schemas/agent-area.ts';
-import { checkWrap } from './cli-program.ts';
+import type { WrapPut, WrapRemeasure } from '../schemas/agent-area.ts';
+import { AgentAreaRepository } from '../services/agent-area-repository.ts';
+import { metricsDayMismatchMessage } from '../services/agent-area-wrap.ts';
+import { checkWrap, remeasureWrap } from './cli-program.ts';
 
 const day = '2026-10-29';
 
@@ -27,6 +29,7 @@ const wrap: WrapPut = {
     blocks: [{ kind: 'paragraph', text: ['The day.'] }],
   },
   reportModel: 'wrap-model',
+  areaCorrections: { threads: {}, windows: { 'Inbox — Mail': 'admin' } },
 };
 
 const check = (stdin: string) =>
@@ -122,5 +125,80 @@ describe('agent-area check', () => {
         }),
       ),
     ).toContain('dayMetrics.day');
+  });
+});
+
+describe('agent-area remeasure', () => {
+  const remeasure: WrapRemeasure = {
+    dayMetrics: { ...wrap.dayMetrics, metricsVersion: 2, activeMinutes: 280 },
+    metricsVersion: 2,
+  };
+  const unexpected = () => Effect.die('Only remeasure reaches the journal.');
+
+  /** Runs remeasure against a journal that records what it was asked to store. */
+  const run = async (stdin: string) => {
+    const stored: Array<{ date: string; input: WrapRemeasure }> = [];
+    const areas = AgentAreaRepository.of({
+      readWrap: unexpected,
+      putWrap: unexpected,
+      listOutdated: unexpected,
+      remeasure: (date, input) => {
+        stored.push({ date, input });
+        return Effect.succeed({
+          date,
+          metricsVersion: input.metricsVersion,
+          previousMetricsVersion: 1,
+        });
+      },
+      earliestRatedOrMeasured: unexpected,
+      listDays: unexpected,
+      listBriefs: unexpected,
+      readNote: unexpected,
+      markNotePending: unexpected,
+      recordNote: unexpected,
+      recordNoteFailure: unexpected,
+    });
+    const outcome = await Effect.runPromise(
+      remeasureWrap(day, Effect.succeed(stdin)).pipe(
+        Effect.provideService(AgentAreaRepository, areas),
+        Effect.match({
+          onSuccess: (value) => ({ value }),
+          onFailure: (error) => ({ refusal: error.message }),
+        }),
+      ),
+    );
+    return { ...outcome, stored };
+  };
+
+  it('replaces the metrics with those on stdin', async () => {
+    expect(await run(JSON.stringify(remeasure))).toEqual({
+      value: { date: day, metricsVersion: 2, previousMetricsVersion: 1 },
+      stored: [{ date: day, input: remeasure }],
+    });
+  });
+
+  it('refuses anything but metrics for the day, before reaching the journal', async () => {
+    const refusals = await Promise.all(
+      [
+        '<html>',
+        JSON.stringify(wrap),
+        JSON.stringify({ ...remeasure, metricsVersion: 3 }),
+        JSON.stringify({
+          ...remeasure,
+          dayMetrics: { ...remeasure.dayMetrics, day: '2026-10-30' },
+        }),
+      ].map(run),
+    );
+    expect(refusals.map(({ stored }) => stored)).toEqual([[], [], [], []]);
+    const [notJson, withReport, disagreeing, otherDay] = refusals.map(
+      (outcome) => ('refusal' in outcome ? outcome.refusal : undefined),
+    );
+    expect(notJson).toBe('stdin is not a JSON document.');
+    expect(withReport).toStartWith(
+      'stdin does not match the agent-area input: ',
+    );
+    expect(withReport).toContain('reportDocument');
+    expect(disagreeing).toContain('dayMetrics.metricsVersion');
+    expect(otherDay).toBe(metricsDayMismatchMessage);
   });
 });

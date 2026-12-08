@@ -9,6 +9,10 @@
 
 import { Schema } from 'effect';
 
+import {
+  MetricsVersionSchema,
+  metricsVersionLimit,
+} from '../schemas/day-metrics.ts';
 import { JournalDateSchema } from '../schemas/entry.ts';
 import { searchQueryLengthLimit } from '../search-contract.ts';
 
@@ -23,7 +27,9 @@ export type CliCommand =
   | { readonly kind: 'search'; readonly query: string; readonly limit: number }
   | { readonly kind: 'agent-area-get'; readonly date: string }
   | { readonly kind: 'agent-area-check'; readonly date: string }
-  | { readonly kind: 'agent-area-put'; readonly date: string };
+  | { readonly kind: 'agent-area-put'; readonly date: string }
+  | { readonly kind: 'agent-area-outdated'; readonly version: number }
+  | { readonly kind: 'agent-area-remeasure'; readonly date: string };
 
 export const usage = [
   'day get <date>',
@@ -32,7 +38,9 @@ export const usage = [
   `search <query> [--limit <1-${searchLimitMax}>]`,
   'agent-area get <date>',
   'agent-area check <date>   (reads what put reads, and says whether put would take it, storing nothing)',
-  'agent-area put <date>   (reads {dayMetrics, metricsVersion, reportDocument, reportModel} as JSON on stdin)',
+  'agent-area put <date>   (reads {dayMetrics, metricsVersion, reportDocument, reportModel, areaCorrections} as JSON on stdin)',
+  'agent-area outdated <version>   (lists the days whose metrics have a lower version)',
+  'agent-area remeasure <date>   (reads {dayMetrics, metricsVersion} as JSON on stdin and replaces only metrics of a lower version)',
 ] as const;
 
 /** The command line could not be read as a command; the message says why. */
@@ -100,6 +108,8 @@ export const splitShellWords = (line: string): Array<string> | UsageError => {
 };
 
 const isDate = Schema.is(JournalDateSchema);
+const isMetricsVersion = Schema.is(MetricsVersionSchema);
+const digits = /^\d+$/u;
 
 type Parsed = {
   readonly positional: ReadonlyArray<string>;
@@ -173,7 +183,12 @@ const dateArgument = (
 };
 
 const oneDate = (
-  kind: 'day-get' | 'agent-area-get' | 'agent-area-check' | 'agent-area-put',
+  kind:
+    | 'day-get'
+    | 'agent-area-get'
+    | 'agent-area-check'
+    | 'agent-area-put'
+    | 'agent-area-remeasure',
   words: ReadonlyArray<string>,
 ): CliCommand | UsageError => {
   const parsed = parseOptions(words, []);
@@ -185,6 +200,20 @@ const oneDate = (
   }
   const date = dateArgument(parsed.positional[0], 'date');
   return date instanceof UsageError ? date : { kind, date };
+};
+
+const outdated = (words: ReadonlyArray<string>): CliCommand | UsageError => {
+  const parsed = parseOptions(words, []);
+  if (parsed instanceof UsageError) {
+    return parsed;
+  }
+  const [text, ...extra] = parsed.positional;
+  const version = digits.test(text ?? '') ? Number(text) : Number.NaN;
+  return extra.length === 0 && isMetricsVersion(version)
+    ? { kind: 'agent-area-outdated', version }
+    : usageError(
+        `Give one metrics version, a whole number from 1 to ${metricsVersionLimit}.`,
+      );
 };
 
 const daysList = (words: ReadonlyArray<string>): CliCommand | UsageError => {
@@ -297,6 +326,10 @@ export const parseCommand = (
       return oneDate('agent-area-check', rest);
     case 'agent-area put':
       return oneDate('agent-area-put', rest);
+    case 'agent-area outdated':
+      return outdated(rest);
+    case 'agent-area remeasure':
+      return oneDate('agent-area-remeasure', rest);
     default:
       return usageError(`Unknown command: ${name}. Run "postlude help".`);
   }

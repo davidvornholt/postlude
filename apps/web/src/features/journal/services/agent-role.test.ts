@@ -10,9 +10,10 @@ import { Effect } from 'effect';
 import type { SqlClient } from 'effect/sql';
 
 import { runCliCommand } from '../cli/cli-program.ts';
-import type { WrapPut } from '../schemas/agent-area.ts';
+import type { WrapPut, WrapRemeasure } from '../schemas/agent-area.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
 import { refusalOf } from '../testing/sql-refusal.ts';
+import { notOutdatedMessage } from './agent-area-wrap.ts';
 
 const { withEvening } = journalDatabase();
 
@@ -43,6 +44,15 @@ const wrap: WrapPut = {
     blocks: [{ kind: 'paragraph', text: ['The day.'] }],
   },
   reportModel: 'wrap-model',
+  areaCorrections: {
+    threads: { 'thread-1': 'code' },
+    windows: { 'Inbox — Mail': 'admin' },
+  },
+};
+
+const remeasured: WrapRemeasure = {
+  dayMetrics: { ...wrap.dayMetrics, metricsVersion: 2, activeMinutes: 280 },
+  metricsVersion: 2,
 };
 
 const noStdin = Effect.die('This command reads no stdin.');
@@ -78,6 +88,7 @@ it('holds exactly the grants the contract gives it', async () => {
   ]);
   // It writes a report's text beside its document but never reads it back.
   const written = [
+    'area_corrections',
     'day_metrics',
     'metrics_version',
     'report_document',
@@ -87,6 +98,7 @@ it('holds exactly the grants the contract gives it', async () => {
     'report_text_version',
   ];
   const read = [
+    'area_corrections',
     'day_metrics',
     'entry_date',
     'metrics_version',
@@ -138,6 +150,20 @@ it('runs every CLI command', async () => {
           { kind: 'agent-area-put', date: day },
           stdin,
         ),
+        outdated: yield* runCliCommand(
+          { kind: 'agent-area-outdated', version: 2 },
+          noStdin,
+        ),
+        remeasure: yield* runCliCommand(
+          { kind: 'agent-area-remeasure', date: day },
+          Effect.succeed(JSON.stringify(remeasured)),
+        ),
+        remeasureAgain: yield* Effect.flip(
+          runCliCommand(
+            { kind: 'agent-area-remeasure', date: day },
+            Effect.succeed(JSON.stringify(remeasured)),
+          ),
+        ),
         get: yield* runCliCommand(
           { kind: 'agent-area-get', date: day },
           noStdin,
@@ -178,10 +204,25 @@ it('runs every CLI command', async () => {
     reportDocumentBytes: documentBytes,
   });
   expect(Object.keys(outcome.put as object)).not.toContain('reportDocument');
+  expect(outcome.outdated).toEqual({
+    version: 2,
+    days: [{ date: day, metricsVersion: 1 }],
+  });
+  expect(outcome.remeasure).toEqual({
+    date: day,
+    metricsVersion: 2,
+    previousMetricsVersion: 1,
+  });
+  expect(outcome.remeasureAgain).toMatchObject({
+    message: notOutdatedMessage(day, 2, 2),
+  });
   expect(outcome.get).toMatchObject({
     date: day,
+    dayMetrics: remeasured.dayMetrics,
+    metricsVersion: 2,
     reportDocument: wrap.reportDocument,
     reportModel: 'wrap-model',
+    areaCorrections: wrap.areaCorrections,
   });
 });
 

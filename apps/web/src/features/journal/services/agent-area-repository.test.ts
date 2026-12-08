@@ -6,10 +6,8 @@ import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { ReportDocument } from '../schemas/day-report-blocks.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
 import { refusalOf } from '../testing/sql-refusal.ts';
-import {
-  dayRangeMessage,
-  metricsDayMismatchMessage,
-} from './agent-area-repository.ts';
+import { dayRangeMessage } from './agent-area-repository.ts';
+import { metricsDayMismatchMessage } from './agent-area-wrap.ts';
 
 const { withEvening } = journalDatabase();
 
@@ -55,6 +53,7 @@ const wrapFor = (date: string, activeMinutes = 312): WrapPut => ({
   metricsVersion: 1,
   reportDocument: reportFor(activeMinutes),
   reportModel: 'test-model',
+  areaCorrections: { threads: {}, windows: {} },
 });
 
 it('reads a day /wrap has not written as empty', async () => {
@@ -66,6 +65,7 @@ it('reads a day /wrap has not written as empty', async () => {
     reportDocument: null,
     reportModel: null,
     reportGeneratedAt: null,
+    areaCorrections: null,
   });
 });
 

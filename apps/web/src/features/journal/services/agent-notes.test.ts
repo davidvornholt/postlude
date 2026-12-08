@@ -197,6 +197,7 @@ describe("the day's report as the model is given it", () => {
               ],
             },
             reportModel: 'wrap-model',
+            areaCorrections: { threads: {}, windows: {} },
           });
         }
         yield* entries.save(draft(day, 'Long walk, then work.'));
@@ -252,6 +253,7 @@ describe("the day's report as the model is given it", () => {
             ],
           },
           reportModel: 'wrap-model',
+          areaCorrections: { threads: {}, windows: {} },
         });
         yield* ratings.save(rated);
         yield* notes.closeDay(day);

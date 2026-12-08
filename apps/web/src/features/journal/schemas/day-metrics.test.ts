@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import { Schema } from 'effect';
 
-import { reportDocumentByteLimit, WrapPutSchema } from './agent-area.ts';
-import { type DayMetrics, DayMetricsSchema } from './day-metrics.ts';
+import {
+  reportDocumentByteLimit,
+  WrapPutSchema,
+  WrapRemeasureSchema,
+} from './agent-area.ts';
+import {
+  type DayMetrics,
+  DayMetricsSchema,
+  metricsVersionLimit,
+} from './day-metrics.ts';
 
 const metrics: DayMetrics = {
   metricsVersion: 1,
@@ -30,6 +38,11 @@ const decodePut = (value: unknown) =>
   });
 
 const putDecodes = (value: unknown) => decodePut(value)._tag === 'Success';
+
+const remeasureDecodes = (value: unknown) =>
+  Schema.decodeUnknownExit(WrapRemeasureSchema)(value, {
+    onExcessProperty: 'error',
+  })._tag === 'Success';
 
 describe('day metrics', () => {
   it('accepts a complete day', () => {
@@ -100,8 +113,11 @@ describe('day metrics', () => {
     );
   });
 
-  it('refuses a version below one', () => {
+  it('refuses a version below one or above what its column holds', () => {
     expect(decodes({ ...metrics, metricsVersion: 0 })).toBe(false);
+    expect(
+      decodes({ ...metrics, metricsVersion: metricsVersionLimit + 1 }),
+    ).toBe(false);
   });
 
   it('refuses empty labels and overlong lists', () => {
@@ -126,10 +142,42 @@ describe('agent area input', () => {
       blocks: [{ kind: 'paragraph', text: ['The day.'] }],
     },
     reportModel: 'gpt-6-astra',
+    areaCorrections: {
+      threads: { 'b3f6c1d2-thread': 'code' },
+      windows: { 'Inbox — Mail': 'admin' },
+    },
   };
 
-  it('accepts a report with its metrics', () => {
+  it('accepts a report with its metrics and area corrections', () => {
     expect(putDecodes(put)).toBe(true);
+    expect(
+      putDecodes({ ...put, areaCorrections: { threads: {}, windows: {} } }),
+    ).toBe(true);
+  });
+
+  it('refuses input without area corrections', () => {
+    const { areaCorrections: _left, ...withoutCorrections } = put;
+    expect(putDecodes(withoutCorrections)).toBe(false);
+    expect(putDecodes({ ...put, areaCorrections: { threads: {} } })).toBe(
+      false,
+    );
+  });
+
+  it('bounds the area corrections', () => {
+    const corrected = (threads: object, windows: object = {}) =>
+      putDecodes({ ...put, areaCorrections: { threads, windows } });
+    const many = Object.fromEntries(
+      Array.from({ length: 501 }, (_, index) => [`t${index}`, 'code']),
+    );
+    expect(corrected(many)).toBe(false);
+    expect(corrected({}, many)).toBe(false);
+    expect(corrected({ ['t'.repeat(200)]: 'code' })).toBe(true);
+    expect(corrected({ ['t'.repeat(201)]: 'code' })).toBe(false);
+    expect(corrected({}, { ['w'.repeat(1000)]: 'code' })).toBe(true);
+    expect(corrected({}, { ['w'.repeat(1001)]: 'code' })).toBe(false);
+    expect(corrected({ thread: '' })).toBe(false);
+    expect(corrected({ thread: 'a'.repeat(201) })).toBe(false);
+    expect(corrected({ thread: 7 })).toBe(false);
   });
 
   it('refuses the focus figures like any other field it does not know', () => {
@@ -178,5 +226,27 @@ describe('agent area input', () => {
   it('refuses the columns only Postlude writes', () => {
     expect(putDecodes({ ...put, reportGeneratedAt: '2026-10-30' })).toBe(false);
     expect(putDecodes({ ...put, agentNote: 'Hello' })).toBe(false);
+  });
+});
+
+describe('agent area remeasure input', () => {
+  const remeasure = { dayMetrics: metrics, metricsVersion: 1 };
+
+  it('accepts the metrics and their version alone', () => {
+    expect(remeasureDecodes(remeasure)).toBe(true);
+  });
+
+  it('refuses a version that disagrees with the metrics', () => {
+    expect(remeasureDecodes({ ...remeasure, metricsVersion: 2 })).toBe(false);
+  });
+
+  it('refuses the report and the area corrections', () => {
+    expect(remeasureDecodes({ ...remeasure, reportModel: 'm' })).toBe(false);
+    expect(
+      remeasureDecodes({
+        ...remeasure,
+        areaCorrections: { threads: {}, windows: {} },
+      }),
+    ).toBe(false);
   });
 });

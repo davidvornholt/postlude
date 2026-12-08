@@ -18,6 +18,7 @@ import {
   reportDocumentBytes,
   type WrapPut,
   WrapPutSchema,
+  WrapRemeasureSchema,
 } from '../schemas/agent-area.ts';
 import {
   reportBlockKinds,
@@ -27,18 +28,16 @@ import { emptyJournalEntry } from '../schemas/entry.ts';
 import { formatScriptureReference } from '../scripture-reference.ts';
 import { searchHitOf } from '../search-contract.ts';
 import { searchTerms } from '../search-query.ts';
-import {
-  AgentAreaRepository,
-  metricsDayMismatchMessage,
-} from '../services/agent-area-repository.ts';
+import { AgentAreaRepository } from '../services/agent-area-repository.ts';
+import { metricsDayMismatchMessage } from '../services/agent-area-wrap.ts';
 import { DayRatingRepository } from '../services/day-rating-repository.ts';
 import { EntryRepository } from '../services/entry-repository.ts';
 import { EntrySearch } from '../services/entry-search.ts';
 import { type CliCommand, UsageError, usage } from './command-line.ts';
 
 /**
- * The most stdin `agent-area put` and `check` read, 4 MiB: a full report and
- * the metrics beside it.
+ * The most stdin `agent-area put`, `check`, and `remeasure` read, 4 MiB: a full
+ * report and the metrics beside it.
  */
 export const stdinByteLimit = 4_194_304;
 
@@ -91,11 +90,31 @@ export type CliCommandError =
   | JournalValidationError;
 
 const decodePut = Schema.decodeUnknownEffect(WrapPutSchema);
+const decodeRemeasure = Schema.decodeUnknownEffect(WrapRemeasureSchema);
+const strictly = { onExcessProperty: 'error', errors: 'all' } as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const inputError = (message: string) => new CliInputError({ message });
+
+const jsonOf = (stdin: string) =>
+  Effect.try({
+    try: (): unknown => JSON.parse(stdin),
+    catch: () => inputError('stdin is not a JSON document.'),
+  });
+
+const mismatchError = (error: { readonly message: string }) =>
+  inputError(`stdin does not match the agent-area input: ${error.message}`);
+
+const forDate =
+  (date: string) =>
+  <I extends { readonly dayMetrics: { readonly day: string } }>(input: I) =>
+    input.dayMetrics.day === date
+      ? Effect.succeed(input)
+      : Effect.fail(
+          new JournalValidationError({ message: metricsDayMismatchMessage }),
+        );
 
 /**
  * Parses what `agent-area put` or `check` was given on stdin, for `date`.
@@ -106,10 +125,7 @@ const inputError = (message: string) => new CliInputError({ message });
  */
 const wrapPutOf = (date: string, stdin: string) =>
   Effect.gen(function* () {
-    const json = yield* Effect.try({
-      try: (): unknown => JSON.parse(stdin),
-      catch: () => inputError('stdin is not a JSON document.'),
-    });
+    const json = yield* jsonOf(stdin);
     const unknown = isRecord(json)
       ? unknownBlockKinds(json.reportDocument)
       : [];
@@ -118,22 +134,10 @@ const wrapPutOf = (date: string, stdin: string) =>
         `reportDocument has blocks this Postlude doesn't draw: ${unknown.join('; ')}. It draws ${reportBlockKinds.join(', ')}.`,
       );
     }
-    const input = yield* decodePut(json, {
-      onExcessProperty: 'error',
-      errors: 'all',
-    }).pipe(
-      Effect.mapError((error) =>
-        inputError(
-          `stdin does not match the agent-area input: ${error.message}`,
-        ),
-      ),
+    return yield* decodePut(json, strictly).pipe(
+      Effect.mapError(mismatchError),
+      Effect.flatMap(forDate(date)),
     );
-    if (input.dayMetrics.day !== date) {
-      return yield* new JournalValidationError({
-        message: metricsDayMismatchMessage,
-      });
-    }
-    return input;
   });
 
 /** What `check` says of input `put` would store. */
@@ -156,6 +160,28 @@ export const checkWrap = <E>(
   readStdin.pipe(
     Effect.flatMap((stdin) => wrapPutOf(date, stdin)),
     Effect.map((input) => checked(date, input)),
+  );
+
+/**
+ * `agent-area remeasure`: replaces the day's metrics with those on stdin, if
+ * they were measured under a higher version than the stored ones. Input it
+ * can't accept is refused before the journal is reached.
+ */
+export const remeasureWrap = <E>(
+  date: string,
+  readStdin: Effect.Effect<string, E>,
+) =>
+  readStdin.pipe(
+    Effect.flatMap(jsonOf),
+    Effect.flatMap((json) =>
+      decodeRemeasure(json, strictly).pipe(Effect.mapError(mismatchError)),
+    ),
+    Effect.flatMap(forDate(date)),
+    Effect.flatMap((input) =>
+      AgentAreaRepository.pipe(
+        Effect.flatMap((areas) => areas.remeasure(date, input)),
+      ),
+    ),
   );
 
 const dayGet = (date: string) =>
@@ -262,6 +288,13 @@ export const runCliCommand = <E>(
           reportDocumentBytes: reportDocumentBytes(reportDocument),
         };
       });
+    case 'agent-area-outdated':
+      return AgentAreaRepository.pipe(
+        Effect.flatMap((areas) => areas.listOutdated(command.version)),
+        Effect.map((days) => ({ version: command.version, days })),
+      );
+    case 'agent-area-remeasure':
+      return remeasureWrap(command.date, readStdin);
     default:
       return Effect.succeed(helpOutput());
   }

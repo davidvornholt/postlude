@@ -103,6 +103,14 @@ describe('reading a command', () => {
       kind: 'agent-area-put',
       date: '2026-10-30',
     });
+    expect(commandOf('agent-area outdated 10')).toEqual({
+      kind: 'agent-area-outdated',
+      version: 10,
+    });
+    expect(commandOf('agent-area remeasure 2026-10-30')).toEqual({
+      kind: 'agent-area-remeasure',
+      date: '2026-10-30',
+    });
   });
 
   it('shows help when asked, or when given nothing', () => {
@@ -172,11 +180,38 @@ describe('refusing a command', () => {
     ).toBeInstanceOf(UsageError);
   });
 
+  it('refuses a version that is not one whole number from 1', () => {
+    for (const version of [
+      '',
+      '0',
+      '-1',
+      '1.5',
+      '1e3',
+      '0x10',
+      'ten',
+      '2147483648',
+      '10 11',
+      '10 --all',
+    ]) {
+      expect(commandOf(`agent-area outdated ${version}`)).toBeInstanceOf(
+        UsageError,
+      );
+    }
+    expect(commandOf('agent-area outdated 2147483647')).toEqual({
+      kind: 'agent-area-outdated',
+      version: 2_147_483_647,
+    });
+  });
+
   it('refuses extra words and unknown options', () => {
     expect(commandOf('day get 2026-10-09 2026-10-10')).toBeInstanceOf(
       UsageError,
     );
     expect(commandOf('day get 2026-10-09 --note')).toBeInstanceOf(UsageError);
+    expect(commandOf('agent-area remeasure')).toBeInstanceOf(UsageError);
+    expect(
+      commandOf('agent-area remeasure 2026-10-09 2026-10-10'),
+    ).toBeInstanceOf(UsageError);
     expect(
       commandOf(
         'days list --from 2026-10-01 --from 2026-10-02 --to 2026-10-09',

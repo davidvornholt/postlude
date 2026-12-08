@@ -251,6 +251,9 @@ export const dayRating = pgTable(
  * comes without its note.
  *
  * The report is a document of blocks that Postlude draws (`report_document`).
+ * `area_corrections` holds the areas the wrapping agent moved threads and
+ * windows to, which /wrap needs to measure the day again after its definitions
+ * change. Days stored before it have none.
  *
  * The checks keep each group whole: metrics never arrive without their version
  * or a report, and a note's status always comes with what that status needs
@@ -268,6 +271,7 @@ export const agentArea = pgTable(
     reportGeneratedAt: timestamp('report_generated_at', {
       withTimezone: true,
     }),
+    areaCorrections: jsonb('area_corrections'),
     agentNote: text('agent_note'),
     /**
      * A short account of the day for reading it again years later, written in
@@ -320,6 +324,10 @@ export const agentArea = pgTable(
     check(
       'agent_area_report_document_object',
       sql`${table.reportDocument} is null or jsonb_typeof(${table.reportDocument}) = 'object'`,
+    ),
+    check(
+      'agent_area_area_corrections_object',
+      sql`${table.areaCorrections} is null or jsonb_typeof(${table.areaCorrections}) = 'object'`,
     ),
     check(
       'agent_area_day_metrics_object',

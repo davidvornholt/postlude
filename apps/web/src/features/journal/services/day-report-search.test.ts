@@ -49,6 +49,7 @@ const searched = (
             metricsVersion: 2,
             reportDocument,
             reportModel: 'wrap-model',
+            areaCorrections: { threads: {}, windows: {} },
           });
         }
       }
@@ -130,6 +131,7 @@ it('counts a day only its report holds among the days found', async () => {
         metricsVersion: 2,
         reportDocument: paragraphs('Fixed the parser.'),
         reportModel: 'wrap-model',
+        areaCorrections: { threads: {}, windows: {} },
       });
       return {
         withReport: yield* search.found(searchTerms('parser'), withReport),
