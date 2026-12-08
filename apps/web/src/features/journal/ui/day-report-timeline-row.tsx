@@ -7,7 +7,7 @@
  * row with both the user's own time and agents' work, such as a task's, draws
  * the agents' work in a lane of its own under the user's bars (`workLanesOf`),
  * and lets its label run onto a second line beside it, since a task's name
- * says what the row is. A pointer in a lane finds only the marks in it.
+ * says what the row is.
  */
 
 import { memo, type ReactNode } from 'react';
