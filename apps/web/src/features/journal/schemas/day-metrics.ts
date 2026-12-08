@@ -5,7 +5,7 @@
  * /wrap writes them through the CLI, so they arrive as untrusted input and are
  * held to this shape before they are stored. Postlude stores `metricsVersion`
  * as given: /wrap bumps it whenever a definition changes, even when the shape
- * stays, and a change of shape needs a change here.
+ * stays. A change of shape needs a change here.
  *
  * Any number may be null when the source behind it was unreachable, and
  * `coverage` says which source that was. Postlude never fills a gap in.
@@ -42,8 +42,12 @@ export const IsoInstantSchema = Schema.String.check(
   ),
 );
 
+/** The largest number a Postgres `integer`, the version's column, holds. */
+export const metricsVersionLimit = 2_147_483_647;
+
 export const MetricsVersionSchema = Schema.Int.check(
   Schema.isGreaterThanOrEqualTo(1),
+  Schema.isLessThanOrEqualTo(metricsVersionLimit),
 );
 
 /** At most this many categories, mailboxes, or coverage rows per day. */

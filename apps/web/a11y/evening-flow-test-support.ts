@@ -82,6 +82,7 @@ const noReport: FixtureEvening['wrap'] = {
   reportDocument: null,
   reportModel: null,
   reportGeneratedAt: null,
+  areaCorrections: null,
 };
 
 /** Every number made up, and one of them unmeasured, as /wrap leaves a gap. */
@@ -151,6 +152,7 @@ const withReport: FixtureEvening['wrap'] = {
   },
   reportModel: 'Synthetic Model 1',
   reportGeneratedAt: closedAt,
+  areaCorrections: { threads: {}, windows: {} },
 };
 
 const withEvening = (

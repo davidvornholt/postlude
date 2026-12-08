@@ -24,6 +24,7 @@ export const excludedMarkers = {
   imageKey: '0b6c3d7e-image-marker.png',
   linkTarget: 'LINK-TARGET-MARKER',
   dayReportLinkTarget: 'DAY-REPORT-LINK-MARKER',
+  correctedWindow: 'CORRECTED-WINDOW-MARKER',
 } as const;
 
 export const journalText = `Heute war ein langer, guter Tag.
@@ -122,6 +123,10 @@ export const agentNoteInput = (
     },
     reportModel: excludedMarkers.reportModel,
     reportGeneratedAt: new Date('2026-10-09T20:00:00Z'),
+    areaCorrections: {
+      threads: {},
+      windows: { [excludedMarkers.correctedWindow]: 'code' },
+    },
   },
   dayReport,
   history: [earlierDay(2), earlierDay(1)],

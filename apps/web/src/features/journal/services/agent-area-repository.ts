@@ -1,37 +1,31 @@
 /**
  * The agent area of a journal day, and the date-range overview built on it.
  *
- * The /wrap columns are read and written here for both the CLI and the page.
- * Every query the CLI reaches stays inside what the `postlude_agent` role was
- * granted: the /wrap columns of `agent_area`, and reads of `entry` and
- * `day_rating`. The agent note's columns are read and written only by the
- * server's own role, through the methods below whose names say "note".
+ * The /wrap columns are read and written through `agent-area-wrap.ts` for both
+ * the CLI and the page. Every query the CLI reaches stays inside what the
+ * `postlude_agent` role was granted: the /wrap columns of `agent_area`, and
+ * reads of `entry` and `day_rating`. The agent note's columns are read and
+ * written only by the server's own role, through the methods below whose names
+ * say "note".
  */
 
 import { Context, Effect, Layer, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import {
-  readReportDocument,
-  reportPlainText,
-  reportTextVersion,
-} from '../day-report-reader.ts';
-import {
   JournalValidationError,
   journalReadError,
   journalWriteError,
 } from '../errors/journal-errors.ts';
-import {
-  emptyWrapArea,
-  StoredAgentNoteFromRow,
-  WrapAreaFromRow,
-  type WrapPut,
-} from '../schemas/agent-area.ts';
+import { StoredAgentNoteFromRow } from '../schemas/agent-area.ts';
 import { DayOverviewFromRow, dayRangeLimit } from '../schemas/day-overview.ts';
 import { EarliestDateFromRow, JournalDateSchema } from '../schemas/entry.ts';
+import {
+  listOutdatedWith,
+  putWrapWith,
+  readWrapWith,
+  remeasureWith,
+} from './agent-area-wrap.ts';
 
-const decodeWrapRows = Schema.decodeUnknownEffect(
-  Schema.Array(WrapAreaFromRow),
-);
 const decodeNoteRows = Schema.decodeUnknownEffect(
   Schema.Array(StoredAgentNoteFromRow),
 );
@@ -49,8 +43,6 @@ const BriefRow = Schema.Struct({
 }).pipe(Schema.encodeKeys({ date: 'entry_date', brief: 'agent_note_brief' }));
 const decodeBriefRows = Schema.decodeUnknownEffect(Schema.Array(BriefRow));
 
-export const metricsDayMismatchMessage =
-  'dayMetrics.day must be the day the report is stored for.';
 export const dayRangeMessage = `Give a range whose start is not after its end and that spans at most ${dayRangeLimit} days.`;
 
 /** The first day up to `today` with a rating or a /wrap report. */
@@ -90,73 +82,11 @@ export type GeneratedNote = {
   readonly basedOnRevision: number;
 };
 
-/**
- * Replaces the /wrap columns of a day together, and nothing else in its
- * row. The report's time is the database clock's, not the caller's.
- */
-const putWrapWith =
-  (sql: SqlClient.SqlClient) => (date: string, input: WrapPut) =>
-    Effect.gen(function* () {
-      if (input.dayMetrics.day !== date) {
-        return yield* new JournalValidationError({
-          message: metricsDayMismatchMessage,
-        });
-      }
-      const reportText = reportPlainText(
-        readReportDocument(input.reportDocument),
-      );
-      const rows = yield* sql`
-        insert into agent_area (
-          entry_date, day_metrics, metrics_version, report_document, report_text,
-          report_text_version, report_model, report_generated_at
-        )
-        values (
-          ${date},
-          ${JSON.stringify(input.dayMetrics)}::jsonb,
-          ${input.metricsVersion},
-          ${JSON.stringify(input.reportDocument)}::jsonb,
-          ${reportText},
-          ${reportTextVersion},
-          ${input.reportModel},
-          now()
-        )
-        on conflict (entry_date) do update set
-          day_metrics = excluded.day_metrics,
-          metrics_version = excluded.metrics_version,
-          report_document = excluded.report_document,
-          report_text = ${reportText},
-          report_text_version = ${reportTextVersion},
-          report_model = excluded.report_model,
-          report_generated_at = excluded.report_generated_at
-        returning entry_date, day_metrics, metrics_version, report_document, report_model, report_generated_at
-      `.pipe(
-        Effect.flatMap(decodeWrapRows),
-        Effect.mapError(journalWriteError),
-      );
-      const [stored] = rows;
-      return stored === undefined
-        ? yield* journalWriteError('The agent area returned no row.')
-        : stored;
-    });
-
 export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
   'journal/AgentAreaRepository',
   {
     make: Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-
-      const readWrap = (date: string) =>
-        sql`
-          select entry_date, day_metrics, metrics_version, report_document, report_model, report_generated_at
-          from agent_area
-          where entry_date = ${date}
-        `.pipe(
-          Effect.flatMap(decodeWrapRows),
-          Effect.map((rows) => rows[0] ?? emptyWrapArea(date)),
-          Effect.mapError(journalReadError),
-        );
-
-      const putWrap = putWrapWith(sql);
 
       /** Every day from `from` through `to`, including days with nothing stored. */
       const listDays = (from: string, to: string) =>
@@ -312,8 +242,10 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
         );
 
       return {
-        readWrap,
-        putWrap,
+        readWrap: readWrapWith(sql),
+        putWrap: putWrapWith(sql),
+        listOutdated: listOutdatedWith(sql),
+        remeasure: remeasureWith(sql),
         earliestRatedOrMeasured: readEarliestRatedOrMeasured(sql),
         listDays,
         listBriefs,

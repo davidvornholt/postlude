@@ -9,7 +9,11 @@
  */
 
 import { Schema } from 'effect';
-import { DayMetricsSchema, MetricsVersionSchema } from './day-metrics.ts';
+import {
+  type DayMetrics,
+  DayMetricsSchema,
+  MetricsVersionSchema,
+} from './day-metrics.ts';
 import { ReportDocumentSchema } from './day-report-blocks.ts';
 import { JournalDateSchema, RevisionSchema } from './entry.ts';
 
@@ -36,30 +40,88 @@ const ModelName = Schema.String.check(
   Schema.isMaxLength(modelNameLengthLimit),
 );
 
+/** At most this many corrected threads, and as many corrected windows, per day. */
+const correctionsPerKind = 500;
+const threadIdLengthLimit = 200;
+const windowTitleLengthLimit = 1000;
+const areaIdLengthLimit = 200;
+
+const AreaId = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(areaIdLengthLimit),
+);
+
+const correctionsBy = (keys: string, keyLengthLimit: number) =>
+  Schema.Record(Schema.String, AreaId).check(
+    Schema.isMaxProperties(correctionsPerKind),
+    Schema.makeFilter(
+      (corrections: Readonly<Record<string, string>>) =>
+        Object.keys(corrections).every((key) => key.length <= keyLengthLimit),
+      {
+        identifier: 'CorrectionKeyLength',
+        expected: `${keys} of at most ${keyLengthLimit} characters`,
+      },
+    ),
+  );
+
 /**
- * What `postlude agent-area put` reads on stdin. The version is given twice,
- * once inside the metrics, and the two must agree, so a report never sits next
- * to metrics it wasn't written for.
+ * The areas the wrapping agent moved threads and windows to: an area id by
+ * thread id, and one by exact window title (`area_corrections` in the schema).
  */
-export const WrapPutSchema = Schema.Struct({
+const AreaCorrectionsInput = Schema.Struct({
+  threads: correctionsBy('thread ids', threadIdLengthLimit),
+  windows: correctionsBy('window titles', windowTitleLengthLimit),
+});
+
+/** The area corrections as stored, read like the other columns without the input's bounds. */
+const AreaCorrectionsSchema = Schema.Struct({
+  threads: Schema.Record(Schema.String, Schema.String),
+  windows: Schema.Record(Schema.String, Schema.String),
+});
+
+const measuredFields = {
   dayMetrics: DayMetricsSchema,
   metricsVersion: MetricsVersionSchema,
+};
+
+/**
+ * The version is given twice, once inside the metrics, and the two must agree,
+ * so the version stored beside the metrics is always their own.
+ */
+const matchingMetricsVersion = Schema.makeFilter(
+  (input: {
+    readonly dayMetrics: DayMetrics;
+    readonly metricsVersion: number;
+  }) => input.dayMetrics.metricsVersion === input.metricsVersion,
+  {
+    identifier: 'MatchingMetricsVersion',
+    expected: 'a metricsVersion equal to dayMetrics.metricsVersion',
+  },
+);
+
+/** What `postlude agent-area put` reads on stdin. */
+export const WrapPutSchema = Schema.Struct({
+  ...measuredFields,
   reportDocument: ReportDocument,
   reportModel: ModelName,
-}).check(
-  Schema.makeFilter(
-    (input) => input.dayMetrics.metricsVersion === input.metricsVersion,
-    {
-      identifier: 'MatchingMetricsVersion',
-      expected: 'a metricsVersion equal to dayMetrics.metricsVersion',
-    },
-  ),
-);
+  areaCorrections: AreaCorrectionsInput,
+}).check(matchingMetricsVersion);
 
 export type WrapPut = Schema.Schema.Type<typeof WrapPutSchema>;
 
 /**
- * The /wrap columns of one day. Every field is null until /wrap writes the day.
+ * What `postlude agent-area remeasure` reads on stdin: the day measured again
+ * under newer definitions, which replace only its metrics.
+ */
+export const WrapRemeasureSchema = Schema.Struct(measuredFields).check(
+  matchingMetricsVersion,
+);
+
+export type WrapRemeasure = Schema.Schema.Type<typeof WrapRemeasureSchema>;
+
+/**
+ * The /wrap columns of one day. Every field is null until /wrap writes the day,
+ * and the area corrections stay null for days stored before they were kept.
  *
  * The report is a document, held as stored: the page reads it block by block
  * (`day-report-reader.ts`), so a document from a newer /wrap still shows.
@@ -71,6 +133,7 @@ export const WrapAreaSchema = Schema.Struct({
   reportDocument: Schema.NullOr(Schema.Json),
   reportModel: Schema.NullOr(Schema.String),
   reportGeneratedAt: Schema.NullOr(Schema.Date),
+  areaCorrections: Schema.NullOr(AreaCorrectionsSchema),
 });
 
 export type WrapArea = Schema.Schema.Type<typeof WrapAreaSchema>;
@@ -83,6 +146,7 @@ export const WrapAreaFromRow = WrapAreaSchema.pipe(
     reportDocument: 'report_document',
     reportModel: 'report_model',
     reportGeneratedAt: 'report_generated_at',
+    areaCorrections: 'area_corrections',
   }),
 );
 
@@ -93,6 +157,7 @@ export const emptyWrapArea = (date: string): WrapArea => ({
   reportDocument: null,
   reportModel: null,
   reportGeneratedAt: null,
+  areaCorrections: null,
 });
 
 export const StoredNoteStatusSchema = Schema.Literals([
