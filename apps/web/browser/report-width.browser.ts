@@ -1,8 +1,9 @@
 /**
- * The report's timeline widens past the text column to the window, less an
- * even margin, on the screens and scale factors David reads it at, keeps the
- * text column still while it does, and moves in one steady motion. The
- * report's panel widens with it, so the timeline never runs off the panel.
+ * The report's timeline widens past the text column to the window, less the
+ * panel's padding, on the screens and scale factors David reads it at, keeps
+ * the text column still while it does, and moves in one steady motion. The
+ * report's panel widens with it to the window's edges, so the timeline never
+ * runs off the panel.
  */
 
 import type * as playwright from '@playwright/test';
@@ -21,9 +22,7 @@ import {
 import { type Sample, startRecording, stopRecording } from './report-motion.ts';
 import { signIn } from './sign-in.ts';
 
-/** The room the wide panel leaves at each side of the window: the page's 2rem. */
-const marginPx = 32;
-/** The panel's padding at `sm` and wider, sm:px-7, which the wide figure keeps inside the panel. */
+/** The panel's padding at `sm` and wider, sm:px-7, which the wide figure keeps from the window's edges. */
 const panelPaddingPx = 28;
 /** The widths David reads the report at, and the device scale factors of his screens. */
 const screenWidths = [1280, 1400, 1728, 2560] as const;
@@ -62,7 +61,7 @@ const expectInColumn = async (page: playwright.Page): Promise<void> => {
   expect(figure.right).toBeCloseTo(slot.right, 1);
 };
 
-/** The figure reaches from the margin at the window's left to the one at its right, on whole device pixels. */
+/** The panel reaches the window's edges and the figure its padding inside them, all on whole device pixels. */
 const expectWide = async (
   page: playwright.Page,
   ratio: number,
@@ -72,11 +71,10 @@ const expectWide = async (
   );
   const panel = await spanOf(panelOf(page));
   const figure = await spanOf(figureOf(page));
-  const figureMargin = marginPx + panelPaddingPx;
-  expect(Math.abs(panel.left - marginPx)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(window - marginPx - panel.right)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(figure.left - figureMargin)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(window - figureMargin - figure.right)).toBeLessThanOrEqual(
+  expect(Math.abs(panel.left)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(window - panel.right)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(figure.left - panelPaddingPx)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(window - panelPaddingPx - figure.right)).toBeLessThanOrEqual(
     0.5,
   );
   for (const edge of [panel.left, panel.right, figure.left, figure.right]) {
@@ -89,7 +87,7 @@ for (const [index, deviceScaleFactor] of deviceScaleFactors.entries()) {
   test.describe(`at a device scale factor of ${deviceScaleFactor.toFixed(2)}`, () => {
     it.use({ deviceScaleFactor });
 
-    it('the timeline widens to the window less an even margin, from the control beside its heading, while the text column keeps still', async ({
+    it('the timeline widens to the window less the panel padding, from the control beside its heading, while the text column keeps still', async ({
       page,
     }) => {
       await signIn(page);

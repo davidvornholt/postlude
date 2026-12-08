@@ -69,8 +69,8 @@ export const RowColumns = (props: RowGridProps) => (
  * rows around it, and on a phone it runs edge to edge. What is given as
  * `below` spans both columns inside the panel.
  *
- * Wide, the panel's background reaches out to where the report's wide
- * timeline puts it (`use-timeline-width.ts`), while its content keeps its
+ * Wide, the panel's background reaches out to the window's edges, as the
+ * report's wide timeline puts it (`use-timeline-width.ts`), while its content keeps its
  * place, so the timeline never runs off the panel onto the room.
  */
 export const PanelRow = ({

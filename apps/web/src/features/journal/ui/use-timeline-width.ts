@@ -3,38 +3,32 @@
  *
  * The timeline's figure sits in a slot in the column, inside the report's
  * sunken panel, which `PanelRow` marks with `data-wide-panel`. Wide, the
- * panel's background reaches from the window's left edge to its right, less
- * the page's own margin at each side, and the figure reaches as far, less the
- * panel's padding, so the timeline stays on one surface with the report's
- * text. Both reach out wherever the column happens to be, so they may reach
- * further out on one side than on the other. Nothing else on the page moves,
- * since the slot and the panel's content keep their place. Their edges are set
- * on whole device pixels, measured again whenever the window, the page's
- * scrollbar or the column changes, and set straight on the panel as custom
- * properties, which the figure inherits, so they are right in the very frame
- * that needs them.
+ * panel's background reaches from the window's left edge to its right, as it
+ * already does on a phone, and the figure reaches as far, less the panel's
+ * padding, so the timeline stays on one surface with the report's text and no
+ * strip of the room shows beside it. Both reach out wherever the column
+ * happens to be, so they may reach further out on one side than on the
+ * other. Nothing else on the page moves, since the slot and the panel's
+ * content keep their place. Their edges are set on whole device pixels,
+ * measured again whenever the window, the page's scrollbar or the column
+ * changes, and set straight on the panel as custom properties, which the
+ * figure inherits, so they are right in the very frame that needs them.
  *
  * Only a press moves the figure and the panel gradually, together, and with
- * reduced motion they move at once. Widening is there only on screens of Tailwind's `lg` and wider, where
- * the control shows: a narrower screen gives the column all the room there
- * is. The breakpoint is the stylesheet's alone, so the figure is wide or not
+ * reduced motion they move at once. Widening is there only on screens of
+ * Tailwind's `lg` and wider, where the control shows: a narrower screen gives
+ * the column all the room there is. The breakpoint is the stylesheet's alone, so the figure is wide or not
  * in the very frame the window crosses it.
  */
 
 import { useLayoutEffect, useState } from 'react';
 
-/** The room the wide panel leaves at each side, the page's own margin, in rem. */
-const marginRem = 2;
-
-/** A rem where the page doesn't say: the browser's own. */
-const defaultRem = 16;
-
 /** Where a wide box's edges go, as a shift from its place in the column and a width, in CSS pixels. */
 export type WideSpan = { readonly shift: number; readonly width: number };
 
 /**
- * A wide box's place, the panel's or the figure's: from the margin at the
- * window's left to the margin at its right, both on whole device pixels, but
+ * A wide box's place, the panel's or the figure's: from the margin it keeps
+ * from the window's left to the one at its right, both on whole device pixels, but
  * never narrower than its place in the column nor to the right of it.
  */
 export const wideSpanOf = ({
@@ -57,13 +51,6 @@ export const wideSpanOf = ({
   const left = Math.min(snap(margin), boxLeft);
   const right = Math.max(snap(window - margin), boxLeft + boxWidth);
   return { shift: left - boxLeft, width: right - left };
-};
-
-const rootRem = (): number => {
-  const rem = Number.parseFloat(
-    getComputedStyle(document.documentElement).fontSize,
-  );
-  return Number.isFinite(rem) ? rem : defaultRem;
 };
 
 /** The report's panel around the slot, which widens with the figure. */
@@ -132,7 +119,6 @@ export const useTimelineWidth = (
     }
     const panel = panelOf(slot);
     const measure = (): void => {
-      const margin = marginRem * rootRem();
       const place = {
         window: document.documentElement.clientWidth,
         pixelRatio: globalThis.devicePixelRatio,
@@ -157,14 +143,9 @@ export const useTimelineWidth = (
           ? 0
           : Number.parseFloat(getComputedStyle(panel).paddingLeft) || 0;
       if (panel !== null) {
-        set(panel, 'panel', panel.getBoundingClientRect(), margin);
+        set(panel, 'panel', panel.getBoundingClientRect(), 0);
       }
-      set(
-        panel ?? figure,
-        'timeline',
-        slot.getBoundingClientRect(),
-        margin + padding,
-      );
+      set(panel ?? figure, 'timeline', slot.getBoundingClientRect(), padding);
     };
     measure();
     // The root's box changes with the window and with the page's scrollbar,
