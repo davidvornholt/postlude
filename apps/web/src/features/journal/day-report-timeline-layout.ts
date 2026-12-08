@@ -19,11 +19,12 @@
  *
  * The legend explains only what the drawing doesn't name: the areas no
  * group's heading names, with time in no area, and the kinds of mark that
- * share a row with another kind. A row of one kind, such as the pull
- * requests, says what its marks are in its label. Each area's screen time,
- * from the day's metrics, stands beside its name, in the heading or the
- * legend. Which rows the drawing shows, and in how many lanes, is in
- * `day-report-timeline-rows.ts`.
+ * share a row with another kind or sit in a row that names an area, such as
+ * a task's, whose label doesn't say who did the work. Any other row of one
+ * kind, such as the pull requests, says what its marks are in its label.
+ * Each area's screen time, from the day's metrics, stands beside its name,
+ * in the heading or the legend. Which rows the drawing shows, and in how
+ * many lanes, is in `day-report-timeline-rows.ts`.
  */
 
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
@@ -182,7 +183,7 @@ export const legendKindOf = (mark: TimelineMark): LegendKind | undefined => {
 
 /**
  * The kinds of mark the legend explains, in its order: those that share a row
- * with another kind, because a row of one kind names them in its label.
+ * with another kind or sit in a row that names an area.
  */
 export const legendOf = (
   block: TimelineBlock,
@@ -193,7 +194,7 @@ export const legendOf = (
         const kinds = new Set(
           row.marks.flatMap((mark) => legendKindOf(mark) ?? []),
         );
-        return kinds.size > 1 ? [...kinds] : [];
+        return kinds.size > 1 || row.area !== undefined ? [...kinds] : [];
       }),
     ),
   );
