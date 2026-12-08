@@ -25,6 +25,16 @@ const writeClipboardText = (markdown: string): Promise<void> => {
     : clipboard.writeText(markdown);
 };
 
+/**
+ * Whether two drafts copy to the same text. A save's answer gives the draft a
+ * new revision but leaves its words, so it doesn't undo a copy.
+ */
+const sameCopy = (a: CopyableJournalDay, b: CopyableJournalDay): boolean =>
+  a.date === b.date &&
+  a.journalMarkdown === b.journalMarkdown &&
+  a.scriptureMarkdown === b.scriptureMarkdown &&
+  a.scriptureReference === b.scriptureReference;
+
 export const CopyDayControl = ({
   day,
 }: {
@@ -44,7 +54,7 @@ export const CopyDayControl = ({
     const { day: resultDay, state: resultState } = result;
     // A failed permission request still needs a recovery action after the
     // writer changes the draft while that request was pending.
-    if (resultState === 'failed' || resultDay === day) {
+    if (resultState === 'failed' || sameCopy(resultDay, day)) {
       state = resultState;
     }
   }
