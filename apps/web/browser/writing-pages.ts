@@ -12,22 +12,27 @@ import {
 } from '../src/features/journal/journal-day.ts';
 
 /**
- * Twelve days for each journey's slot, so a journey's day is its own in every
- * project, repeat and retry: the writing journeys write only in 2019.
+ * Days for each journey's slot, so a journey's day is its own in every
+ * project, repeat and retry: the writing journeys write only in 2019, and
+ * fifteen slots of 24 days fill nearly all of it.
  */
-const daysPerSlot = 12;
+const daysPerSlot = 24;
 
+/**
+ * The day this run of a journey writes to. A run with no day of its own fails
+ * at once, because a day an earlier repeat wrote breaks the journey in ways
+ * that look like a race in the app.
+ */
 export const writingDay = (
   testInfo: playwright.TestInfo,
   slot: number,
 ): JournalDate => {
-  const project = testInfo.project.name === 'mobile-chromium' ? 1 : 0;
-  const offset =
-    slot * daysPerSlot +
-    project * (daysPerSlot / 2) +
-    (testInfo.repeatEachIndex % 3) * 2 +
-    Math.min(testInfo.retry, 1);
-  return shiftJournalDate('2019-01-01', offset);
+  const phone = testInfo.project.name === 'mobile-chromium' ? 1 : 0;
+  const run = (testInfo.repeatEachIndex * 2 + testInfo.retry) * 2 + phone;
+  if (run >= daysPerSlot) {
+    throw new Error(`Run ${run} has no day of its own in slot ${slot}.`);
+  }
+  return shiftJournalDate('2019-01-01', slot * daysPerSlot + run);
 };
 
 /** The day's text fields, by name. */
@@ -60,6 +65,13 @@ export const connectionMessage =
   'This entry could not be saved. Your words are still here; check your connection.';
 export const authenticationMessage =
   'Your sign-in ended before this entry could be saved. Your words are kept in this tab.';
+
+/**
+ * The save line once the server holds every word on the page. Its visible
+ * "Autosave on" reads the same while a save is still on its way.
+ */
+export const allSaved = (page: playwright.Page): playwright.Locator =>
+  page.locator('[data-save-status="saved"]');
 
 /** The line under the writing that says how saving goes. */
 export const saveLine = (page: playwright.Page): playwright.Locator =>
