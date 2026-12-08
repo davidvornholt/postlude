@@ -1,7 +1,7 @@
 import { mobileDeviceTag } from '@davidvornholt/a11y-testing/playwright-config';
 import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
-
+import { workLanesOf } from '../src/features/journal/day-report-timeline-rows.ts';
 import {
   cardTextOf,
   drawingOf,
@@ -227,6 +227,11 @@ const screenRow = rows.findIndex((row) =>
 const screenMark =
   rows[screenRow]?.marks.findIndex((mark) => mark.kind === 'screen') ?? 0;
 
+/** A task's label beside its total, which may run onto a second line beside the agents' lane. */
+const twoLaneLabel = rows.find(
+  (row) => workLanesOf(row) !== undefined && row.total !== undefined,
+)?.label;
+
 /** Shows the widest card by pointer or tap, and gives its left and right edges. */
 const widestCardOf = async (
   page: playwright.Page,
@@ -263,20 +268,24 @@ for (const width of [320, 390]) {
       expect(next === undefined || next.left - span.right >= 4).toBe(true);
       expect(span.right).toBeLessThanOrEqual(width);
     }
-    // A row's total leaves its label room for a word or so, or all of a shorter label.
+    // A row's total leaves its label room for a word or so, or all of a
+    // shorter label, on one line or, beside two lanes, on two.
     const cramped = await drawingOf(page).evaluate((drawing) =>
-      [...drawing.querySelectorAll('span.truncate')]
-        .filter((label) => label.nextElementSibling !== null)
+      [...drawing.querySelectorAll('[data-track]')]
+        .flatMap((track) => {
+          const label = track.previousElementSibling?.firstElementChild;
+          return label?.nextElementSibling ? [label] : [];
+        })
         .map((label) => ({
           label: label.textContent,
           shown: label.getBoundingClientRect().width,
-          whole: label.scrollWidth,
+          cut:
+            label.scrollWidth > label.clientWidth ||
+            label.scrollHeight > label.clientHeight,
         })),
     );
-    expect(cramped.length).toBeGreaterThan(0);
-    expect(
-      cramped.filter(({ shown, whole }) => shown < Math.min(whole, 40)),
-    ).toEqual([]);
+    expect(cramped.map(({ label }) => label)).toContain(twoLaneLabel);
+    expect(cramped.filter(({ shown, cut }) => cut && shown < 40)).toEqual([]);
     expect(await momentLabelsOf(page)).toEqual({
       shown: true,
       crossing: [],
