@@ -9,7 +9,13 @@ import {
 } from '../src/features/journal/ui/markdown-semantics.fixture.ts';
 import { scan } from './pages.ts';
 import { seedDays, signIn } from './sign-in.ts';
-import { field, openDay, writingDay } from './writing-pages.ts';
+import {
+  allSaved,
+  field,
+  openDay,
+  routeSaves,
+  writingDay,
+} from './writing-pages.ts';
 
 const desktopViewportWidth = 1280;
 const mobileViewportWidth = 412;
@@ -74,6 +80,8 @@ test('copying the day takes the live draft, and a refused or slow clipboard stay
   await signIn(page);
   await openDay(page, date);
   await stubClipboard(page, 'accept');
+  // The words are still on their way to the server when the day is copied.
+  const saves = await routeSaves(page, 'hold');
   await field(page, 'Passage or topic').fill('Proverbs 12:5');
   await field(page, 'Morning scripture notes').fill('Morning draft.');
   await field(page, 'Evening journal').fill('Evening draft.');
@@ -83,6 +91,10 @@ test('copying the day takes the live draft, and a refused or slow clipboard stay
   await copy.click();
   await expect(copy).toHaveAttribute('data-copy-state', 'succeeded');
   await expect(page.getByText('Day copied as Markdown.')).toBeVisible();
+  // Their save's answer leaves the words as they were copied.
+  await saves.release();
+  await expect(allSaved(page)).toBeVisible();
+  await expect(copy).toHaveAttribute('data-copy-state', 'succeeded');
   const positionAfter = await copy.boundingBox();
   expect(positionAfter?.x).toBe(positionBefore?.x);
   expect(positionAfter?.y).toBe(positionBefore?.y);
