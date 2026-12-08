@@ -17,7 +17,7 @@ const rowOf = (label: string, marks: TimelineRow['marks']): TimelineRow => ({
 });
 
 describe('a screen-time card', () => {
-  it('gives the stretch, its minutes on screen, the project, the threads prompted in it, the apps and the windows, and that it counted as focus', () => {
+  it('gives the stretch, its minutes on screen, the project, the threads prompted in it, and that it counted as focus, and the apps and windows of a report written before what was in front', () => {
     const code = rowOf('Code', [
       {
         kind: 'screen',

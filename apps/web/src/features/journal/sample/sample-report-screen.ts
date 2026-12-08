@@ -1,18 +1,20 @@
 /**
  * The screen time of a sample day's report, as /wrap draws it: one row of
  * stretches that follow one another through the day, each in its area, with
- * a few short ones in no area between them. Every app and window title in it
- * is made up.
+ * a few short ones in no area between them, and what was in front in each.
+ * Every app, window title and thread name in it is made up.
  */
 
 import { isoInstantAt } from '../day-report-format.ts';
 import type {
+  InFront,
   TimelineMark,
   TimelineRow,
 } from '../schemas/day-report-timeline.ts';
 import type { SampleSpan } from './sample-report-timeline.ts';
 
 const minuteMs = 60_000;
+const secondsPerMinute = 60;
 
 /** An area of a sample day, with the minutes spent in it on screen. */
 export type SampleArea = {
@@ -21,35 +23,42 @@ export type SampleArea = {
   readonly minutes: number;
 };
 
-/** The apps a made-up area was spent in, and the title of a window in each. */
-const appsByArea: Readonly<
-  Record<string, ReadonlyArray<readonly [string, string]>>
-> = {
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+/** What was in front, without its time. */
+type Front = DistributiveOmit<Exclude<InFront, { kind: 'more' }>, 'seconds'>;
+
+const window = (app: string, title: string): Front => ({
+  kind: 'window',
+  app,
+  title,
+});
+
+/** What was in front in a made-up area, the first in front longest. */
+const frontsByArea: Readonly<Record<string, ReadonlyArray<Front>>> = {
   code: [
-    ['Editor', 'report.ts - Editor'],
-    ['Terminal', 'Build - Terminal'],
-    ['Browser', 'Pull request - Browser'],
+    { kind: 'thread', name: 'Native timeline' },
+    window('Editor', 'report.ts'),
+    window('Terminal', 'Build'),
+    window('Browser', 'Pull request'),
   ],
   writing: [
-    ['Notes', 'Garden plan - Notes'],
-    ['Browser', 'Thesaurus - Browser'],
+    window('Notes', 'Garden plan'),
+    window('Browser', 'Thesaurus'),
+    { kind: 'unrecorded' },
   ],
   meetings: [
-    ['Video calls', 'Weekly planning - Video calls'],
-    ['Calendar', 'This week - Calendar'],
+    window('Video calls', 'Weekly planning'),
+    window('Calendar', 'This week'),
   ],
-  mail: [
-    ['Mail', 'Inbox - Mail'],
-    ['Chat', 'Team - Chat'],
-  ],
-  reading: [
-    ['Reader', 'Field guide - Reader'],
-    ['Browser', 'Wiki - Browser'],
-  ],
+  mail: [window('Mail', 'Inbox'), window('Chat', 'Team'), { kind: 'thread' }],
+  reading: [window('Reader', 'Field guide'), window('Browser', 'Wiki')],
 };
-const noAreaApps: ReadonlyArray<readonly [string, string]> = [
-  ['Settings', 'Displays - Settings'],
-  ['Browser', 'Start page - Browser'],
+const noAreaFronts: ReadonlyArray<Front> = [
+  window('Settings', 'Displays'),
+  window('Browser', 'Start page'),
 ];
 
 const stretchesPerArea = 4;
@@ -65,24 +74,26 @@ const codeProject = 'postlude';
 /** The least share of the even gap between two stretches, so none touch by chance. */
 const leastGapShare = 0.5;
 
-/** A stretch's apps, the first used most, as its minutes split between them. */
-const appsOf = (
-  apps: ReadonlyArray<readonly [string, string]>,
+/** What was in front in a stretch, as its seconds split between them, the first taking what rounding down leaves. */
+const inFrontOf = (
+  fronts: ReadonlyArray<Front>,
   minutes: number,
-): ReadonlyArray<readonly [string, string, number]> => {
-  const share = Math.floor(minutes / apps.length);
-  return apps.map(([name, title], index) => [
-    name,
-    title,
-    index === 0 ? minutes - share * (apps.length - 1) : share,
-  ]);
+): ReadonlyArray<InFront> => {
+  const seconds = minutes * secondsPerMinute;
+  const share = Math.floor(seconds / fronts.length);
+  return fronts.map(
+    (front, index): InFront => ({
+      ...front,
+      seconds: index === 0 ? seconds - share * (fronts.length - 1) : share,
+    }),
+  );
 };
 
 /** A stretch of screen time before it has a place in the day. */
 type Stretch = {
   readonly area: SampleArea | undefined;
   readonly minutes: number;
-  readonly apps: ReadonlyArray<readonly [string, string]>;
+  readonly fronts: ReadonlyArray<Front>;
 };
 
 /** Each area's whole minutes of `minutes`, by its share; the largest takes what rounding down leaves. */
@@ -133,10 +144,16 @@ const stretchesOf = (
   const inTurns = Array.from({ length: stretchesPerArea }, (_, turn) =>
     areas.flatMap((area, index) => {
       const minutes = splits[index]?.[turn];
-      const apps = appsByArea[area.id] ?? noAreaApps;
+      const fronts = frontsByArea[area.id] ?? noAreaFronts;
       return minutes === undefined
         ? []
-        : [{ area, minutes, apps: apps.slice(0, 1 + (turn % apps.length)) }];
+        : [
+            {
+              area,
+              minutes,
+              fronts: fronts.slice(0, 1 + (turn % fronts.length)),
+            },
+          ];
     }),
   ).flat();
   const last = inTurns.length - 1;
@@ -144,22 +161,26 @@ const stretchesOf = (
     stretch,
     ...(noArea === 0 ? [] : noAreaStretches)
       .filter(({ after }) => Math.min(after, last) === index)
-      .map(({ minutes }) => ({ area: undefined, minutes, apps: noAreaApps })),
+      .map(({ minutes }) => ({
+        area: undefined,
+        minutes,
+        fronts: noAreaFronts,
+      })),
   ]);
 };
 
 /** A stretch's screen-time mark. */
 const markOf = (stretch: Stretch, start: string, end: string): TimelineMark => {
   const { area, minutes } = stretch;
-  const used = appsOf(stretch.apps, minutes).filter(([, , share]) => share > 0);
   return {
     kind: 'screen',
     ...(area === undefined ? {} : { area: area.label }),
     start,
     end,
     minutes,
-    apps: used.map(([name, , share]) => ({ name, minutes: share })),
-    windows: used.map(([, title]) => title),
+    inFront: inFrontOf(stretch.fronts, minutes).filter(
+      (front) => front.seconds > 0,
+    ),
     ...(area?.id === 'code' ? { projects: [codeProject] } : {}),
   };
 };

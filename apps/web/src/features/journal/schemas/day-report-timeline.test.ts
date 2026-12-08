@@ -238,3 +238,62 @@ describe('the timeline schema', () => {
     expect(decodes(moment({ ...landed, at: '10:41' }))).toBe(false);
   });
 });
+
+describe('what was in front, in the timeline schema', () => {
+  it('lists what was in front, by window, thread or neither, with seconds, in five entries and the rest', () => {
+    const inFront = (entries: unknown) => withScreen({ inFront: entries });
+    const window = { kind: 'window', app: 'Mail', title: 'Inbox', seconds: 90 };
+    expect(
+      decodes(
+        inFront([
+          window,
+          { kind: 'window', app: 'Winword', seconds: 30 },
+          { kind: 'window', title: 'Seed list', seconds: 30 },
+          { kind: 'thread', name: 'Parser refactor', seconds: 60 },
+          { kind: 'thread', seconds: 20 },
+          { kind: 'more', count: 2, seconds: 15 },
+        ]),
+      ),
+    ).toBe(true);
+    expect(decodes(inFront([{ kind: 'unrecorded', seconds: 5 }]))).toBe(true);
+    expect(decodes(inFront([{ kind: 'window', seconds: 30 }]))).toBe(false);
+    expect(decodes(inFront([{ ...window, seconds: 0 }]))).toBe(false);
+    expect(decodes(inFront([{ ...window, seconds: 1.5 }]))).toBe(false);
+    expect(decodes(inFront([]))).toBe(false);
+    expect(decodes(inFront(Array.from({ length: 7 }, () => window)))).toBe(
+      false,
+    );
+  });
+
+  it("marks an area's last row and lists what was in front over its day", () => {
+    const [, work] = now.groups;
+    const other: TimelineBlock = {
+      ...now,
+      groups: [
+        {
+          title: 'Work',
+          rows: [
+            ...(work?.rows ?? []),
+            {
+              label: 'Other',
+              area: 'Work',
+              rest: true,
+              inFront: [{ kind: 'thread', seconds: 600 }],
+              marks: [],
+            },
+          ],
+        },
+      ],
+    };
+    const exit = decode(other);
+    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual(other);
+    expect(
+      decodes({
+        ...other,
+        groups: [
+          { title: 'Work', rows: [{ label: 'Other', rest: false, marks: [] }] },
+        ],
+      }),
+    ).toBe(false);
+  });
+});

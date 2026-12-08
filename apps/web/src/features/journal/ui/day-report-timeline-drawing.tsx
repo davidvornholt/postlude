@@ -24,7 +24,12 @@ import {
 } from 'react';
 
 import { minutesText } from '../day-report-format.ts';
-import { cardOf, cardText } from '../day-report-timeline-cards.ts';
+import {
+  type CardList,
+  cardOf,
+  cardText,
+  type MarkCard,
+} from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
   axisLabelsOf,
@@ -142,6 +147,43 @@ const WrapLine = ({ left }: { readonly left: number }) => (
       />
     </span>
   </div>
+);
+
+/**
+ * A list of a card, such as what was in front in a stretch: each entry's name
+ * and detail on the left, cut to two lines, and its time on the right.
+ */
+const CardListView = ({ list }: { readonly list: CardList }) => (
+  <div className="mt-2">
+    <p className="font-semibold opacity-85">{list.heading}</p>
+    {list.entries.map((entry, entryIndex) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: two entries may name the same app.
+      <div className="flex gap-4" key={entryIndex}>
+        <p className="line-clamp-2 min-w-0 flex-1 break-words">
+          {entry.name}
+          {entry.detail === undefined ? null : (
+            <span className="opacity-70"> · {entry.detail}</span>
+          )}
+        </p>
+        <p className="shrink-0 tabular-nums opacity-85">{entry.time}</p>
+      </div>
+    ))}
+  </div>
+);
+
+const CardBody = ({ card }: { readonly card: MarkCard }) => (
+  <>
+    <p className="font-semibold">{card.title}</p>
+    {card.lines.map((line, lineIndex) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: two pull requests may share a title.
+      <p className="opacity-85" key={lineIndex}>
+        {line}
+      </p>
+    ))}
+    {(card.lists ?? []).map((list) => (
+      <CardListView key={list.heading} list={list} />
+    ))}
+  </>
 );
 
 const cardGapPx = 6;
@@ -329,21 +371,11 @@ export const TimelineDrawing = ({
       </p>
       <div
         aria-hidden={true}
-        className={`absolute z-40 w-max max-w-[min(20rem,100%)] bg-ink px-3 py-2 text-background text-xs leading-normal ${shown === undefined ? 'hidden' : ''}`}
+        className={`absolute z-40 w-max max-w-[min(24rem,100%)] bg-ink px-3 py-2 text-background text-xs leading-normal ${shown === undefined ? 'hidden' : ''}`}
         ref={attachCard}
         {...marks.cardHandlers}
       >
-        {shown === undefined ? null : (
-          <>
-            <p className="font-semibold">{shown.title}</p>
-            {shown.lines.map((line, lineIndex) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: two pull requests may share a title.
-              <p className="opacity-85" key={lineIndex}>
-                {line}
-              </p>
-            ))}
-          </>
-        )}
+        {shown === undefined ? null : <CardBody card={shown} />}
       </div>
     </div>
   );

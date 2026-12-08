@@ -4,9 +4,9 @@
  * The note is given the report without two things that the stored document
  * and the words stored beside it for search keep:
  *
- * - The timeline's window titles. They help search find a page or a file, but
- *   in the note they mostly repeat what the threads and moments say and cost
- *   tokens on every note.
+ * - The timeline's window titles and what was in front. Window titles help
+ *   search find a page or a file, but in the note they mostly repeat what the
+ *   threads and moments say and cost tokens on every note.
  * - Focus. Reports /wrap wrote while it measured focus hold a Focus tile, whose
  *   note gives the short stretches, and a Focus item among their facts.
  *   Postlude no longer uses focus. The report page still draws them.
@@ -25,13 +25,13 @@ const withoutWindows = (timeline: TimelineBlock): TimelineBlock => ({
   ...timeline,
   groups: timeline.groups.map((group) => ({
     ...group,
-    rows: group.rows.map((row) => ({
+    rows: group.rows.map(({ inFront: _rowInFront, ...row }) => ({
       ...row,
       marks: row.marks.map((mark) => {
         if (mark.kind !== 'screen') {
           return mark;
         }
-        const { windows: _left, ...rest } = mark;
+        const { windows: _windows, inFront: _inFront, ...rest } = mark;
         return rest;
       }),
     })),
