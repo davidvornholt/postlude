@@ -19,21 +19,17 @@ import type {
 } from '../schemas/day-report-timeline.ts';
 import { type Random, type Span, within } from './sample-random.ts';
 import { type SampleArea, screenRowOf } from './sample-report-screen.ts';
-import { sampleTaskRunsOf, taskGroupsOf } from './sample-report-tasks.ts';
+import { taskGroupsOf } from './sample-report-tasks.ts';
 
 const minuteMs = 60_000;
 const minutesPerHour = 60;
 const pullRequestNumbers: Span = { low: 100, high: 400 };
-/** Where the first run starts, and how far apart the runs start, as shares of the day. */
-const firstRunShare = 0.1;
-const runSpacing = 0.2;
 const runMinutes: Span = { low: 25, high: 80 };
+/** The run of the day with a prompt sent from the phone. */
+const phoneRun = 2;
 const mostAppointments = 2;
 const firstAppointmentShare = 0.2;
 const appointmentSpacing = 0.4;
-/** Where in a run its prompts are, as shares of it: at its start and halfway. */
-const halfway = 0.5;
-const promptShares = [0, halfway] as const;
 
 /** A sample day's span and the clock its instants are written in. */
 export type SampleSpan = {
@@ -128,41 +124,57 @@ export const samplePullRequestsOf = (
     at: at(span, through(span, (index + 1) / (count + 1))),
   }));
 
-/** A run of a thread, with its prompts, by the thread's place in the day; the day's first run lands its first pull request. */
-const runMarks = (
-  span: SampleSpan,
-  run: number,
-  landed: ReadonlyArray<SamplePullRequest>,
-): ReadonlyArray<TimelineMark> => {
-  const start = through(span, firstRunShare + run * runSpacing);
-  const minutes = within(span.random, runMinutes);
-  const [first] = landed;
-  const lands =
-    run === 0 && first !== undefined
-      ? {
-          pullRequests: [
+/**
+ * An agent's run from a prompt at `start`, until `until`, where the user comes
+ * back to the task, or the day ends, if sooner; a prompt that leaves the run
+ * no minute is drawn alone. The day's first run lands its first pull request,
+ * and the third takes a prompt from the phone halfway, sent away from the
+ * computer.
+ */
+const runMarksOf =
+  (span: SampleSpan, landed: ReadonlyArray<SamplePullRequest>) =>
+  (
+    start: number,
+    until: number | undefined,
+    run: number,
+  ): ReadonlyArray<TimelineMark> => {
+    const end = Math.min(
+      start + within(span.random, runMinutes) * minuteMs,
+      until ?? span.end,
+      span.end,
+    );
+    const minutes = Math.floor((end - start) / minuteMs);
+    const prompt: TimelineMark = { kind: 'prompt', at: at(span, start) };
+    if (minutes < 1) {
+      return [prompt];
+    }
+    const [first] = landed;
+    const lands =
+      run === 0 && first !== undefined
+        ? {
+            pullRequests: [
+              {
+                repository: first.repository,
+                number: first.number,
+                title: first.title,
+              },
+            ],
+          }
+        : {};
+    return [
+      { kind: 'run', start: at(span, start), end: at(span, end), ...lands },
+      prompt,
+      ...(run === phoneRun
+        ? [
             {
-              repository: first.repository,
-              number: first.number,
-              title: first.title,
+              kind: 'prompt' as const,
+              at: at(span, start + Math.round(minutes / 2) * minuteMs),
+              fromPhone: true,
             },
-          ],
-        }
-      : {};
-  return [
-    {
-      kind: 'run',
-      start: at(span, start),
-      end: at(span, start + minutes * minuteMs),
-      ...lands,
-    },
-    ...promptShares.map((share, prompt) => ({
-      kind: 'prompt' as const,
-      at: at(span, start + Math.round(share * minutes) * minuteMs),
-      ...(run === 2 && prompt === 1 ? { fromPhone: true } : {}),
-    })),
-  ];
-};
+          ]
+        : []),
+    ];
+  };
 
 const appointmentTitles = ['Planning call', 'Review', 'Dentist'] as const;
 
@@ -260,10 +272,6 @@ export const sampleTimelineOf = (
 ): TimelineBlock => {
   const areas = areasOf(metrics);
   const spent = areas.filter(({ minutes }) => minutes > 0);
-  // The runs are made up before the screen time, so the day draws as it did before tasks.
-  const runs = sampleTaskRunsOf(areas, (thread) =>
-    runMarks(span, thread, landed),
-  );
   const screen = screenRowOf(
     span,
     spent,
@@ -287,7 +295,7 @@ export const sampleTimelineOf = (
       screen,
     ],
   };
-  const byArea = taskGroupsOf(areas, screen, runs);
+  const byArea = taskGroupsOf(areas, screen, runMarksOf(span, landed));
   const unread = metrics.coverage
     .filter(({ status }) => status !== 'complete')
     .map(

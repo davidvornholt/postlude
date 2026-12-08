@@ -3,9 +3,10 @@
  * area with screen time, with a row for each task in it and a last row,
  * Other, for the area's time no task took. A task's row holds the user's own
  * time on it, the area's stretches of screen time dealt out to the area's
- * rows in turn, and the runs and prompts of the threads agents worked on for
- * it. Each row's total is its share of the area's time, by its screen time,
- * so an area's rows add up to it.
+ * rows in turn, and, for a task agents worked on, a run after each stretch
+ * from a prompt at its end, as when the user writes a prompt in T3 Code and
+ * leaves the agent to it. Each row's total is its share of the area's time,
+ * by its screen time, so an area's rows add up to it.
  * Every task and thread name in it is made up.
  */
 
@@ -91,38 +92,45 @@ const shareOut = (
 };
 
 /**
- * The runs and prompts of each task's threads, by the task's place.
- * `runsOf` gives a thread's by its place among the day's threads, counted in
- * the areas the day has.
+ * Makes the day's `run`th run of an agent, from a prompt at `start`, ending
+ * by `until`, where the user comes back to the task.
  */
-export const sampleTaskRunsOf = (
-  areas: ReadonlyArray<SampleArea>,
-  runsOf: (thread: number) => ReadonlyArray<TimelineMark>,
-): ReadonlyArray<ReadonlyArray<TimelineMark>> => {
-  let thread = 0;
-  return sampleTasks.map((task) =>
-    areas.some(({ id }) => id === task.area)
-      ? task.threads.flatMap(() => {
-          thread += 1;
-          return runsOf(thread - 1);
-        })
-      : [],
-  );
-};
+export type SampleRunOf = (
+  start: number,
+  until: number | undefined,
+  run: number,
+) => ReadonlyArray<TimelineMark>;
 
-/**
- * A group for each area with screen time or a task with agents' work, in the
- * areas' order, with the tasks' runs from `sampleTaskRunsOf`.
- */
+/** A run after each of a task's stretches, the user's next stretch on it ending the run at the latest. */
+const agentWorkOf = (
+  own: ReadonlyArray<TimelineMark>,
+  runOf: SampleRunOf,
+  nextRun: () => number,
+): ReadonlyArray<TimelineMark> =>
+  own.flatMap((stretch, index) => {
+    const next = own[index + 1];
+    return stretch.kind === 'screen'
+      ? runOf(
+          Date.parse(stretch.end),
+          next?.kind === 'screen' ? Date.parse(next.start) : undefined,
+          nextRun(),
+        )
+      : [];
+  });
+
+/** A group for each area with screen time, in the areas' order. */
 export const taskGroupsOf = (
   areas: ReadonlyArray<SampleArea>,
   screen: TimelineRow,
-  runs: ReadonlyArray<ReadonlyArray<TimelineMark>>,
-): ReadonlyArray<TimelineGroup> =>
-  areas.flatMap((area) => {
-    const tasks = sampleTasks.flatMap((task, index) =>
-      task.area === area.id ? [{ ...task, runs: runs[index] ?? [] }] : [],
-    );
+  runOf: SampleRunOf,
+): ReadonlyArray<TimelineGroup> => {
+  let run = 0;
+  const nextRun = () => {
+    run += 1;
+    return run - 1;
+  };
+  return areas.flatMap((area) => {
+    const tasks = sampleTasks.filter((task) => task.area === area.id);
     const stretches = screen.marks.filter(
       (mark) => mark.kind === 'screen' && mark.area === area.label,
     );
@@ -131,11 +139,21 @@ export const taskGroupsOf = (
         .filter((_, index) => index % (tasks.length + 1) === row)
         .flatMap(ownTimeOf);
     const rows: ReadonlyArray<Omit<TimelineRow, 'area'>> = [
-      ...tasks.map((task, index) => ({
-        label: task.label,
-        ...(task.threads.length === 0 ? {} : { note: task.threads.join('; ') }),
-        marks: [...ownTime(index), ...task.runs],
-      })),
+      ...tasks.map((task, index) => {
+        const own = ownTime(index);
+        return {
+          label: task.label,
+          ...(task.threads.length === 0
+            ? {}
+            : { note: task.threads.join('; ') }),
+          marks: [
+            ...own,
+            ...(task.threads.length === 0
+              ? []
+              : agentWorkOf(own, runOf, nextRun)),
+          ],
+        };
+      }),
       { label: otherRow, marks: ownTime(tasks.length) },
     ].filter((row) => row.marks.length > 0);
     const totals = shareOut(
@@ -160,3 +178,4 @@ export const taskGroupsOf = (
           },
         ];
   });
+};
