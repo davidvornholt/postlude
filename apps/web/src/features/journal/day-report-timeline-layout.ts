@@ -22,14 +22,14 @@
  * share a row with another kind. A row of one kind, such as the pull
  * requests, says what its marks are in its label. Each area's screen time,
  * from the day's metrics, stands beside its name, in the heading or the
- * legend. A row of one kind of event counts its marks beside its label.
+ * legend. Which rows the drawing shows, and in how many lanes, is in
+ * `day-report-timeline-rows.ts`.
  */
 
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
 import type {
   TimelineBlock,
-  TimelineGroup,
   TimelineMark,
   TimelineRow,
 } from './schemas/day-report-timeline.ts';
@@ -343,57 +343,6 @@ export const areaLegendOf = (
       : []),
   ];
 };
-
-/** The kinds of event a row of them counts beside its label. */
-const countedKinds: ReadonlySet<TimelineMark['kind']> = new Set([
-  'appointment',
-  'pullRequest',
-  'mail',
-]);
-
-/**
- * How many events a row of one counted kind holds, such as the pull requests
- * that landed, which its label shows where /wrap gave it no total.
- */
-export const rowCountOf = (row: TimelineRow): number | undefined => {
-  const kind = row.marks[0]?.kind;
-  return kind !== undefined &&
-    countedKinds.has(kind) &&
-    row.marks.every((mark) => mark.kind === kind)
-    ? row.marks.length
-    : undefined;
-};
-
-/** A row of parts that holds only one, which says nothing the day doesn't. */
-const isLonePart = (row: TimelineRow): boolean =>
-  row.marks.length === 1 && row.marks[0]?.kind === 'part';
-
-/**
- * A stretch of screen time with no whole minute on screen, such as a few
- * seconds in no area before the computer sat idle. Its bar is too thin to
- * see, so a pointer in the gap beside it would show its card instead of
- * nothing, and the card could only say "under 1 min".
- */
-const isBlip = (mark: TimelineMark): boolean =>
-  mark.kind === 'screen' && mark.minutes === 0;
-
-/**
- * The groups as the drawing shows them: without stretches of screen time
- * under half a minute, without a row of parts that holds only one, and
- * without a row or a group that leaves empty.
- */
-export const drawnGroupsOf = (
-  block: TimelineBlock,
-): ReadonlyArray<TimelineGroup> =>
-  block.groups.flatMap((group) => {
-    const rows = group.rows.flatMap((row) => {
-      const drawn = row.marks.some(isBlip)
-        ? { ...row, marks: row.marks.filter((mark) => !isBlip(mark)) }
-        : row;
-      return drawn.marks.length === 0 || isLonePart(drawn) ? [] : [drawn];
-    });
-    return rows.length === 0 ? [] : [{ ...group, rows }];
-  });
 
 /** A row's marks in the order the arrow keys walk them: by time. */
 export const walkOrderOf = (

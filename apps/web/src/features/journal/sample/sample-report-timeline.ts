@@ -1,8 +1,9 @@
 /**
  * The timeline of a sample day's report, as /wrap draws one: the day in
- * parts, its moments, its screen time colored by area, the
- * appointments, pull requests and mail, and the lines of work agents ran on,
- * grouped by area, all made up within the day's first and last activity.
+ * parts, its moments, its screen time colored by area, the appointments,
+ * pull requests and mail, and the day's tasks, grouped by area
+ * (`sample-report-tasks.ts`), all made up within the day's first and last
+ * activity.
  * Every name in it is made up too, the moments, mail subjects and window
  * titles among them. The block lists every area of the day's metrics, in
  * their order, so an area keeps its color from day to day, as /wrap's do.
@@ -18,6 +19,7 @@ import type {
 } from '../schemas/day-report-timeline.ts';
 import { type Random, type Span, within } from './sample-random.ts';
 import { type SampleArea, screenRowOf } from './sample-report-screen.ts';
+import { sampleTaskRunsOf, taskGroupsOf } from './sample-report-tasks.ts';
 
 const minuteMs = 60_000;
 const minutesPerHour = 60;
@@ -71,17 +73,6 @@ export const samplePartsOf = (span: SampleSpan): ReadonlyArray<SamplePart> =>
     start: at(span, through(span, share)),
     end: at(span, through(span, partShares[index + 1] ?? 1)),
   }));
-
-/**
- * The lines of work agents ran on, the area of the day's metrics each belongs
- * to, and how many threads, each a run of its own, went into it. A day
- * without the area has none of its lines.
- */
-const linesOfWork = [
-  { label: 'Draw the report natively', area: 'code', threads: 2 },
-  { label: 'Write up the release notes', area: 'writing', threads: 2 },
-  { label: 'Read up on the axis', area: 'reading', threads: 1 },
-] as const;
 
 /** Notable moments of the day, as shares of it. */
 const moments = [
@@ -137,7 +128,7 @@ export const samplePullRequestsOf = (
     at: at(span, through(span, (index + 1) / (count + 1))),
   }));
 
-/** A run of a thread, with its prompts; the day's first run lands its first pull request. */
+/** A run of a thread, with its prompts, by the thread's place in the day; the day's first run lands its first pull request. */
 const runMarks = (
   span: SampleSpan,
   run: number,
@@ -171,33 +162,6 @@ const runMarks = (
       ...(run === 2 && prompt === 1 ? { fromPhone: true } : {}),
     })),
   ];
-};
-
-/** A row for each line of work in an area the day has. */
-const lineRows = (
-  span: SampleSpan,
-  areas: ReadonlyArray<SampleArea>,
-  landed: ReadonlyArray<SamplePullRequest>,
-): ReadonlyArray<TimelineRow> => {
-  let run = 0;
-  return linesOfWork.flatMap((line) => {
-    const area = areas.find(({ id }) => id === line.area);
-    if (area === undefined) {
-      return [];
-    }
-    const marks = Array.from({ length: line.threads }, () => {
-      run += 1;
-      return runMarks(span, run - 1, landed);
-    }).flat();
-    return [
-      {
-        label: line.label,
-        note: line.threads === 1 ? '1 thread' : `${line.threads} threads`,
-        area: area.label,
-        marks,
-      },
-    ];
-  });
 };
 
 const appointmentTitles = ['Planning call', 'Review', 'Dentist'] as const;
@@ -296,7 +260,16 @@ export const sampleTimelineOf = (
 ): TimelineBlock => {
   const areas = areasOf(metrics);
   const spent = areas.filter(({ minutes }) => minutes > 0);
-  const lines = lineRows(span, areas, landed);
+  // The runs are made up before the screen time, so the day draws as it did before tasks.
+  const runs = sampleTaskRunsOf(areas, (thread) =>
+    runMarks(span, thread, landed),
+  );
+  const screen = screenRowOf(
+    span,
+    spent,
+    metrics.activeMinutes ??
+      spent.reduce((sum, { minutes }) => sum + minutes, 0),
+  );
   const day: TimelineGroup = {
     title: 'Day',
     rows: [
@@ -311,18 +284,10 @@ export const sampleTimelineOf = (
         })),
       },
       momentsRow(span),
-      screenRowOf(
-        span,
-        spent,
-        metrics.activeMinutes ??
-          spent.reduce((sum, { minutes }) => sum + minutes, 0),
-      ),
+      screen,
     ],
   };
-  const byArea = areas.flatMap(({ label }) => {
-    const rows = lines.filter(({ area }) => area === label);
-    return rows.length === 0 ? [] : [{ title: label, rows }];
-  });
+  const byArea = taskGroupsOf(areas, screen, runs);
   const unread = metrics.coverage
     .filter(({ status }) => status !== 'complete')
     .map(

@@ -4,13 +4,16 @@ import {
   areaLegendOf,
   areaMinutesOf,
   axisOf,
-  drawnGroupsOf,
   groupAreaOf,
   kindPaintOf,
   legendOf,
   paintOf,
-  rowCountOf,
 } from './day-report-timeline-layout.ts';
+import {
+  drawnGroupsOf,
+  rowCountOf,
+  workLanesOf,
+} from './day-report-timeline-rows.ts';
 import type {
   TimelineBlock,
   TimelineRow,
@@ -22,10 +25,10 @@ import {
   block,
   code,
   events,
-  line,
   moments,
   parts,
   screen,
+  task,
   thread,
   withAreas,
 } from './testing/timeline-blocks.ts';
@@ -67,6 +70,13 @@ describe('the rows drawn', () => {
     ).toEqual([{ title: 'Day', rows: [screen, code] }]);
   });
 
+  it('draws the agents’ work in a row under the user’s own time, and a row of only one of them in one lane', () => {
+    expect(workLanesOf(task)).toEqual({ yours: [0], agents: [1, 2] });
+    expect(workLanesOf(screen)).toBeUndefined();
+    expect(workLanesOf(thread)).toBeUndefined();
+    expect(workLanesOf(events)).toBeUndefined();
+  });
+
   it('counts the events of a row of one kind of them', () => {
     const [pullRequest, mail] = events.marks;
     expect(
@@ -82,12 +92,13 @@ describe('the rows drawn', () => {
 describe('the colors of areas', () => {
   it('colors screen time, runs and prompts by their area’s place in the block’s areas, and screen time in no area apart', () => {
     const [work, none, leisure] = screen.marks;
-    const [run, prompt] = line.marks;
+    const [yours, run, prompt] = task.marks;
     expect(work && paintOf(areas, screen, work)).toEqual({ area: 1 });
     expect(none && paintOf(areas, screen, none)).toBe('noArea');
     expect(leisure && paintOf(areas, screen, leisure)).toEqual({ area: 3 });
-    expect(run && paintOf(areas, line, run)).toEqual({ area: 1 });
-    expect(prompt && paintOf(areas, line, prompt)).toEqual({ area: 1 });
+    expect(yours && paintOf(areas, task, yours)).toEqual({ area: 1 });
+    expect(run && paintOf(areas, task, run)).toEqual({ area: 1 });
+    expect(prompt && paintOf(areas, task, prompt)).toEqual({ area: 1 });
   });
 
   it('draws events in a neutral ink, so no color but an area’s stands for one, and moments and parts as they are', () => {
@@ -103,8 +114,8 @@ describe('the colors of areas', () => {
   });
 
   it('draws a run or a prompt in no listed area in the neutral ink too', () => {
-    const [run, prompt] = line.marks;
-    const { area: _, ...unplaced } = line;
+    const [, run, prompt] = task.marks;
+    const { area: _, ...unplaced } = task;
     expect(run && paintOf(areas, unplaced, run)).toBe('shape');
     expect(prompt && paintOf(areas, unplaced, prompt)).toBe('shape');
   });
@@ -127,7 +138,7 @@ describe('the colors of areas', () => {
         ],
       }),
     );
-    // The group of the line of work names Work in its heading.
+    // The group of the task names Work in its heading.
     expect(areaLegendOf(withAreas, minutes)).toEqual([
       { label: 'Leisure', paint: { area: 3 }, minutes: 45 },
       { label: 'No area', paint: 'noArea', minutes: 15 },
@@ -185,10 +196,10 @@ describe('the colors of areas', () => {
   });
 
   it('gives a group the color of the area all its rows are in', () => {
-    expect(groupAreaOf(areas, [line, { ...line, label: 'Other' }])).toBe(1);
-    expect(groupAreaOf(areas, [line, moments])).toBeUndefined();
+    expect(groupAreaOf(areas, [task, { ...task, label: 'Other' }])).toBe(1);
+    expect(groupAreaOf(areas, [task, moments])).toBeUndefined();
     expect(groupAreaOf(areas, [screen])).toBeUndefined();
-    expect(groupAreaOf(undefined, [line])).toBeUndefined();
+    expect(groupAreaOf(undefined, [task])).toBeUndefined();
   });
 
   it('draws each kind in the legend as a mark of it in no area’s color', () => {
@@ -204,7 +215,9 @@ describe('a timeline with moments', () => {
     const drawn = axisOf(withAreas);
     expect(drawn?.start).toBe(Date.parse(at('07:00')));
     expect(drawn?.end).toBe(Date.parse(at('19:00')));
+    // The task's row holds the user's own time and an agent's work, so the legend tells them apart.
     expect(legendOf(withAreas).map(([kind]) => kind)).toEqual([
+      'screen',
       'run',
       'prompt',
       'pullRequest',

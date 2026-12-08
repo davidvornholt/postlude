@@ -1,13 +1,15 @@
 /**
  * The timeline's marks that a pointer and the eye find among others: moments
- * in their lanes, one drawn on another where they crowd, and a prompt on its
- * run with forced colors.
+ * in their lanes, one drawn on another where they crowd, a task's agent work
+ * under the user's own time, and a prompt on its run with forced colors.
  */
 
 import { mobileDeviceTag } from '@davidvornholt/a11y-testing/playwright-config';
 import { expect, test } from '@playwright/test';
 
+import type { TimelineMark } from '../src/features/journal/schemas/day-report-timeline.ts';
 import {
+  boxOf,
   liveRegion,
   markAt,
   markCard,
@@ -103,13 +105,46 @@ test('where more moments meet than there are lanes, the tick drawn on top shows 
   await expect(markCard(page)).toContainText(crowdedMoments[last] ?? '');
 });
 
-/** A line of work's first prompt, drawn in its area's color on its run. */
-const lineOfWork = rows.findIndex(
+/** A task's row, with the user's own time on it and agents' work for it, all in its area's color. */
+const task = rows.findIndex(
   (row) =>
-    row.area !== undefined && row.marks.some((mark) => mark.kind === 'prompt'),
+    row.area !== undefined &&
+    row.marks.some((mark) => mark.kind === 'screen') &&
+    row.marks.some((mark) => mark.kind === 'run'),
 );
-const linePrompt =
-  rows[lineOfWork]?.marks.findIndex((mark) => mark.kind === 'prompt') ?? -1;
+const agentWork = /^(?:Agent running|Prompt)/u;
+const taskMark = (kind: TimelineMark['kind']): number =>
+  rows[task]?.marks.findIndex((mark) => mark.kind === kind) ?? -1;
+
+test("a task's row draws agents' work as a thin line under the user's own time, and a pointer finds each in its lane", {
+  tag: mobileDeviceTag,
+}, async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountEvening(page, 'report');
+  await openReport(page);
+  const yours = markAt(page, task, taskMark('screen'));
+  const agents = markAt(page, task, taskMark('run'));
+  await yours.scrollIntoViewIfNeeded();
+  const bar = await boxOf(yours);
+  const line = await boxOf(agents);
+  expect(line.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(line.height * 2).toBeLessThanOrEqual(bar.height);
+
+  const point = async (x: number, y: number) => {
+    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+  };
+  // Under the user's bar, in the agents' lane, the bar's card doesn't show.
+  await point(bar.x + bar.width / 2, line.y + line.height / 2);
+  await expect(markCard(page)).not.toContainText('Your screen time');
+  await point(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await expect(markCard(page)).toContainText('Your screen time');
+  // On the agents' line, the run's card shows, or that of a prompt on it.
+  await point(line.x + line.width / 2, line.y + line.height / 2);
+  await expect(markCard(page)).toContainText(agentWork);
+});
+
+/** A task's first prompt, drawn in its area's color on its run. */
+const taskPrompt = taskMark('prompt');
 
 test('with forced colors, a prompt keeps an outline of the page color on its run', async ({
   page,
@@ -117,7 +152,7 @@ test('with forced colors, a prompt keeps an outline of the page color on its run
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await mountEvening(page, 'report');
   await openReport(page);
-  const prompt = markAt(page, lineOfWork, linePrompt);
+  const prompt = markAt(page, task, taskPrompt);
   await expect(prompt).toBeVisible();
   expect(
     await prompt.evaluate((element) => {

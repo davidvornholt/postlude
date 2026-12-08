@@ -275,34 +275,43 @@ describe('cards in a timeline that names its areas', () => {
     expect(cardFor(focus, 1, areas).title).toBe('Focus');
   });
 
-  it("takes a mark's area from its row where the mark names none", () => {
+  it("takes a focus block's area from its row where the mark names none", () => {
     const leisure: TimelineRow = {
       label: 'Evening',
       area: 'Leisure',
-      marks: [
-        { kind: 'screen', start: at('19:00'), end: at('20:00'), minutes: 60 },
-      ],
+      marks: [{ kind: 'focus', start: at('19:00'), end: at('20:00') }],
     };
-    expect(cardFor(leisure, 0, areas).title).toBe('Screen time · Leisure');
+    expect(cardFor(leisure, 0, areas).title).toBe('Focus · Leisure');
   });
 });
 
-describe('the cards of a line of work', () => {
-  it('say the area of its row for a run and a prompt', () => {
-    const line: TimelineRow = {
-      label: 'Day report timeline',
-      note: '2 threads',
-      area: 'Work',
-      marks: [
-        { kind: 'run', start: at('10:00'), end: at('10:40') },
-        { kind: 'prompt', at: at('10:00') },
-      ],
-    };
-    const areas = ['Learning', 'Work'];
-    expect(cardText(cardFor(line, 0, areas))).toBe(
+describe('the cards of a task', () => {
+  const task: TimelineRow = {
+    label: 'Day report timeline',
+    note: '2 threads',
+    area: 'Work',
+    marks: [
+      {
+        kind: 'screen',
+        start: at('09:50'),
+        end: at('10:20'),
+        minutes: 25,
+        apps: [{ name: 'Editor', minutes: 25 }],
+      },
+      { kind: 'run', start: at('10:00'), end: at('10:40') },
+      { kind: 'prompt', at: at('10:00') },
+    ],
+  };
+  const areas = ['Learning', 'Work'];
+
+  it('tell the user’s own time on it from the agents’ work, and say its area', () => {
+    expect(cardText(cardFor(task, 0, areas))).toBe(
+      'Your screen time · Day report timeline · 2 threads. 09:50–10:20 · 25 min of 30 min on screen. Area: Work. Apps: Editor 25 min',
+    );
+    expect(cardText(cardFor(task, 1, areas))).toBe(
       'Agent running · Day report timeline · 2 threads. 10:00–10:40 · 40 min. Area: Work',
     );
-    expect(cardText(cardFor(line, 1, areas))).toBe(
+    expect(cardText(cardFor(task, 2, areas))).toBe(
       'Prompt. 10:00 · Day report timeline · 2 threads. Area: Work',
     );
   });

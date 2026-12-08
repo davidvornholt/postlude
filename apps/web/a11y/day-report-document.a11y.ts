@@ -16,6 +16,7 @@ import {
   spanOf,
   tabToDrawing,
   walkedMark,
+  walkOf,
   widen,
 } from './day-report-document-test-support.ts';
 import {
@@ -118,27 +119,33 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
     'mail',
     'moment',
     'pullRequest',
-    'run',
     'screen',
   ]);
-  // The first run landed a pull request, and its card says which.
-  const firstRun = rows.findIndex((row) =>
+
+  // A task's marks, the user's own time on it, an agent's run and the run's
+  // prompt, say its area, which only its group's heading shows.
+  const task = rows.findIndex((row) =>
     row.marks.some((mark) => mark.kind === 'run'),
   );
-  expect(cardTextOf(firstRun, walkedMark(firstRun))).toMatch(landedPullRequest);
-
-  // A run and a prompt in a line of work say its area, which only its group's heading shows.
-  const area = `Area: ${rows[firstRun]?.area}`;
-  for (const _ of laterRows.slice(laterRows.indexOf(firstRun) + 1)) {
+  expect(
+    walkOf(task)
+      .slice(0, 3)
+      .map((mark) => mark.kind),
+  ).toEqual(['screen', 'run', 'prompt']);
+  // The first run landed a pull request, and its card says which.
+  expect(cardTextOf(task, walkedMark(task, 1))).toMatch(landedPullRequest);
+  const area = `Area: ${rows[task]?.area}`;
+  for (const _ of laterRows.slice(laterRows.indexOf(task) + 1)) {
     await page.keyboard.press('ArrowUp');
   }
   await page.keyboard.press('Home');
-  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun)));
-  await expect(live).toContainText(area);
-  await page.keyboard.press('ArrowRight');
-  expect(walkedMark(firstRun, 1).kind).toBe('prompt');
-  await expect(live).toHaveText(cardTextOf(firstRun, walkedMark(firstRun, 1)));
-  await expect(live).toContainText(area);
+  for (const place of [0, 1, 2]) {
+    if (place > 0) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await expect(live).toHaveText(cardTextOf(task, walkedMark(task, place)));
+    await expect(live).toContainText(area);
+  }
 
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
@@ -256,14 +263,20 @@ for (const width of [320, 390]) {
       expect(next === undefined || next.left - span.right >= 4).toBe(true);
       expect(span.right).toBeLessThanOrEqual(width);
     }
-    // A row's total leaves its label room for a word or so.
-    const labelWidths = await drawingOf(page).evaluate((drawing) =>
+    // A row's total leaves its label room for a word or so, or all of a shorter label.
+    const cramped = await drawingOf(page).evaluate((drawing) =>
       [...drawing.querySelectorAll('span.truncate')]
         .filter((label) => label.nextElementSibling !== null)
-        .map((label) => label.getBoundingClientRect().width),
+        .map((label) => ({
+          label: label.textContent,
+          shown: label.getBoundingClientRect().width,
+          whole: label.scrollWidth,
+        })),
     );
-    expect(labelWidths.length).toBeGreaterThan(0);
-    expect(Math.min(...labelWidths)).toBeGreaterThanOrEqual(40);
+    expect(cramped.length).toBeGreaterThan(0);
+    expect(
+      cramped.filter(({ shown, whole }) => shown < Math.min(whole, 40)),
+    ).toEqual([]);
     expect(await momentLabelsOf(page)).toEqual({
       shown: true,
       crossing: [],

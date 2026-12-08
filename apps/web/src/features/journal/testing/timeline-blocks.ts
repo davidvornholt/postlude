@@ -79,7 +79,7 @@ export const block: TimelineBlock = {
   ],
 };
 
-/** A day as /wrap draws it with areas: one row of screen time, lines of work, and moments. */
+/** A day as /wrap draws it with areas: one row of screen time, tasks, and moments. */
 export const areas = ['Learning', 'Work', 'Side projects', 'Leisure'];
 export const screen: TimelineRow = {
   label: 'Screen',
@@ -101,11 +101,14 @@ export const screen: TimelineRow = {
     },
   ],
 };
-export const line: TimelineRow = {
+/** A task, with the user's own time on it and an agent's work. */
+export const task: TimelineRow = {
   label: 'Day report timeline',
   note: '2 threads',
   area: 'Work',
+  total: { minutes: 45 },
   marks: [
+    { kind: 'screen', start: at('09:15'), end: at('10:00'), minutes: 45 },
     { kind: 'run', start: at('10:00'), end: at('10:40') },
     { kind: 'prompt', at: at('10:00') },
   ],
@@ -123,7 +126,7 @@ export const withAreas: TimelineBlock = {
   areas,
   groups: [
     { title: 'Day', rows: [moments, screen] },
-    { title: 'Work', rows: [line] },
+    { title: 'Work', rows: [task] },
     { title: 'Events', rows: [events] },
   ],
 };

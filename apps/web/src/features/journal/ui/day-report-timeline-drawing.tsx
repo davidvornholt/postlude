@@ -29,13 +29,13 @@ import {
   type AreaMinutes,
   axisLabelsOf,
   dividersOf,
-  drawnGroupsOf,
   groupAreaOf,
   labelStepOf,
   shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
+import { drawnGroupsOf } from '../day-report-timeline-rows.ts';
 import type {
   TimelineBlock,
   TimelineGroup,

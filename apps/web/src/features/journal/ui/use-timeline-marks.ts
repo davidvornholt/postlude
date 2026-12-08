@@ -3,13 +3,13 @@
  * by pointing at it, by tapping it, or with the arrow keys once the drawing
  * has focus.
  *
- * A pointer shows the card of the mark nearest it, in a row of moments the
- * nearest in its lane, or of the moment whose label it is on, and the card
- * stays while the pointer moves onto it, so it can be read and its words
- * selected; it goes a moment after the pointer leaves both. A tap shows a
- * mark's card and a second tap, or one anywhere else, hides it, and so does
- * scrolling. A mouse
- * press never keeps a card: it stays only while the pointer does. From the
+ * A pointer shows the card of the mark nearest it, in a row of lanes, such
+ * as a row of moments or a task's, the nearest in its lane, or of the moment
+ * whose label it is on, and the card stays while the pointer moves onto it,
+ * so it can be read and its words selected; it goes a moment after the
+ * pointer leaves both. A tap shows a mark's card and a second tap, or one
+ * anywhere else, hides it, and so does scrolling. A mouse press never keeps
+ * a card: it stays only while the pointer does. From the
  * keyboard, which shows a card only on focus that `:focus-visible` matches,
  * Left and Right walk a row by time, Up and Down move to the nearest mark in
  * the row above or below, and Home and End go to a row's first and last mark;
@@ -166,7 +166,7 @@ const useDismissal = (
 const pointedMomentOf = (target: Element): MarkAt | undefined => {
   const id =
     target.closest<HTMLElement>('[data-mark-label]')?.dataset.markLabel ??
-    target.closest<HTMLElement>('[data-lane-marks] [data-mark]')?.dataset.mark;
+    target.closest<HTMLElement>('[data-moment]')?.dataset.mark;
   const [row, mark] = (id ?? '').split(':').map(Number);
   return row === undefined ||
     mark === undefined ||
@@ -176,7 +176,7 @@ const pointedMomentOf = (target: Element): MarkAt | undefined => {
     : { row, mark };
 };
 
-/** The marks of the lane of moments a pointer is in, or nothing outside one. */
+/** The marks of the lane a pointer is in, or nothing outside one. */
 const laneMarksOf = (target: Element): ReadonlyArray<number> | undefined => {
   const marks =
     target.closest<HTMLElement>('[data-lane-marks]')?.dataset.laneMarks;
@@ -188,7 +188,7 @@ const laneMarksOf = (target: Element): ReadonlyArray<number> | undefined => {
 
 /**
  * The moment whose label or tick a pointer is on, or else the mark nearest
- * the pointer on a track, if one is within its reach. In a row of moments,
+ * the pointer on a track, if one is within its reach. In a row of lanes,
  * only the marks of the lane the pointer is in are near it.
  */
 const markAtPointerOf = (
