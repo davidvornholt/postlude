@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 import { controlOrigin } from './addresses.ts';
-import { openDay, runDayOf } from './evening-days.ts';
+import {
+  closeDay,
+  eveningCallUrl,
+  holdCalls,
+  notSetUp,
+  openDay,
+  pendingNote,
+  rateDay,
+  runDayOf,
+} from './evening-days.ts';
 import { scan } from './pages.ts';
 import { reportDay } from './report-drawing.ts';
 import { seedDays, signIn } from './sign-in.ts';
@@ -64,4 +73,30 @@ test('a report, note and brief arrive during writing and update the open calenda
   await expect(preview).toContainText(brief);
   await scan(page);
   await scan(calendar);
+});
+
+test('a failed deadline check retries when the completion read never returns', async ({
+  page,
+}, testInfo) => {
+  const date = runDayOf('2020-10-12', testInfo);
+  await signIn(page);
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDay(page, date);
+  await rateDay(page);
+  const completion = await holdCalls(page, date, (call) => call === 'read');
+  await closeDay(page);
+  await expect(pendingNote(page)).toBeVisible();
+  await expect.poll(completion.held).toBe(1);
+
+  let checks = 0;
+  await page.route(eveningCallUrl('read'), (route) => {
+    checks += 1;
+    return checks === 1 ? route.abort() : route.continue();
+  });
+  await page.clock.fastForward('26:00');
+  await expect(notSetUp(page)).toBeVisible();
+  expect(checks).toBe(2);
+  await completion.releaseAll();
+  await scan(page);
 });

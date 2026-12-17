@@ -28,7 +28,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { settleBrowserAutosaves } from '../browser-autosaves.ts';
-import { subscribeToJournal } from '../browser-journal-events.ts';
+import {
+  refreshJournalView,
+  subscribeToJournal,
+} from '../browser-journal-events.ts';
 import {
   eveningFailureMessageOf,
   unsavedWritingMessage,
@@ -202,10 +205,7 @@ const useLiveEvening = (
     if (checkAfterMs === undefined) {
       return;
     }
-    const timer = setTimeout(
-      () => refresh().catch(() => undefined),
-      checkAfterMs,
-    );
+    const timer = setTimeout(() => refreshJournalView(refresh), checkAfterMs);
     return () => clearTimeout(timer);
   }, [checkAfterMs, refresh]);
 
