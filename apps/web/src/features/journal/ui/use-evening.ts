@@ -2,7 +2,7 @@
  * The evening's state: the day's ratings, whether it is closed, and its agent
  * note, kept in step with the server.
  *
- * A rating shows as chosen at once and is saved behind it. Every call goes
+ * A rating shows as chosen at once and is saved behind it. Every write goes
  * through one queue for its day, in the order it was made, so two quick
  * choices can't land in the wrong order and closing the day waits for the
  * ratings before it. A rating whose save failed falls back to the stored one
@@ -26,9 +26,9 @@
  * just appeared. A failure is shown beside the part whose call failed.
  */
 
-import { useEffect, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { settleBrowserAutosaves } from '../browser-autosaves.ts';
+import { subscribeToJournal } from '../browser-journal-events.ts';
 import {
   eveningFailureMessageOf,
   unsavedWritingMessage,
@@ -59,17 +59,6 @@ export type Evening = {
   readonly reopen: () => void;
   readonly regenerate: () => void;
 };
-
-/**
- * How soon a pending note is looked at again: soon at first, since most notes
- * take seconds, then less often, up to a ceiling.
- */
-const firstPollDelayMs = 2000;
-const pollDelayGrowth = 1.5;
-const longestPollDelayMs = 15_000;
-
-const pollDelayMs = (attempt: number): number =>
-  Math.min(firstPollDelayMs * pollDelayGrowth ** attempt, longestPollDelayMs);
 
 /** Each day's queue, dropped once it runs dry. */
 const queues = new Map<string, Promise<void>>();
@@ -124,56 +113,118 @@ const currentNoteOf = (
     ? { ...note, status: 'stale' }
     : note;
 
-const usePendingNote = (
-  note: AgentNoteView | undefined,
+const useLiveEvening = (
   date: string,
+  initial: EveningView | undefined,
   readEvening: EveningActions['readEvening'],
-  update: (note: AgentNoteView) => void,
 ) => {
-  // Asking for a new note keeps the status pending, so each poll is tied to one
-  // request by its time. A new request ends the old poll, and an answer still
-  // on its way to that poll is dropped.
-  const request =
-    note?.status === 'pending' ? (note.requestedAt?.getTime() ?? 0) : undefined;
+  const [stored, setStored] = useState(initial?.rating);
+  const [wrap, setWrap] = useState(initial?.wrap);
+  const [agentNote, setAgentNote] = useState(initial?.agentNote);
+  const [failure, setFailure] = useState<EveningFailure | undefined>();
+  const [overlay, setOverlay] = useState<Partial<RatingValues>>({});
+  const available = initial !== undefined;
+  const [shown, setShown] = useState(available);
+  if (shown !== available) {
+    setShown(available);
+    setStored(initial?.rating);
+    setAgentNote(initial?.agentNote);
+    setWrap(initial?.wrap);
+    setOverlay({});
+    setFailure(undefined);
+  }
+
+  const noteGenerationRef = useRef(0);
+  const queuedReadRef = useRef(false);
   useEffect(() => {
-    if (request === undefined) {
+    if (!(available && calledDays.has(date))) {
       return;
     }
-    let stopped = false;
-    let attempt = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = (): void => {
-      timer = setTimeout(look, pollDelayMs(attempt));
-      attempt += 1;
-    };
-    const look = (): void => {
-      if (globalThis.document?.visibilityState === 'hidden') {
-        schedule();
+    queuedReadRef.current = true;
+    enqueue(date, async () => {
+      queuedReadRef.current = false;
+      try {
+        const evening = await readEvening(date);
+        setStored(evening.rating);
+        setAgentNote(evening.agentNote);
+        setWrap(evening.wrap);
+      } catch (error) {
+        setFailure({
+          message: eveningFailureMessageOf(error),
+          part: 'ratings',
+        });
+      }
+    });
+  }, [available, date, readEvening]);
+
+  const latestRef = useRef(0);
+  const refresh = useCallback(
+    async (changed?: string) => {
+      if (changed !== undefined && changed !== date) {
         return;
       }
-      readEvening(date).then(
-        (evening) => {
-          if (stopped) {
-            return;
-          }
-          update(evening.agentNote);
-          if (evening.agentNote.status === 'pending') {
-            schedule();
-          }
-        },
-        () => {
-          if (!stopped) {
-            schedule();
-          }
-        },
-      );
-    };
-    schedule();
+      if (queuedReadRef.current) {
+        return;
+      }
+      latestRef.current += 1;
+      const request = latestRef.current;
+      // A completion can reach the tab before closeDay returns pending.
+      // Wait for that write, but never make a write wait for a live read.
+      await queues.get(date);
+      if (request !== latestRef.current) {
+        return;
+      }
+      const generation = noteGenerationRef.current;
+      const evening = await readEvening(date);
+      if (request === latestRef.current) {
+        setWrap(evening.wrap);
+        if (generation === noteGenerationRef.current) {
+          setAgentNote(evening.agentNote);
+        }
+      }
+    },
+    [date, readEvening],
+  );
+
+  useEffect(() => {
+    if (!available) {
+      return;
+    }
+    const unsubscribe = subscribeToJournal(refresh);
     return () => {
-      stopped = true;
-      clearTimeout(timer);
+      latestRef.current += 1;
+      unsubscribe();
     };
-  }, [request, date, readEvening, update]);
+  }, [available, refresh]);
+
+  const checkAfterMs = agentNote?.checkAfterMs;
+  useEffect(() => {
+    if (checkAfterMs === undefined) {
+      return;
+    }
+    const timer = setTimeout(
+      () => refresh().catch(() => undefined),
+      checkAfterMs,
+    );
+    return () => clearTimeout(timer);
+  }, [checkAfterMs, refresh]);
+
+  // Discard an older read only once a new request has actually succeeded.
+  const requested = (note: AgentNoteView) => {
+    noteGenerationRef.current += 1;
+    setAgentNote(note);
+  };
+  return {
+    stored,
+    setStored,
+    wrap,
+    agentNote,
+    requested,
+    failure,
+    setFailure,
+    overlay,
+    setOverlay,
+  };
 };
 
 /**
@@ -186,48 +237,25 @@ export const useEvening = (
   actions: EveningActions,
   entryRevision: number,
 ): Evening | undefined => {
-  const [stored, setStored] = useState(initial?.rating);
-  const [overlay, setOverlay] = useState<Partial<RatingValues>>({});
-  const [agentNote, setAgentNote] = useState(initial?.agentNote);
   const [busy, setBusy] = useState<EveningBusy | undefined>();
-  const [failure, setFailure] = useState<EveningFailure | undefined>();
-  const available = initial !== undefined;
-  const [shown, setShown] = useState(available);
-  const { readEvening } = actions;
-
-  if (shown !== available) {
-    setShown(available);
-    setStored(initial?.rating);
-    setAgentNote(initial?.agentNote);
-    setOverlay({});
-    setFailure(undefined);
-  }
+  const {
+    stored,
+    setStored,
+    wrap,
+    agentNote,
+    requested,
+    failure,
+    setFailure,
+    overlay,
+    setOverlay,
+  } = useLiveEvening(date, initial, actions.readEvening);
 
   const fail = (part: EveningFailure['part'], error: unknown): void =>
     setFailure({ message: eveningFailureMessageOf(error), part });
 
-  useEffect(() => {
-    if (!(available && calledDays.has(date))) {
-      return;
-    }
-    enqueue(date, async () => {
-      try {
-        const evening = await readEvening(date);
-        setStored(evening.rating);
-        setAgentNote(evening.agentNote);
-      } catch (error) {
-        setFailure({
-          message: eveningFailureMessageOf(error),
-          part: 'ratings',
-        });
-      }
-    });
-  }, [available, date, readEvening]);
-
-  usePendingNote(agentNote, date, readEvening, setAgentNote);
-
   if (
     initial === undefined ||
+    wrap === undefined ||
     stored === undefined ||
     agentNote === undefined
   ) {
@@ -277,7 +305,7 @@ export const useEvening = (
 
   return {
     rating: { ...stored, ...overlay },
-    wrap: initial.wrap,
+    wrap,
     agentNote: currentNoteOf(agentNote, entryRevision),
     busy,
     failure,
@@ -288,7 +316,7 @@ export const useEvening = (
         async () => {
           const closed = await actions.closeDay(date);
           setStored(closed.rating);
-          setAgentNote(closed.agentNote);
+          requested(closed.agentNote);
         },
         true,
       ),
@@ -301,7 +329,7 @@ export const useEvening = (
     regenerate: () =>
       act(
         'regenerating',
-        async () => setAgentNote(await actions.regenerateNote(date)),
+        async () => requested(await actions.regenerateNote(date)),
         true,
       ),
   };

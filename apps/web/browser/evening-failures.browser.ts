@@ -37,7 +37,7 @@ test('a lost rating falls back and says why, and an evening that could not be re
     element.dataset.mark = 'first';
   });
   await choose(page, 'Energy', 'Okay');
-  await expect.poll(() => calls).toEqual(['rate:okay']);
+  await expect.poll(() => calls).toEqual(['read', 'rate:okay']);
 
   // A rating whose save is lost falls back to the stored one and says why,
   // beside the ratings and above the writing, not by the close.

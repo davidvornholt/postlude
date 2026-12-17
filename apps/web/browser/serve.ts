@@ -19,6 +19,7 @@ import {
   allowedAccountId,
   endSession,
   type SeedDay,
+  seedAgentArea,
   seedDays,
   seedOwner,
   startSession,
@@ -42,6 +43,14 @@ const startControlServer = (databaseUrl: string) => {
       '/sessions/:token': {
         DELETE: async (request) => {
           await runtime.runPromise(endSession(request.params.token));
+          return Response.json({});
+        },
+      },
+      '/agent-area': {
+        POST: async (request) => {
+          await runtime.runPromise(
+            seedAgentArea((await request.json()) as SeedDay),
+          );
           return Response.json({});
         },
       },

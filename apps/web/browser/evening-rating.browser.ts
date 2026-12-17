@@ -13,6 +13,7 @@ import {
   closeControl,
   closeDay,
   closedLine,
+  holdCalls,
   notSetUp,
   openDay,
   pendingNote,
@@ -75,6 +76,7 @@ test('a day is rated from the keyboard and the pointer, closed, and told its not
   expect((await hintLine.boundingBox())?.height).toBe(hintHeight);
 
   await page.setViewportSize({ width: 1280, height: 720 });
+  const completion = await holdCalls(page, day, (call) => call === 'read');
   await closeDay(page);
   await expect(closedLine(page)).toBeVisible();
   // A closed day states its ratings and no longer offers them.
@@ -87,12 +89,20 @@ test('a day is rated from the keyboard and the pointer, closed, and told its not
   await page.emulateMedia({ colorScheme: 'dark' });
   await scan(page);
 
-  // The page looks again on its own and shows what became of the note.
+  // Release the completion only after checking the pending state.
+  await completion.releaseAll();
   await expect(notSetUp(page)).toBeVisible();
   await expect(pendingNote(page)).toBeHidden();
   await expect
     .poll(() => calls)
-    .toEqual(['rate:okay', 'rate:solid', 'rate:partly', 'close', 'read']);
+    .toEqual([
+      'read',
+      'rate:okay',
+      'rate:solid',
+      'rate:partly',
+      'close',
+      'read',
+    ]);
   await scan(page);
 
   // The closed day is stored, and reopening it keeps its note.
@@ -186,8 +196,14 @@ test("a closed day's note reads as written, as outrun by the writing, or as not 
   await page.emulateMedia({ colorScheme: 'dark' });
   await scan(page);
   const calls = answeredCalls(page, notConfigured);
+  const completion = await holdCalls(
+    page,
+    notConfigured,
+    (call) => call === 'read',
+  );
   await page.getByRole('button', { name: 'Ask for a note' }).click();
   await expect(pendingNote(page)).toBeVisible();
+  await completion.releaseAll();
   await expect(notSetUp(page)).toBeVisible();
   await expect.poll(() => calls).toEqual(['regenerate', 'read']);
 });

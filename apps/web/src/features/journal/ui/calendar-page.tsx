@@ -32,6 +32,7 @@ import {
   StepGlyph,
   UnavailableStep,
 } from './period-heading.tsx';
+import { useLiveCalendar } from './use-live-calendar.ts';
 import { WindowLegend } from './window-legend.tsx';
 import { zoomOut } from './zoom.ts';
 
@@ -77,11 +78,12 @@ const monthsBeside = (view: CalendarView) => {
 
 export const CalendarPage = ({
   requestedDay,
-  view,
+  view: initial,
 }: {
   readonly requestedDay: JournalDate | undefined;
   readonly view: CalendarView;
 }) => {
+  const view = useLiveCalendar(initial);
   // The day under the pointer or the keyboard, while there is one.
   const [pointed, setPointed] = useState<JournalDate>();
   const shown = new Set(frontWeeks(view.month).flat());

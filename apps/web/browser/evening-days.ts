@@ -63,7 +63,13 @@ export const openDay = async (
   page: playwright.Page,
   date: JournalDate,
 ): Promise<void> => {
+  // Wait for the read that closes the gap between SSR and LISTEN.
+  const subscribed = page.waitForEvent(
+    'requestfinished',
+    (request) => eveningCallOf(request, date) === 'read',
+  );
   await page.goto(dayPath(date));
+  await subscribed;
   await expect(
     page.getByRole('heading', { level: 1, name: headingOf(date) }),
   ).toBeVisible();

@@ -16,6 +16,7 @@ import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppInsightsRouteImport } from './routes/_app/insights'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as ApiHealthzRouteImport } from './routes/api/healthz'
+import { Route as ApiJournalEventsRouteImport } from './routes/api/journal-events'
 import { Route as AppDayDateRouteImport } from './routes/_app/day.$date'
 import { Route as AppInsightsExportRouteImport } from './routes/_app/insights_.export'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -56,6 +57,11 @@ const ApiHealthzRoute = ApiHealthzRouteImport.update({
   path: '/api/healthz',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJournalEventsRoute = ApiJournalEventsRouteImport.update({
+  id: '/api/journal-events',
+  path: '/api/journal-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppDayDateRoute = AppDayDateRouteImport.update({
   id: '/day/$date',
   path: '/day/$date',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/insights': typeof AppInsightsRoute
   '/search': typeof AppSearchRoute
   '/api/healthz': typeof ApiHealthzRoute
+  '/api/journal-events': typeof ApiJournalEventsRoute
   '/day/$date': typeof AppDayDateRoute
   '/insights/export': typeof AppInsightsExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/insights': typeof AppInsightsRoute
   '/search': typeof AppSearchRoute
   '/api/healthz': typeof ApiHealthzRoute
+  '/api/journal-events': typeof ApiJournalEventsRoute
   '/': typeof AppIndexRoute
   '/day/$date': typeof AppDayDateRoute
   '/insights/export': typeof AppInsightsExportRoute
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/_app/insights': typeof AppInsightsRoute
   '/_app/search': typeof AppSearchRoute
   '/api/healthz': typeof ApiHealthzRoute
+  '/api/journal-events': typeof ApiJournalEventsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/day/$date': typeof AppDayDateRoute
   '/_app/insights_/export': typeof AppInsightsExportRoute
@@ -132,6 +141,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/search'
     | '/api/healthz'
+    | '/api/journal-events'
     | '/day/$date'
     | '/insights/export'
     | '/api/auth/$'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/search'
     | '/api/healthz'
+    | '/api/journal-events'
     | '/'
     | '/day/$date'
     | '/insights/export'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
     | '/_app/insights'
     | '/_app/search'
     | '/api/healthz'
+    | '/api/journal-events'
     | '/_app/'
     | '/_app/day/$date'
     | '/_app/insights_/export'
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiHealthzRoute: typeof ApiHealthzRoute
+  ApiJournalEventsRoute: typeof ApiJournalEventsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiJournalImagesKeyRoute: typeof ApiJournalImagesKeyRoute
   ApiJournalImagesIndexRoute: typeof ApiJournalImagesIndexRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       path: '/api/healthz'
       fullPath: '/api/healthz'
       preLoaderRoute: typeof ApiHealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/journal-events': {
+      id: '/api/journal-events'
+      path: '/api/journal-events'
+      fullPath: '/api/journal-events'
+      preLoaderRoute: typeof ApiJournalEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/day/$date': {
@@ -288,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiHealthzRoute: ApiHealthzRoute,
+  ApiJournalEventsRoute: ApiJournalEventsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiJournalImagesKeyRoute: ApiJournalImagesKeyRoute,
   ApiJournalImagesIndexRoute: ApiJournalImagesIndexRoute,
