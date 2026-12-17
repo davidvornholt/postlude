@@ -108,10 +108,10 @@ describe('authenticated export route boundary', () => {
 });
 
 describe('exportJournalResponseWith', () => {
-  it('keeps omitted grouping compatible with the original daily export', async () => {
+  it('passes the chosen grouping on', async () => {
     let observedGrouping: string | undefined;
     const response = await exportJournalResponseWith(
-      requestWith(new URLSearchParams()),
+      requestWith(new URLSearchParams({ grouping: 'day' })),
       (_request, grouping) => {
         observedGrouping = grouping;
         return Promise.resolve(new Response(null, { status: okStatus }));

@@ -1,7 +1,6 @@
 /**
- * A database of its own for a test that migrates step by step. An upgrade
- * can't roll back across migration commits, so it gets a disposable database
- * and removes it, and the shared test database stays clean.
+ * A database of its own for a test that runs the migration. The migration
+ * commits, so it can't run inside the rollback the shared test database uses.
  */
 
 import { createPool } from '@postlude/db/connections';
@@ -14,7 +13,7 @@ export const withTemporaryDatabase = async (
   body: (pool: MigrationPool) => Promise<void>,
 ): Promise<void> => {
   const configured = await Effect.runPromise(configuredDatabaseUrl());
-  const databaseName = `postlude_search_migration_${crypto.randomUUID().replaceAll('-', '')}`;
+  const databaseName = `postlude_migration_${crypto.randomUUID().replaceAll('-', '')}`;
   const databaseUrl = new URL(configured);
   databaseUrl.pathname = `/${databaseName}`;
   const admin = createPool(configured);

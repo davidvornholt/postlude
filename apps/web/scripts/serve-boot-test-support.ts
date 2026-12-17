@@ -55,7 +55,7 @@ export default {
 const bundleAnswering = (statement: string) =>
   `export default { fetch() { ${statement} }, async closeDatabase() {} };`;
 
-/** What a misconfigured deployment did before the boot self-check existed. */
+/** A bundle that answers every request with an empty 204, as a misconfigured deployment can. */
 export const emptyAnswerBundle = bundleAnswering(
   'return new Response(null, { status: 204 });',
 );

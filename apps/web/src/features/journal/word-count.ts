@@ -3,9 +3,8 @@
  * by. Both read the prose rather than the markdown that carries it: a heading is
  * one word, not two, and a fenced code block's fence is not a word at all.
  *
- * The count is taken from the stored markdown rather than from the editor, so an
- * entry that arrives from an importer is counted exactly as a typed one is. That
- * is also why it lives here rather than in the editor's own code.
+ * The server counts the stored markdown when it saves an entry, rather than
+ * the editor counting what it shows.
  */
 
 import { Lexer, type Token } from 'marked';

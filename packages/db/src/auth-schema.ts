@@ -29,8 +29,7 @@ export const session = pgTable('session', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 
-/** Better Auth 1.7.3+ identifies accounts by provider and account ID. Legacy
- * issuer values remain readable during upgrades but are no longer required. */
+/** Better Auth identifies an account by provider and account ID and doesn't read `issuer`. */
 export const account = pgTable(
   'account',
   {

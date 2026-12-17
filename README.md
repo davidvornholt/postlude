@@ -4,7 +4,7 @@ A private journal with Markdown entries, images, and ZIP export. Journal days ru
 
 ## Development
 
-Use the Bun version in `package.json`. From the repository root:
+From the repository root:
 
 ```sh
 bun install
@@ -14,9 +14,9 @@ bun run --cwd apps/web db:migrate
 bun run dev
 ```
 
-Keep port 3000 free for the GitHub OAuth callback at `http://localhost:3000/api/auth/callback/github`. Configuration lives in `config/dev.yaml`, encrypted credentials in `secrets/dev.yaml`, and machine overrides in ignored `config/dev.local.yaml`. Secret shapes are in `secrets/*.example.yaml`.
+Keep port 3000 free for the GitHub OAuth callback at `http://localhost:3000/api/auth/callback/github`.
 
-Run `bun run check:fix` for the full gate. Generate schema migrations with `bun run --cwd packages/db db:generate`; apply them through the web workspace’s `db:migrate` script, which also runs application backfills. Preserve existing migration history for deployed databases.
+Apply migrations through the web workspace's `db:migrate` script rather than drizzle-kit, because after the generated migrations it writes stored report texts again when `reportTextVersion` rises. Never change a migration that production has applied.
 
 ## Deployment and recovery
 
@@ -26,4 +26,4 @@ Uploaded images are private and stored in EU-jurisdiction R2 buckets. Removing a
 
 ZIP exports include referenced originals under `images/` and fail if an original cannot be read. When restoring a database, restore these files to the private bucket using their filenames as object keys; `entries.ndjson` retains the original private URLs. Exports omit unreferenced uploads.
 
-Label a same-repository, non-draft PR `pr-preview` for `https://<number>.pr.postlude.vornholt.online`. The standards `pr-preview` add-on builds and deploys it, configured in `.github/pr-preview.json`. The preview deploys once its image builds and passes the smoke test in `.github/pr-preview-smoke.sh`, without waiting for Standards, so it can run code that later fails the gate. The preview host admits a preview only while its shared memory pool has room. Previews receive no R2 credentials, so image uploads are unavailable. After migrating, the preview host runs `bun run --if-present db:seed:preview` in `apps/web`, which fills an empty database with an invented journal of about three years, counted back from the current journal day, and leaves a database that already holds a journal unchanged. Removing the label tears down the preview.
+Label a same-repository, non-draft PR `pr-preview` for a preview at `https://<number>.pr.postlude.vornholt.online`, configured in `.github/pr-preview.json`. Previews receive no R2 credentials, so image uploads are unavailable. After migrating, the preview host runs `db:seed:preview` in `apps/web`, which fills an empty database with an invented journal of about three years, counted back from the current journal day, and leaves a database that already holds a journal unchanged.

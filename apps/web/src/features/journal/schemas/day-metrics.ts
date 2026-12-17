@@ -1,6 +1,5 @@
 /**
- * The day metrics /wrap measures and Postlude stores (Contract 4 in the
- * personal-systems plan).
+ * The day metrics /wrap measures and Postlude stores.
  *
  * /wrap writes them through the CLI, so they arrive as untrusted input and are
  * held to this shape before they are stored. Postlude stores `metricsVersion`

@@ -28,7 +28,7 @@ const projectionFormat: Record<ExportGrouping, string> = {
 /** Documentation that travels with the archive and does not hard-wrap prose. */
 export const exportReadme = (
   metadata: ExportMetadata,
-  grouping: ExportGrouping = 'day',
+  grouping: ExportGrouping,
 ): string =>
   [
     '# Postlude journal export',

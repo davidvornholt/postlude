@@ -296,8 +296,7 @@ export const agentArea = pgTable(
     /**
      * Which version of `reportPlainText` wrote `report_text`, so the journal
      * migration can write the text again when what it takes from a report
-     * changes. Null is version 1, which an earlier release still writes after
-     * a rollback.
+     * changes.
      */
     reportTextVersion: integer('report_text_version'),
     /**
@@ -319,7 +318,7 @@ export const agentArea = pgTable(
     ),
     check(
       'agent_area_wrap_complete',
-      sql`num_nonnulls(${table.dayMetrics}, ${table.metricsVersion}, ${table.reportDocument}, ${table.reportText}, ${table.reportModel}, ${table.reportGeneratedAt}) in (0, 6)`,
+      sql`num_nonnulls(${table.dayMetrics}, ${table.metricsVersion}, ${table.reportDocument}, ${table.reportText}, ${table.reportTextVersion}, ${table.reportModel}, ${table.reportGeneratedAt}) in (0, 7)`,
     ),
     check(
       'agent_area_report_document_object',

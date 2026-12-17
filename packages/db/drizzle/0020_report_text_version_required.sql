@@ -1,0 +1,2 @@
+ALTER TABLE "agent_area" DROP CONSTRAINT "agent_area_wrap_complete";--> statement-breakpoint
+ALTER TABLE "agent_area" ADD CONSTRAINT "agent_area_wrap_complete" CHECK (num_nonnulls("agent_area"."day_metrics", "agent_area"."metrics_version", "agent_area"."report_document", "agent_area"."report_text", "agent_area"."report_text_version", "agent_area"."report_model", "agent_area"."report_generated_at") in (0, 7));
