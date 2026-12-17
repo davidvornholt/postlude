@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { subscribeToJournal } from '../browser-journal-events.ts';
 import { frontWeeks } from '../calendar.ts';
-import { type CalendarView, readCalendarFn } from '../services/calendar-fns.ts';
+import type { CalendarView } from '../services/calendar-fns.ts';
 
 /** Keep the selected day and keyboard focus while its preview changes. */
 export const useLiveCalendar = (initial: CalendarView) => {
@@ -19,6 +19,7 @@ export const useLiveCalendar = (initial: CalendarView) => {
       }
       latest += 1;
       const request = latest;
+      const { readCalendarFn } = await import('../services/calendar-fns.ts');
       const view = await readCalendarFn({ data: { month } });
       if (latest === request) {
         setUpdated({ initial, view });
