@@ -104,7 +104,7 @@ const documentOn = (date: JournalDate, crowded: boolean): ReportDocument => {
  * and all three ratings, so the report can be shown while the day is open.
  * One of the numbers is left unmeasured, as /wrap leaves a gap.
  */
-const reportDay = (date: JournalDate, crowded: boolean): SeedDay => ({
+export const reportDay = (date: JournalDate, crowded: boolean): SeedDay => ({
   date,
   rating: { energy: 'okay', progress: 'solid', repeatDay: 'yes' },
   report: {

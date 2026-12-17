@@ -16,8 +16,10 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import type { SqlError } from 'effect/sql/SqlError';
 
 import { env } from '#/shared/env.ts';
+import { journalListener } from './journal-listener.ts';
 
 export const pool = createPool(env.DATABASE_URL);
+export const journalChanges = journalListener(pool);
 
 /**
  * The Effect client is built once, on first use, and shared by every runtime
@@ -40,5 +42,6 @@ export const sqlClientLayer: Layer.Layer<
 );
 
 export const closeDatabase = async (): Promise<void> => {
+  journalChanges.close();
   await Promise.all([pool.end(), sqlClient?.dispose()]);
 };

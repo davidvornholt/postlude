@@ -185,7 +185,7 @@ const seedRating = (
     `;
   });
 
-const seedAgentArea = (day: SeedDay) =>
+export const seedAgentArea = (day: SeedDay) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const area = { ...reportColumnsOf(day.report), ...noteColumnsOf(day.note) };

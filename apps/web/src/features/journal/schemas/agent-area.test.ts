@@ -22,11 +22,13 @@ describe('the note as the page shows it', () => {
   it('shows a recent request as pending', () => {
     const view = agentNoteViewOf(stored, new Date('2026-10-09T20:24:00Z'));
     expect(view.status).toBe('pending');
+    expect(view.checkAfterMs).toBe(60_001);
   });
 
   it('shows a request lost to a restart as failed', () => {
     const view = agentNoteViewOf(stored, new Date('2026-10-09T20:26:00Z'));
     expect(view.status).toBe('failed');
+    expect(view.checkAfterMs).toBeUndefined();
     expect(view.error).toBe(abandonedNoteMessage);
   });
 });

@@ -226,6 +226,7 @@ export const abandonedNoteMessage =
  * shares the note's status.
  */
 export const AgentNoteViewSchema = Schema.Struct({
+  checkAfterMs: Schema.optional(Schema.Number),
   status: Schema.Literals(['none', 'pending', 'ready', 'stale', 'failed']),
   note: Schema.NullOr(Schema.String),
   brief: Schema.NullOr(Schema.String),
@@ -268,6 +269,13 @@ export const agentNoteViewOf = (
   const status = viewStatusOf(stored, now);
   return {
     status,
+    // Use the server clock. A lost job cannot send a completion event.
+    ...(status === 'pending' && stored.requestedAt !== null
+      ? {
+          checkAfterMs:
+            stored.requestedAt.getTime() + abandonedAfterMs - now.getTime() + 1,
+        }
+      : {}),
     note: stored.note,
     brief: stored.brief,
     model: stored.model,

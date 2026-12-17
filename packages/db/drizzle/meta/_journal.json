@@ -148,6 +148,13 @@
       "when": 1797502845540,
       "tag": "0020_report_text_version_required",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797522305930,
+      "tag": "0021_journal_changes",
+      "breakpoints": true
     }
   ]
 }

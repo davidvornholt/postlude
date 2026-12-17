@@ -91,6 +91,7 @@ const publicRouteHandlers = [
 const privateRouteHandlers = [
   { path: 'routes/_app/insights_.export.ts', name: 'POST' },
   { path: 'routes/_app/search.tsx', name: 'POST' },
+  { path: 'routes/api/journal-events.ts', name: 'GET' },
   { path: 'routes/api/journal-images/$key.ts', name: 'GET' },
   { path: 'routes/api/journal-images/index.ts', name: 'POST' },
 ];
