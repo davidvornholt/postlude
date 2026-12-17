@@ -88,7 +88,9 @@ describe('entryDocument', () => {
 describe('safe names', () => {
   it('uses parsed journal dates for stable paths and grouping names', () => {
     expect(entryPath('0001-08-26')).toBe('days/0001/0001-08-26.md');
-    expect(exportFileName('2026-08-26')).toBe('postlude-2026-08-26-daily.zip');
+    expect(exportFileName('2026-08-26', 'day')).toBe(
+      'postlude-2026-08-26-daily.zip',
+    );
     expect(exportFileName('2026-08-26', 'month')).toBe(
       'postlude-2026-08-26-monthly.zip',
     );
@@ -97,7 +99,7 @@ describe('safe names', () => {
   it('refuses malformed and traversal-shaped dates', () => {
     for (const date of ['../secret', '2026-02-30', '2026/08/26']) {
       expect(() => entryPath(date)).toThrow();
-      expect(() => exportFileName(date)).toThrow();
+      expect(() => exportFileName(date, 'day')).toThrow();
     }
   });
 });

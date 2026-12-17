@@ -79,8 +79,8 @@ export const seedOwner = Effect.gen(function* () {
     values (${ownerId}, 'Browser journeys', 'browser@example.test')
   `;
   yield* sql`
-    insert into account (id, issuer, account_id, provider_id, user_id)
-    values (${ownerId}, 'https://github.com', ${allowedAccountId}, 'github', ${ownerId})
+    insert into account (id, account_id, provider_id, user_id)
+    values (${ownerId}, ${allowedAccountId}, 'github', ${ownerId})
   `;
 });
 

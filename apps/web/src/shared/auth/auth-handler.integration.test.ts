@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { account, session, user, verification } from '@postlude/db/auth-schema';
-import { migrateGeneratedThrough } from '@postlude/db/migrate';
+import { migrateDatabase } from '@postlude/db/migrate';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { makeSignature } from 'better-auth/crypto';
@@ -22,9 +22,7 @@ it('real Better Auth rejects reads and mutations after account drift and still s
   await Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const { pool } = yield* openTestDatabase((database) =>
-          migrateGeneratedThrough(database, '0008_free_mindworm'),
-        );
+        const { pool } = yield* openTestDatabase(migrateDatabase);
         yield* Effect.tryPromise(async () => {
           const client = await pool.connect();
           await client.query('begin');
@@ -52,8 +50,8 @@ it('real Better Auth rejects reads and mutations after account drift and still s
               [id, 'Owner', `${id}@example.test`],
             );
             await client.query(
-              'insert into account (id,issuer,account_id,provider_id,user_id) values ($1,$2,$3,$4,$5)',
-              [id, 'https://github.com', allowedId, 'github', id],
+              'insert into account (id,account_id,provider_id,user_id) values ($1,$2,$3,$4)',
+              [id, allowedId, 'github', id],
             );
             const createHeaders = async () => {
               const token = crypto.randomUUID();

@@ -2,10 +2,6 @@
  * What the writer is told they have written, and what Insights buckets a day
  * by. Both read the prose rather than the markdown that carries it: a heading is
  * one word, not two, and a fenced code block's fence is not a word at all.
- *
- * The count is taken from the stored markdown rather than from the editor, so an
- * entry that arrives from an importer is counted exactly as a typed one is. That
- * is also why it lives here rather than in the editor's own code.
  */
 
 import { Lexer, type Token } from 'marked';

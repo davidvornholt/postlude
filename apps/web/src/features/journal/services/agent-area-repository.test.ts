@@ -359,7 +359,11 @@ it('lets the database refuse an incoherent agent area', async () => {
       ),
       refusalOf(
         sql,
-        sql`insert into agent_area (entry_date, day_metrics, metrics_version, report_document, report_text, report_model, report_generated_at) values (${day}, '[]'::jsonb, 1, '{}'::jsonb, 'x', 'm', now())`,
+        sql`insert into agent_area (entry_date, day_metrics, metrics_version, report_document, report_text, report_model, report_generated_at) values (${day}, '{}'::jsonb, 1, '{}'::jsonb, 'x', 'm', now())`,
+      ),
+      refusalOf(
+        sql,
+        sql`insert into agent_area (entry_date, day_metrics, metrics_version, report_document, report_text, report_text_version, report_model, report_generated_at) values (${day}, '[]'::jsonb, 1, '{}'::jsonb, 'x', 2, 'm', now())`,
       ),
       refusalOf(
         sql,
@@ -384,6 +388,7 @@ it('lets the database refuse an incoherent agent area', async () => {
     ]),
   );
   expect(refusals.map(({ constraint }) => constraint)).toEqual([
+    'agent_area_wrap_complete',
     'agent_area_wrap_complete',
     'agent_area_day_metrics_object',
     'agent_area_note_status',

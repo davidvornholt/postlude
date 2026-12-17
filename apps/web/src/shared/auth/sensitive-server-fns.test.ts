@@ -23,7 +23,7 @@ import {
  * `routes/api/` does, as does any route whose options so much as mention
  * `server` or `handlers`.
  *
- * The fixtures below are the shapes that used to slip past those rules.
+ * The fixtures below are shapes that a simpler scan would let through.
  */
 
 const sourceRoot = new URL('../../', import.meta.url);

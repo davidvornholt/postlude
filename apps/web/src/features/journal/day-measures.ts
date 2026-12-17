@@ -1,7 +1,6 @@
 /**
- * Contract 4 of the personal-systems plan: a day measured under one metrics
- * version is not compared with a day measured under another, and a number that
- * was not measured is missing, never zero. So every finding that reads the
+ * A day measured under one metrics version is not compared with a day measured
+ * under another, and a number that was not measured is missing, never zero. So every finding that reads the
  * metrics takes them from the days measured under a single version, the latest
  * one the days hold.
  */

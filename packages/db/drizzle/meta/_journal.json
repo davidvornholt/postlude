@@ -141,6 +141,13 @@
       "when": 1796727429729,
       "tag": "0019_area_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797502845540,
+      "tag": "0020_report_text_version_required",
+      "breakpoints": true
     }
   ]
 }

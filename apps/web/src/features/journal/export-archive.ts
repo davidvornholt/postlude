@@ -51,6 +51,6 @@ const groupingNames: Record<ExportGrouping, string> = {
 /** Stable day-based name that distinguishes each Markdown projection. */
 export const exportFileName = (
   journalDate: string,
-  grouping: ExportGrouping = 'day',
+  grouping: ExportGrouping,
 ): string =>
   `postlude-${checkedDate(journalDate)}-${groupingNames[grouping]}.zip`;

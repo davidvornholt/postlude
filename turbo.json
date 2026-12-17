@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "outputs": ["dist/**"]
     },
     "check-types": {
       "dependsOn": ["build", "^build"],
@@ -23,10 +23,8 @@
       "outputs": []
     },
     "test": {
-      // The journal repository tests run against a real Postgres. Turbo runs
-      // tasks in strict env mode, so a variable the task is not declared to
-      // read is not there — undeclared, CI's database would be invisible to
-      // exactly the tests that need it.
+      // Turbo's strict env mode hides undeclared variables, and the database
+      // tests need CI's DATABASE_URL.
       "env": ["DATABASE_URL"],
       "outputs": []
     },

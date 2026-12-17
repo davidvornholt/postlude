@@ -11,8 +11,7 @@ import { journalLanguage } from '../journal-language.ts';
  *
  * What leaves this component is still markdown. The editor is a way of setting
  * the text, not a second format: the table holds the same characters an export
- * or an importer does, so the years already written in Obsidian and the years
- * written here are one corpus.
+ * does.
  *
  * The editor only ever exists in a browser. ProseMirror needs a live document
  * to attach to, so the server first renders safe semantic Markdown and the
