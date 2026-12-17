@@ -1,3 +1,4 @@
+import { authClient } from '#/shared/auth/auth-client.ts';
 import { isJournalDate, type JournalDate } from './journal-day.ts';
 
 type Refresh = (date?: JournalDate) => Promise<void>;
@@ -7,11 +8,27 @@ let source: EventSource | undefined;
 let ready = false;
 let reconnect: ReturnType<typeof setTimeout> | undefined;
 const retryMs = 3000;
-let retried = false;
+const maxRetryMs = 60_000;
+let reconnectMs = retryMs;
+
+// EventSource hides the HTTP status. Only a confirmed sign-out should
+// stop retries, since the same outage can also affect the session check.
+const sessionEnded = async () => {
+  const unauthorized = 401;
+  const timeoutMs = 10_000;
+  try {
+    const { data, error } = await authClient.getSession({
+      fetchOptions: { signal: AbortSignal.timeout(timeoutMs) },
+    });
+    return error === null ? data === null : error.status === unauthorized;
+  } catch {
+    return false;
+  }
+};
 
 // A transient read failure need not interrupt the event stream. Retry that
 // one read once, since there may be no further events for the day.
-const deliver = (listener: Refresh, date?: JournalDate) => {
+export const refreshJournalView = (listener: Refresh, date?: JournalDate) => {
   const retry = () => {
     if (listeners.has(listener) && !document.hidden) {
       listener(date).catch(() => undefined);
@@ -24,12 +41,13 @@ const deliver = (listener: Refresh, date?: JournalDate) => {
 
 const refresh = (date?: JournalDate) => {
   for (const listener of listeners) {
-    deliver(listener, date);
+    refreshJournalView(listener, date);
   }
 };
 
 const disconnect = () => {
   clearTimeout(reconnect);
+  reconnect = undefined;
   source?.close();
   source = undefined;
   ready = false;
@@ -40,13 +58,14 @@ const connect = () => {
     return;
   }
   clearTimeout(reconnect);
+  reconnect = undefined;
   const events = new EventSource('/api/journal-events');
   source = events;
   // Only the server knows when LISTEN is active. Reconcile after that point
   // on every connection, including the gap after the route's initial read.
   events.addEventListener('ready', () => {
     ready = true;
-    retried = false;
+    reconnectMs = retryMs;
     refresh();
   });
   events.onmessage = ({ data }) => {
@@ -60,10 +79,13 @@ const connect = () => {
     // error such as a proxy returning 502 during a deployment.
     if (events.readyState === EventSource.CLOSED) {
       disconnect();
-      if (!retried) {
-        retried = true;
-        reconnect = setTimeout(connect, retryMs);
-      }
+      const timer = setTimeout(async () => {
+        if (!(await sessionEnded()) && reconnect === timer) {
+          connect();
+        }
+      }, reconnectMs);
+      reconnect = timer;
+      reconnectMs = Math.min(reconnectMs * 2, maxRetryMs);
     }
   };
 };
@@ -95,7 +117,7 @@ export const subscribeToJournal = (listener: Refresh) => {
     window.addEventListener('pageshow', connect);
     connect();
   } else if (ready) {
-    deliver(listener);
+    refreshJournalView(listener);
   }
   return () => {
     listeners.delete(listener);
