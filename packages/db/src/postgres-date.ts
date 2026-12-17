@@ -11,8 +11,8 @@ const postgresDateOid = 1082;
  * because its node-postgres session attaches a per-query `types.getTypeParser`
  * that already returns DATE, TIMESTAMP, and TIMESTAMPTZ as text, and a
  * per-query parser wins over the global one. The web app's report text
- * migration and journal import read `entry_date` through raw queries and
- * decode it as text, so they depend on this parser.
+ * migration reads `entry_date` through a raw query and decodes it as text, so
+ * it depends on this parser.
  */
 export const preservePostgresDates = (): void => {
   pg.types.setTypeParser(postgresDateOid, (value) => value);

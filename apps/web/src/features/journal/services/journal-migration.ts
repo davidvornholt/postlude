@@ -4,7 +4,6 @@ import { Effect } from 'effect';
 
 import { rewriteReportTexts } from './report-text-migration.ts';
 
-/** Applies the generated migrations, then writes outdated report texts again. */
 export const migrateJournalDatabase = (pool: ReturnType<typeof createPool>) =>
   migrateDatabase(pool).pipe(
     Effect.andThen(

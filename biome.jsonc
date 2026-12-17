@@ -94,8 +94,7 @@
     },
     {
       // drizzle.config.ts runs in drizzle-kit's CLI and reads only
-      // DATABASE_URL, not the app's validated env. That read is no Turbo task
-      // input, so turbo.json doesn't declare it.
+      // DATABASE_URL, outside the app's validated environment.
       "includes": ["packages/db/drizzle.config.ts"],
       "linter": {
         "rules": {
