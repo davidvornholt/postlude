@@ -27,7 +27,7 @@ describe('the timeline axis', () => {
     expect(axis).toEqual({
       start: Date.parse(at('08:00')),
       end: Date.parse(at('17:00')),
-      hours: 9,
+      scale: { gaps: [], duration: 9 * 3_600_000 },
       offsetMinutes: 60,
       timeZone: undefined,
       day: { from: Date.parse(at('08:10')), until: Date.parse(at('16:40')) },
@@ -46,7 +46,7 @@ describe('the timeline axis', () => {
       start: Date.parse(at('08:00')),
       end: Date.parse(at('18:20')),
     });
-    expect(wrapped?.hours).toBeCloseTo(10 + 1 / 3);
+    expect(wrapped?.scale.duration).toBe(620 * 60_000);
     expect(
       wrapped &&
         axisLabelsOf(wrapped, 1)
@@ -83,8 +83,8 @@ describe('the timeline axis', () => {
             ],
           },
         ],
-      })?.hours,
-    ).toBe(1);
+      })?.scale.duration,
+    ).toBe(3_600_000);
     expect(
       axisOf({
         ...block,

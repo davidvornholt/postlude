@@ -228,11 +228,14 @@ const areasOf = (metrics: DayMetrics): ReadonlyArray<SampleArea> =>
         minutes: category.minutes ?? 0,
       }));
 
-const momentsRow = (span: SampleSpan): TimelineRow => ({
+const momentsRow = (day: SampleSpan, span: SampleSpan): TimelineRow => ({
   label: 'Moments',
-  marks: moments.map(({ share, label }) => ({
+  marks: moments.map(({ share, label }, index) => ({
     kind: 'moment',
-    at: at(span, through(span, share)),
+    at: at(
+      span,
+      index === 0 && day.start < span.start ? day.start : through(span, share),
+    ),
     label,
   })),
 });
@@ -266,6 +269,7 @@ const eventsGroup = (
 });
 
 export const sampleTimelineOf = (
+  fullDay: SampleSpan,
   span: SampleSpan,
   metrics: DayMetrics,
   landed: ReadonlyArray<SamplePullRequest>,
@@ -283,7 +287,7 @@ export const sampleTimelineOf = (
     rows: [
       {
         label: 'Parts',
-        marks: samplePartsOf(span).map((part, index) => ({
+        marks: samplePartsOf(fullDay).map((part, index) => ({
           kind: 'part',
           number: index + 1,
           title: part.title,
@@ -291,7 +295,7 @@ export const sampleTimelineOf = (
           end: part.end,
         })),
       },
-      momentsRow(span),
+      momentsRow(fullDay, span),
       screen,
     ],
   };
