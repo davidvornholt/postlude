@@ -34,9 +34,11 @@ import {
 } from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
+  axisClockOf,
   daySpanText,
   dividersOf,
   groupAreaOf,
+  shareOf,
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
@@ -109,13 +111,26 @@ const GroupHeading = ({
 
 /** The lines where the parts after the first begin, down through every row. */
 const Dividers = ({
+  axis,
   dividers,
 }: {
+  readonly axis: TimelineAxis;
   readonly dividers: ReadonlyArray<number>;
 }) => (
   <div className={`pointer-events-none absolute inset-0 ${rowGridClass}`}>
     <span />
     <span className="relative self-stretch">
+      {axis.scale.gaps.map(({ from, until }) => (
+        <span
+          className="absolute inset-y-0 border-ink-faint/50 border-x border-dashed bg-[repeating-linear-gradient(120deg,transparent_0_5px,var(--color-border)_5px_6px)]"
+          key={from}
+          // biome-ignore lint/nursery/noInlineStyles: each band covers its gap on the clock.
+          style={{
+            left: percentText(shareOf(from, axis)),
+            width: percentText(shareOf(until, axis) - shareOf(from, axis)),
+          }}
+        />
+      ))}
       {dividers.map((left, dividerIndex) => (
         <span
           className="absolute inset-y-0 border-ink-faint border-l border-dashed"
@@ -326,7 +341,7 @@ export const TimelineDrawing = ({
         <div aria-hidden={true}>
           <Axis axis={axis} drawing={drawing} trackPx={trackPx} />
           <div className="relative">
-            <Dividers dividers={dividers} />
+            <Dividers axis={axis} dividers={dividers} />
             {groups}
           </div>
         </div>
@@ -336,6 +351,17 @@ export const TimelineDrawing = ({
           ref={setRing}
         />
       </div>
+      {axis.scale.gaps.length === 0 ? null : (
+        <ul className="mt-2 flex flex-wrap gap-x-4 text-ink-muted text-xs tabular-nums">
+          {axis.scale.gaps.map(({ from, until, durationText }) => (
+            <li key={from}>
+              <span aria-hidden={true}>∕∕ </span>
+              {axisClockOf(from, axis)}–{axisClockOf(until, axis)} ·{' '}
+              {durationText} compressed
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="sr-only" id={hintId}>
         The day in parts describes the day in words. Use the arrow keys to read
         the timeline's marks one at a time.

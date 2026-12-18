@@ -19,10 +19,14 @@
  */
 
 import { FoldHorizontal, UnfoldHorizontal } from 'lucide-react';
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 
-import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
+import {
+  focusRingClass,
+  readingMeasureClass,
+} from '#/shared/ui/design-classes.ts';
 import { minutesText } from '../day-report-format.ts';
+import { compressedScale } from '../day-report-timeline-gaps.ts';
 import {
   type AreaMinutes,
   areaLegendOf,
@@ -82,6 +86,33 @@ const Swatch = ({
 const legendClass = 'flex flex-wrap gap-x-4 gap-y-1 text-ink-muted text-xs';
 const legendItemClass = 'inline-flex items-center gap-1.5';
 
+const useTimelineAxis = (
+  block: TimelineBlock,
+  wrappedAt: number | undefined,
+  timeZone: string | undefined,
+) => {
+  const [full, setFull] = useState(false);
+  const linear = useMemo(
+    () => axisOf(block, wrappedAt, timeZone),
+    [block, wrappedAt, timeZone],
+  );
+  const compressed = useMemo(
+    () =>
+      linear && {
+        ...linear,
+        scale: compressedScale(block, linear.start, linear.end),
+      },
+    [block, linear],
+  );
+  const axis = full ? linear : compressed;
+  return {
+    axis,
+    full,
+    setFull,
+    hasGaps: Boolean(compressed?.scale.gaps.length),
+  };
+};
+
 export const TimelineView = ({
   block,
   depth,
@@ -92,9 +123,10 @@ export const TimelineView = ({
   timeZone,
 }: BlockProps<TimelineBlock> & TimelineProps) => {
   const wrappedAt = wrapped?.at;
-  const axis = useMemo(
-    () => axisOf(block, wrappedAt, timeZone),
-    [block, wrappedAt, timeZone],
+  const { axis, full, setFull, hasGaps } = useTimelineAxis(
+    block,
+    wrappedAt,
+    timeZone,
   );
   const legend = useMemo(() => legendOf(block), [block]);
   const areaLegend = useMemo(
@@ -106,7 +138,7 @@ export const TimelineView = ({
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="flex min-h-11 items-center gap-2">
+      <div className="flex min-h-11 flex-wrap items-center gap-2">
         <ReportHeading depth={depth} id={headingId}>
           {block.heading}
         </ReportHeading>
@@ -121,6 +153,15 @@ export const TimelineView = ({
             />
           </span>
         )}
+        {hasGaps ? (
+          <button
+            className={`min-h-11 cursor-pointer px-2 text-ink-muted text-sm underline underline-offset-4 hover:text-ink ${focusRingClass}`}
+            onClick={() => setFull(!full)}
+            type="button"
+          >
+            {full ? 'Compress long gaps' : 'Show full timeline'}
+          </button>
+        ) : null}
       </div>
       {axis === undefined ? (
         <p className="mt-2 text-ink-muted">Nothing recorded.</p>

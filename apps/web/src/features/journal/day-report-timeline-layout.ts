@@ -33,6 +33,11 @@
 
 import { clockTimeIn } from './clock-time.ts';
 import { clockAt, offsetMinutesOf } from './day-report-format.ts';
+import {
+  instantOf,
+  positionOf,
+  type TimelineScale,
+} from './day-report-timeline-gaps.ts';
 import { drawnGroupsOf } from './day-report-timeline-rows.ts';
 import type { DayMetrics } from './schemas/day-metrics.ts';
 import type {
@@ -49,8 +54,7 @@ const percent = 100;
 export type TimelineAxis = {
   readonly start: number;
   readonly end: number;
-  /** The axis's length in hours, which may end part-way through one. */
-  readonly hours: number;
+  readonly scale: TimelineScale;
   /** The offset the day's instants were written in, for its clock times. */
   readonly offsetMinutes: number;
   /** The journal's zone, which labels each hour at its own offset, where it is known. */
@@ -109,7 +113,7 @@ export const axisOf = (
   return {
     start,
     end,
-    hours: (end - start) / hourMs,
+    scale: { gaps: [], duration: end - start },
     offsetMinutes,
     timeZone,
     day: { from: low, until },
@@ -120,7 +124,11 @@ export const axisOf = (
 export const shareOf = (ms: number, axis: TimelineAxis): number =>
   Math.min(
     percent,
-    Math.max(0, ((ms - axis.start) / (axis.end - axis.start)) * percent),
+    Math.max(
+      0,
+      ((positionOf(ms, axis.scale) - axis.start) / axis.scale.duration) *
+        percent,
+    ),
   );
 
 export type MarkPlace = {
@@ -180,7 +188,7 @@ export const daySpanText = (axis: TimelineAxis): string =>
 
 /** The instant at a place on the axis, in percent of its length. */
 export const instantAtShare = (share: number, axis: TimelineAxis): number =>
-  axis.start + (share / percent) * (axis.end - axis.start);
+  instantOf(axis.start + (share / percent) * axis.scale.duration, axis.scale);
 
 /** The hours on the clock that are a multiple of the step, as labels. */
 export const axisLabelsOf = (
@@ -188,9 +196,13 @@ export const axisLabelsOf = (
   step: number,
 ): ReadonlyArray<AxisLabel> =>
   Array.from(
-    { length: Math.ceil(axis.hours) },
+    { length: Math.ceil((axis.end - axis.start) / hourMs) },
     (_, hour) => axis.start + hour * hourMs,
   )
+    .filter(
+      (at) =>
+        !axis.scale.gaps.some(({ from, until }) => at >= from && at <= until),
+    )
     .map((at) => ({ at, text: axisClockOf(at, axis) }))
     .filter(({ text }) => Number(text.slice(0, 2)) % step === 0)
     .map(({ at, text }) => ({ left: shareOf(at, axis), text }));

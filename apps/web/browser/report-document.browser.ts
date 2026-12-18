@@ -10,9 +10,12 @@ import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { workLanesOf } from '../src/features/journal/day-report-timeline-rows.ts';
+import { sampleReportDocument } from '../src/features/journal/sample/sample-report.ts';
+import { sampleDayMetrics } from '../src/features/journal/testing/evening-view.ts';
 import { dayPath } from './evening-days.ts';
 import { scan } from './pages.ts';
 import {
+  boxOf,
   cardTextOf,
   drawingOf,
   liveRegion,
@@ -30,7 +33,7 @@ import {
   walkOf,
   widen,
 } from './report-drawing.ts';
-import { signIn } from './sign-in.ts';
+import { seedDays, signIn } from './sign-in.ts';
 
 const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
@@ -64,6 +67,9 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
     "The day in parts describes the day in words. Use the arrow keys to read the timeline's marks one at a time.",
   );
   await expect(page.getByText(unknownBlockText)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Show full timeline' }),
+  ).toHaveCount(0);
   // /wrap wrote the report at 23:00 on the day itself, so the axis ends
   // there, where the record stops, and the day's own heading gives the day
   // as recorded, from its first mark until then.
@@ -340,4 +346,49 @@ test('at 320 and 390 px the hour labels keep apart, and the report keeps to the 
     await expectKeptToScreen(page, width, hasTouch);
     await scan(page);
   }
+});
+
+test('a long gap gives the active hours more room until the reader shows the full timeline', {
+  tag: mobileDeviceTag,
+}, async ({ page, isMobile }) => {
+  const date = '2020-08-08';
+  const metrics = { ...sampleDayMetrics(date), offComputerMinutes: 240 };
+  await signIn(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedDays(page, [
+    {
+      date,
+      rating: { energy: 'okay', progress: 'solid', repeatDay: 'yes' },
+      report: {
+        metrics,
+        document: sampleReportDocument(metrics),
+        generatedAt: `${date}T21:00:00.000Z`,
+      },
+    },
+  ]);
+  await page.goto(dayPath(date));
+  await page.getByRole('button', { name: 'Show the report' }).click();
+  const gap = page.getByText('07:12–11:28 · 4 h 16 min compressed', {
+    exact: false,
+  });
+  await expect(gap).toBeVisible();
+  if (!isMobile) {
+    await page.getByRole('button', widen).click();
+  }
+  const screen = markAt(page, 2, 0);
+  const compressed = await boxOf(screen);
+  const drawingWidth = (await boxOf(drawingOf(page))).width;
+  await expect(
+    drawingOf(page).getByText('09:00', { exact: true }),
+  ).toBeHidden();
+  expect(await scrollsSideways(page)).toBe(false);
+  await scan(page);
+  await page.getByRole('button', { name: 'Show full timeline' }).click();
+  await expect(gap).toBeHidden();
+  expect((await boxOf(screen)).width).toBeLessThan(compressed.width);
+  expect((await boxOf(drawingOf(page))).width).toBe(drawingWidth);
+  await scan(page);
+  await page.getByRole('button', { name: 'Compress long gaps' }).click();
+  await expect(gap).toBeVisible();
+  expect((await boxOf(screen)).width).toBeCloseTo(compressed.width, 1);
 });

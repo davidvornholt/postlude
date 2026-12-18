@@ -263,8 +263,16 @@ const factsSection: ReportBlock = {
 /** The sample report for a day of sample metrics, the same every time for the same day. */
 export const sampleReportDocument = (metrics: DayMetrics): ReportDocument => {
   const span = spanOf(metrics);
-  const landed = samplePullRequestsOf(span, metrics.landedPrs ?? 0);
-  const timeline = sampleTimelineOf(span, metrics, landed);
+  // On days with enough time away, leave the morning quiet after coffee.
+  const awayMinutes = 240;
+  const afterCoffee = span.start + awayMinutes * minuteMs;
+  const work =
+    (metrics.offComputerMinutes ?? 0) >= awayMinutes &&
+    span.end - afterCoffee >= (metrics.activeMinutes ?? 0) * minuteMs
+      ? { ...span, start: afterCoffee }
+      : span;
+  const landed = samplePullRequestsOf(work, metrics.landedPrs ?? 0);
+  const timeline = sampleTimelineOf(span, work, metrics, landed);
   return {
     version: reportDocumentVersion,
     blocks: [
