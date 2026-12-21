@@ -182,18 +182,18 @@ describe('the timeline schema', () => {
     expect(refusal(unlisted)).toContain('["groups"][1]["rows"][0]["area"]');
   });
 
-  it('holds the areas to eight that differ', () => {
+  it('holds the areas to nine that differ', () => {
     expect(decodes({ ...now, areas: ['Work', 'Work'] })).toBe(false);
     expect(
       decodes({
         ...now,
-        areas: [...(now.areas ?? []), 'A', 'B', 'C', 'D', 'E'],
+        areas: [...(now.areas ?? []), 'A', 'B', 'C', 'D', 'E', 'F'],
       }),
     ).toBe(true);
     expect(
       decodes({
         ...now,
-        areas: [...(now.areas ?? []), 'A', 'B', 'C', 'D', 'E', 'F'],
+        areas: [...(now.areas ?? []), 'A', 'B', 'C', 'D', 'E', 'F', 'G'],
       }),
     ).toBe(false);
   });

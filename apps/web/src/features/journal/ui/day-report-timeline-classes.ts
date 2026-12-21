@@ -73,6 +73,7 @@ const areaFillClass: ReadonlyArray<string> = [
   'bg-timeline-area-6',
   'bg-timeline-area-7',
   'bg-timeline-area-8',
+  'bg-timeline-area-9',
 ];
 const areaLineClass: ReadonlyArray<string> = [
   'border-timeline-area-1',
@@ -83,6 +84,7 @@ const areaLineClass: ReadonlyArray<string> = [
   'border-timeline-area-6',
   'border-timeline-area-7',
   'border-timeline-area-8',
+  'border-timeline-area-9',
 ];
 
 /**

@@ -49,11 +49,11 @@ const rowsPerGroup = 80;
 const groupsPerTimeline = 24;
 const notesPerTimeline = 8;
 /**
- * The areas a block can color apart: the theme's eight area colors, each
+ * The areas a block can color apart: the theme's nine area colors, each
  * pair of them audited to stay apart, as two stretches of one row must, for
  * every common kind of color vision (`theme-audit.ts`).
  */
-const areasPerTimeline = 8;
+const areasPerTimeline = 9;
 
 /** A number counted from one: a pull request's, or a part's in the day. */
 const OrdinalSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
