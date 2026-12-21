@@ -297,6 +297,7 @@ export const timelineMarkFamilies = {
     '--pl-timeline-area-6',
     '--pl-timeline-area-7',
     '--pl-timeline-area-8',
+    '--pl-timeline-area-9',
   ],
 } as const;
 
