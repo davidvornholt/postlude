@@ -7,14 +7,20 @@
  * row that leaves empty unless it has a total, and a group that leaves
  * empty. A row of one kind of event counts its marks beside its label.
  *
+ * A group whose only row says nothing its title doesn't, such as an area with
+ * no task, whose one row would be Other, is drawn as one row with the group's
+ * title for a name. The first group never is, because its heading gives the
+ * day's span.
+ *
  * A row that holds both the user's own time and agents' work, such as a
  * task's, draws them in two lanes, the user's screen time on top and the
  * agents' runs and prompts below, so the two never cover each other and
  * stay apart in forced colors too. A row of agents' work with a total has both
- * lanes even where the user spent no time on it, so its total stands beside
- * the user's lane and its agent time beside the agents'.
+ * lanes even where the user spent no time on it, so the user's lane is empty
+ * and its agent time stands beside the agents'.
  */
 
+import type { AreaMinutes } from './day-report-timeline-layout.ts';
 import type {
   TimelineBlock,
   TimelineGroup,
@@ -71,19 +77,57 @@ export type DrawnRow = TimelineRow & {
   readonly blips?: ReadonlyArray<TimelineMark>;
 };
 
+/** A group as the drawing shows it. A lone one is its only row, named by the group's title, without a heading. */
 export type DrawnGroup = Omit<TimelineGroup, 'rows'> & {
   readonly rows: ReadonlyArray<DrawnRow>;
+  readonly lone?: true;
+};
+
+/**
+ * A group drawn as its only row where that row is the time no other row
+ * takes, or has the group's title for a name. An area's only row has no total
+ * of its own, so it takes the area's time, which no heading gives now.
+ */
+const joinedWithTitle = (
+  group: DrawnGroup,
+  areaMinutes: AreaMinutes | undefined,
+): DrawnGroup => {
+  const [row, ...others] = group.rows;
+  if (
+    row === undefined ||
+    others.length > 0 ||
+    (row.rest !== true && row.label !== group.title)
+  ) {
+    return group;
+  }
+  const { rest: _, ...named } = row;
+  const minutes =
+    row.total?.minutes ??
+    (row.area === undefined ? undefined : areaMinutes?.areas.get(row.area));
+  return {
+    title: group.title,
+    lone: true,
+    rows: [
+      {
+        ...named,
+        label: group.title,
+        ...(minutes === undefined ? {} : { total: { minutes } }),
+      },
+    ],
+  };
 };
 
 /**
  * The groups as the drawing shows them: without stretches of screen time
- * under half a minute, without a row of parts that holds only one, and
- * without a row or a group that leaves empty.
+ * under half a minute, without a row of parts that holds only one, without
+ * a row or a group that leaves empty, and with a group that needs no heading
+ * joined with its row.
  */
 export const drawnGroupsOf = (
   block: TimelineBlock,
+  areaMinutes?: AreaMinutes,
 ): ReadonlyArray<DrawnGroup> =>
-  block.groups.flatMap((group) => {
+  block.groups.flatMap((group, groupIndex) => {
     const rows = group.rows.flatMap((row) => {
       const drawn = row.marks.some(isBlip)
         ? {
@@ -94,7 +138,11 @@ export const drawnGroupsOf = (
         : row;
       return isEmpty(drawn) || isLonePart(drawn) ? [] : [drawn];
     });
-    return rows.length === 0 ? [] : [{ ...group, rows }];
+    if (rows.length === 0) {
+      return [];
+    }
+    const drawn = { ...group, rows };
+    return [groupIndex === 0 ? drawn : joinedWithTitle(drawn, areaMinutes)];
   });
 
 /** The kinds of mark that show the user's own time, and those that show agents' work. */
@@ -112,11 +160,12 @@ export const holdsAgentWork = (row: TimelineRow): boolean =>
   row.marks.some((mark) => agentKinds.has(mark.kind));
 
 /**
- * A row of a task or a thread, or an area's last row, whose label has a card
- * with its whole day: one in an area, or one that holds agents' work.
+ * A row of a task or a thread, or the last row of an area or of no area,
+ * whose label has a card with its whole day: one in an area, one that lists
+ * what was in front in it, or one that holds agents' work.
  */
 export const isTaskRow = (row: TimelineRow): boolean =>
-  row.area !== undefined || holdsAgentWork(row);
+  row.area !== undefined || row.inFront !== undefined || holdsAgentWork(row);
 
 /**
  * The rows that give the day's own totals, such as its screen time: those of

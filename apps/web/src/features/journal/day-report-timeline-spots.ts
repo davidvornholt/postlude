@@ -1,7 +1,8 @@
 /**
  * The places on the timeline that show a card: each mark by its place in its
  * row, the name of a task's row, and an area's name in its group's heading,
- * which belongs to the group's first row. And how the arrow keys go through
+ * which belongs to the group's first row, unless the group is drawn as that
+ * row alone. And how the arrow keys go through
  * them: a row by time, with its name before its first mark and the area's
  * before that.
  */
@@ -32,14 +33,16 @@ export type SpotRow = {
   readonly walk: ReadonlyArray<Spot>;
   /** The rows of the group the row is in. */
   readonly group: ReadonlyArray<DrawnRow>;
+  /** Whether the group is drawn as the row alone, without a heading. */
+  readonly lone: boolean;
 };
 
 export const spotRowsOf = (
   groups: ReadonlyArray<DrawnGroup>,
   areas: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<SpotRow> =>
-  groups.flatMap(({ rows }) => {
-    const headed = groupAreaOf(areas, rows) !== undefined;
+  groups.flatMap(({ rows, lone }) => {
+    const headed = lone !== true && groupAreaOf(areas, rows) !== undefined;
     return rows.map((row, index) => ({
       row,
       walk: [
@@ -48,6 +51,7 @@ export const spotRowsOf = (
         ...walkOrderOf(row.marks),
       ],
       group: rows,
+      lone: lone === true,
     }));
   });
 
@@ -62,7 +66,7 @@ export const spotCardOf = (
   if (at === undefined) {
     return;
   }
-  const { row, group } = at;
+  const { row, group, lone } = at;
   const inArea =
     row.area === undefined ? undefined : areaMinutes?.areas.get(row.area);
   if (spot === 'area') {
@@ -73,6 +77,7 @@ export const spotCardOf = (
       row,
       row.total?.minutes ?? (group.length === 1 ? inArea : undefined),
       areas,
+      lone,
     );
   }
   const mark = row.marks[spot];

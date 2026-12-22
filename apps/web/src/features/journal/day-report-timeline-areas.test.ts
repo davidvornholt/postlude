@@ -97,6 +97,41 @@ describe('the rows drawn', () => {
     ]);
   });
 
+  it('draws a group whose only row says nothing its title doesn’t as one row with the title for a name, except the first', () => {
+    const rest: TimelineRow = {
+      label: 'Other',
+      area: 'Work',
+      rest: true,
+      marks: task.marks,
+    };
+    const upkeep: TimelineRow = { label: 'Upkeep', marks: thread.marks };
+    const groups = [
+      { title: 'Work', rows: [rest] },
+      { title: 'Learning', rows: [{ ...rest, area: 'Learning' }] },
+      { title: 'Side projects', rows: [task, rest] },
+      { title: 'Leisure', rows: [task] },
+      { title: 'Upkeep', rows: [upkeep] },
+    ];
+    const minutes = { areas: new Map([['Learning', 45]]), noArea: 0 };
+    expect(drawnGroupsOf({ ...withAreas, groups }, minutes)).toEqual([
+      ...groups.slice(0, 1),
+      {
+        title: 'Learning',
+        lone: true,
+        rows: [
+          {
+            label: 'Learning',
+            area: 'Learning',
+            total: { minutes: 45 },
+            marks: task.marks,
+          },
+        ],
+      },
+      ...groups.slice(2, 4),
+      { title: 'Upkeep', lone: true, rows: [upkeep] },
+    ]);
+  });
+
   it('draws the agents’ work in a row under the user’s own time, and a row of only one of them in one lane', () => {
     expect(workLanesOf(task)).toEqual({ yours: [0], agents: [1, 2] });
     expect(workLanesOf(screen)).toBeUndefined();
@@ -155,6 +190,15 @@ describe('the colors of areas', () => {
     }
   });
 
+  it('gives a group the color of the area all its rows are in', () => {
+    expect(groupAreaOf(areas, [task, { ...task, label: 'Other' }])).toBe(1);
+    expect(groupAreaOf(areas, [task, moments])).toBeUndefined();
+    expect(groupAreaOf(areas, [screen])).toBeUndefined();
+    expect(groupAreaOf(undefined, [task])).toBeUndefined();
+  });
+});
+
+describe('the areas in the legend', () => {
   it('names in the legend the areas a row or a mark is in that no heading names, in the block’s order, and time in no area last, each with its time', () => {
     const minutes = areaMinutesOf(
       dayMetricsFor('2026-10-29', 9, {
@@ -175,6 +219,28 @@ describe('the colors of areas', () => {
       { label: 'No area', paint: 'noArea', minutes: undefined },
     ]);
     expect(areaLegendOf(block, minutes)).toEqual([]);
+  });
+
+  it('leaves time in no area to its own row, where it has one', () => {
+    const noArea: TimelineRow = {
+      label: 'Other',
+      rest: true,
+      total: { minutes: 15 },
+      inFront: [{ kind: 'window', app: 'Files', seconds: 900 }],
+      marks: [
+        { kind: 'screen', start: at('10:00'), end: at('10:15'), minutes: 15 },
+      ],
+    };
+    const legendWith = (rows: ReadonlyArray<TimelineRow>) =>
+      areaLegendOf(
+        {
+          ...withAreas,
+          groups: [...withAreas.groups, { title: 'No area', rows }],
+        },
+        undefined,
+      ).map(({ label }) => label);
+    expect(legendWith([noArea])).toEqual(['Leisure']);
+    expect(legendWith([thread, noArea])).toEqual(['Leisure', 'No area']);
   });
 
   it('names an area in the legend for a row of it without marks', () => {
@@ -220,13 +286,6 @@ describe('the colors of areas', () => {
     expect(unmeasured?.noArea).toBeUndefined();
     expect(areaMinutesOf({ ...metrics, activeMinutes: null })).toBeUndefined();
     expect(areaMinutesOf(null)).toBeUndefined();
-  });
-
-  it('gives a group the color of the area all its rows are in', () => {
-    expect(groupAreaOf(areas, [task, { ...task, label: 'Other' }])).toBe(1);
-    expect(groupAreaOf(areas, [task, moments])).toBeUndefined();
-    expect(groupAreaOf(areas, [screen])).toBeUndefined();
-    expect(groupAreaOf(undefined, [task])).toBeUndefined();
   });
 
   it('draws each kind in the legend as a mark of it in no area’s color', () => {

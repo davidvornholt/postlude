@@ -315,8 +315,9 @@ const TimelineRowSchema = Schema.Struct({
   /** The row's total, shown beside its label, such as the user's screen time on a task. */
   total: Schema.optionalKey(Schema.Struct({ minutes: MinutesSchema })),
   /**
-   * The last row of an area's group, which holds the area's time and threads
-   * that no task's or thread's row takes, such as a window in no task.
+   * The last row of an area's group, or of the group of no area, which holds
+   * the time and threads that no task's or thread's row takes, such as a
+   * window in no task.
    */
   rest: Schema.optionalKey(Schema.Literal(true)),
   /** What was in front in the row's screen time over the whole day. */

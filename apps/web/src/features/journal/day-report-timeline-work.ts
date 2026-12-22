@@ -10,6 +10,7 @@
  */
 
 import type { DrawnRow } from './day-report-timeline-rows.ts';
+import type { TimelineMark } from './schemas/day-report-timeline.ts';
 
 const millisecondsPerMinute = 60_000;
 
@@ -62,11 +63,17 @@ const sharedLengthOf = (
     0,
   );
 
+/** Every mark of the rows, with those too short to draw. */
+export const marksOf = (
+  rows: ReadonlyArray<DrawnRow>,
+): ReadonlyArray<TimelineMark> =>
+  rows.flatMap((row) => [...row.marks, ...(row.blips ?? [])]);
+
 /** The agents' work in rows, or nothing where no agent ran and no prompt was sent. */
 export const agentWorkOf = (
   rows: ReadonlyArray<DrawnRow>,
 ): AgentWork | undefined => {
-  const marks = rows.flatMap((row) => [...row.marks, ...(row.blips ?? [])]);
+  const marks = marksOf(rows);
   const spansOf = (kind: 'run' | 'screen') =>
     joined(
       marks.flatMap((mark) =>

@@ -57,8 +57,8 @@ const frontsByArea: Readonly<Record<string, ReadonlyArray<Front>>> = {
   reading: [window('Reader', 'Field guide'), window('Browser', 'Wiki')],
 };
 const noAreaFronts: ReadonlyArray<Front> = [
+  window('Files', 'Downloads'),
   window('Settings', 'Displays'),
-  window('Browser', 'Start page'),
 ];
 
 const stretchesPerArea = 4;

@@ -82,6 +82,14 @@ describe('the walk of the arrow keys', () => {
     });
   });
 
+  it('reaches a group drawn as one row by that row’s name alone', () => {
+    const [lone] = spotRowsOf(
+      [{ title: 'Work', lone: true, rows: [{ ...task, label: 'Work' }] }],
+      areas,
+    );
+    expect(lone?.walk).toEqual(['row', 1, 0]);
+  });
+
   it('goes from a name to the next name, and from a mark to the nearest mark or, in a row without any, its name', () => {
     expect(walked({ row: 1, spot: 'row' }, 'ArrowDown')).toEqual({
       row: 2,
@@ -108,6 +116,29 @@ describe('the walk of the arrow keys', () => {
 });
 
 describe('the card of a spot', () => {
+  it('counts the prompts of a group drawn as its only row, which has no heading to do it', () => {
+    const only: TimelineRow = {
+      label: 'Work',
+      area: 'Work',
+      marks: [
+        ...task.marks,
+        { kind: 'prompt', at: at('11:00') },
+        { kind: 'prompt', at: at('11:30'), fromPhone: true },
+      ],
+    };
+    const groups = [
+      { title: 'Day', rows: [moments] },
+      { title: 'Work', rows: [only] },
+    ];
+    const drawn = spotRowsOf(
+      drawnGroupsOf({ kind: 'timeline', heading: 'Timeline', areas, groups }),
+      areas,
+    );
+    expect(
+      spotCardOf(drawn, { row: 1, spot: 'row' }, areas, undefined)?.lines,
+    ).toEqual(['2 prompts · 1 from the phone']);
+  });
+
   it('counts visits too short to draw as the user’s, so agents that ran only then didn’t run while they did something else', () => {
     const during = (clock: string) => ({
       start: at(clock),

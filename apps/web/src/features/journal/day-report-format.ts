@@ -25,6 +25,12 @@ export const minutesText = (minutes: number): string => {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
 
+/** A share of the day's minutes where it isn't zero, since an empty place says that more plainly than "0 min". */
+export const shareText = (minutes: number | undefined): string | undefined =>
+  minutes === undefined || Math.round(minutes) === 0
+    ? undefined
+    : minutesText(minutes);
+
 const clockPattern = /T(?<hour>\d{2}):(?<minute>\d{2})/u;
 
 /** The clock time of an ISO instant as written, such as "09:05". */

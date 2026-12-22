@@ -9,6 +9,7 @@ import {
   minutesText,
   noteLinesOf,
   offsetMinutesOf,
+  shareText,
 } from './day-report-format.ts';
 
 describe('report values as text', () => {
@@ -18,6 +19,12 @@ describe('report values as text', () => {
     expect(minutesText(120)).toBe('2 h');
     expect(minutesText(125)).toBe('2 h 5 min');
     expect(minutesText(1500)).toBe('25 h');
+  });
+
+  it('leaves out a share of the day that is zero or unknown', () => {
+    expect(shareText(0)).toBeUndefined();
+    expect(shareText(undefined)).toBeUndefined();
+    expect(shareText(45)).toBe('45 min');
   });
 
   it('reads the clock time an instant was written in', () => {
