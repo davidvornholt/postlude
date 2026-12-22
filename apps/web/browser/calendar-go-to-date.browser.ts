@@ -83,6 +83,19 @@ test('a date typed as digits is said back, Enter goes to its month, and Enter ag
     await scan(page);
   }
 
+  // The picked day is framed already, and focus on it still shows.
+  const picked = panel(page).getByRole('link', {
+    name: `Show ${journalDateLabel(closedDay)}, 4 words, energy fresh`,
+  });
+  await expect(picked).toBeVisible();
+  const innerFrame = () =>
+    picked.evaluate((element) => getComputedStyle(element).boxShadow);
+  const unfocused = await innerFrame();
+  await picked.focus();
+  await expect(picked).toBeFocused();
+  expect(await innerFrame()).not.toBe(unfocused);
+  await field(page).focus();
+
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(closedDayFront);
   await expect(panel(page)).toHaveCount(0);
@@ -142,7 +155,7 @@ test('a date that does not exist goes nowhere, and the picker closes on Escape, 
   await page.keyboard.type('20171131');
   await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(field(page)).toHaveAccessibleDescription(
-    'November 2017 has only 30 days.',
+    'November 2017 has only the days 01 to 30.',
   );
   await expect(show(page)).toBeDisabled();
   for (const colorScheme of colorSchemes) {
@@ -153,6 +166,14 @@ test('a date that does not exist goes nowhere, and the picker closes on Escape, 
   await expect(panel(page)).toBeVisible();
   await field(page).fill('0001-01-01');
   await expect(panel(page).getByText('Your journal starts in')).toBeVisible();
+  // A pasted date replaces another whole, also with space around it.
+  for (const pasted of [' 2017-08-19 ', '20170819', '2017/8/19']) {
+    await field(page).fill('2017-09-20');
+    await field(page).selectText();
+    await page.keyboard.insertText(pasted);
+    await expect(field(page)).toHaveValue('2017-08-19');
+    await expect(show(page)).toBeEnabled();
+  }
   // What was typed is taken back one character at a time.
   await field(page).fill('2017-08');
   await page.keyboard.press('Backspace');

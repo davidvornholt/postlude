@@ -16,8 +16,11 @@ import {
 import { journalDateLabel } from '../day-label.ts';
 import { type JournalDate, parseJournalDate } from '../journal-day.ts';
 import { pageTurn } from '../page-turn.ts';
-import type { CalendarYearDay } from '../services/calendar-fns.ts';
-import { type WindowLight, windowLookOf } from '../window-light.ts';
+import {
+  type WindowLight,
+  windowLookOf,
+  windowWords,
+} from '../window-light.ts';
 import type { YearDays } from './use-year-days.ts';
 import { opensHere } from './zoom.ts';
 
@@ -62,22 +65,45 @@ const firstColumn = [
   'col-start-7',
 ] as const;
 
+/** What a day's link says to a reader who cannot see its light. */
+const linkName = (
+  date: JournalDate,
+  days: YearDays | undefined,
+  today: JournalDate,
+): string => {
+  const day = days?.get(date);
+  const parts = [`Show ${journalDateLabel(date)}`];
+  if (date === today) {
+    parts.push('today');
+  } else if (date > today) {
+    parts.push('future day');
+  }
+  const shown = day === undefined ? [] : windowWords(day);
+  parts.push(...shown);
+  if (days !== undefined && shown.length === 0) {
+    parts.push('no words');
+  }
+  return parts.join(', ');
+};
+
 const PickerDay = ({
   date,
-  day,
+  days,
   today,
   isPicked,
   className = '',
   onGo,
 }: {
   readonly date: JournalDate;
-  readonly day: CalendarYearDay | undefined;
+  /** The year's days, once they are read. */
+  readonly days: YearDays | undefined;
   readonly today: JournalDate;
   readonly isPicked: boolean;
   /** Places it in the grid. */
   readonly className?: string | undefined;
   readonly onGo: () => void;
 }) => {
+  const day = days?.get(date);
   const look =
     day === undefined ? ({ state: 'empty' } as const) : windowLookOf(day);
   const unlit =
@@ -87,13 +113,14 @@ const PickerDay = ({
   return (
     <Link
       aria-current={isPicked ? 'date' : undefined}
-      aria-label={`Show ${journalDateLabel(date)}`}
+      aria-label={linkName(date, days, today)}
       className={[
         'relative flex h-9 items-center justify-center text-sm tabular-nums outline-offset-2 sm:h-8',
         look.state === 'lit' ? 'bg-pane text-on-pane' : unlit,
         date === today ? 'font-semibold' : '',
         isPicked
-          ? 'outline-2 outline-ink'
+          ? // Its frame looks like the focus ring, so focus adds one inside.
+            'outline-2 outline-ink focus-visible:inset-ring-2 focus-visible:inset-ring-current'
           : 'hover:outline-2 hover:outline-ink-muted',
         focusRingClass,
         className,
@@ -148,7 +175,7 @@ export const DatePickerDays = ({
       <PickerDay
         className={index === 0 ? firstColumn[calendarWeekdayIndex(date)] : ''}
         date={date}
-        day={days?.get(date)}
+        days={days}
         isPicked={date === picked}
         key={date}
         onGo={() => onGo(date)}

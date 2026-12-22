@@ -1,7 +1,6 @@
 /**
- * The date picker opened: a field to type a date into, and under it every
- * year, the twelve months and one month's days, all at once, so any day is
- * three presses away at most.
+ * The date picker opened: a field to type a date into, and under it the years,
+ * the twelve months and one month's days, all at once.
  *
  * The field and the choices are two views of one text. A year or month pressed
  * is written into the field, and a date typed is marked among the choices, so
@@ -107,6 +106,12 @@ const Mask = ({ text }: { readonly text: string }) => (
   </span>
 );
 
+const takingBack = /^(?:delete|history)/u;
+
+/** Whether an edit deletes or undoes, rather than types or pastes. */
+const takesBack = (event: Event): boolean =>
+  event instanceof InputEvent && takingBack.test(event.inputType);
+
 /** The field, what its text means, and the button that goes there. */
 const DateEntry = ({
   days,
@@ -144,11 +149,11 @@ const DateEntry = ({
             className="relative w-full border-border-strong border-b-2 bg-transparent pb-0.5 text-ink outline-none transition-colors duration-150 ease-standard hover:border-ink-muted focus:border-ink motion-reduce:transition-none"
             id={fieldId}
             inputMode="numeric"
-            maxLength={typedDatePattern.length}
-            onChange={({ currentTarget: field }) =>
+            onChange={({ currentTarget: field, nativeEvent }) =>
               onChange(
-                field.selectionStart === field.value.length
-                  ? withHyphens(text, field.value)
+                field.selectionStart === field.value.length &&
+                  !takesBack(nativeEvent)
+                  ? withHyphens(field.value)
                   : field.value,
               )
             }

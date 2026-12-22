@@ -53,11 +53,32 @@ const yearDigits = 4;
 export const yearText = (year: number): string =>
   String(year).padStart(yearDigits, '0');
 
-/** Two digits, or nothing for a part that has not been typed: "", "0". */
-const partOf = (digits: string | undefined): string | undefined =>
-  digits === undefined || digits === '' || digits === '0'
-    ? undefined
-    : digits.padStart(twoDigits, '0');
+/** Whether a part at the end of the text is still to be typed: "", "0". */
+const isAwaited = (digits: string | undefined): boolean =>
+  digits === undefined || digits === '' || digits === '0';
+
+const twoDigitsOf = (digits = ''): string => digits.padStart(twoDigits, '0');
+
+const yearRunningOn = /^(?<year>\d{4})(?=\d)/u;
+const oneDigitMonth = /^(?<year>\d{4})-(?<month>\d)-/u;
+const monthRunningOn = /^(?<month>\d{4}-\d{2})(?=\d)/u;
+
+/**
+ * The text with its hyphens put in and without space around it, so a date can
+ * be typed as digits alone or pasted as it was copied. The field leaves out
+ * this step while text is being taken back, because a hyphen put in again
+ * would stand in the way.
+ */
+export const withHyphens = (text: string): string => {
+  const trimmed = text.trim();
+  return trimmed.includes('.')
+    ? trimmed
+    : trimmed
+        .replaceAll('/', '-')
+        .replace(yearRunningOn, '$<year>-')
+        .replace(oneDigitMonth, '$<year>-0$<month>-')
+        .replace(monthRunningOn, '$<month>-');
+};
 
 const problem = (message: string, month?: JournalMonth): TypedDate => ({
   kind: 'problem',
@@ -70,61 +91,40 @@ export const readTypedDate = (
   text: string,
   earliest: JournalMonth,
 ): TypedDate => {
-  const typed = text.trim();
+  const typed = withHyphens(text);
   if (begun.test(typed)) {
     return { kind: 'unfinished' };
   }
-  const parts = (yearFirst.exec(typed) ?? dayFirst.exec(typed))?.groups;
+  const yearLed = yearFirst.exec(typed)?.groups;
+  const parts = yearLed ?? dayFirst.exec(typed)?.groups;
   if (parts?.year === undefined) {
-    return problem('Write the year first, as in 2025-03-17.');
+    return problem('Write the date like 2025-03-17.');
   }
-  const { year } = parts;
-  const monthDigits = partOf(parts.month);
-  const dayDigits = partOf(parts.day);
+  const { year, month: monthDigits, day: dayDigits } = parts;
   const tooEarly = `Your journal starts in ${journalMonthLabel(earliest)}.`;
   if (year < earliest.slice(0, yearDigits)) {
     return problem(tooEarly);
   }
-  if (monthDigits === undefined) {
+  if (dayDigits === undefined && isAwaited(monthDigits)) {
     return { kind: 'year', year: Number(year) };
   }
-  const month = `${year}-${monthDigits}`;
+  const month = `${year}-${twoDigitsOf(monthDigits)}`;
   if (!isJournalMonth(month)) {
     return problem('A year has only the months 01 to 12.');
   }
   if (month < earliest) {
     return problem(tooEarly);
   }
-  if (dayDigits === undefined) {
+  if (yearLed !== undefined && isAwaited(dayDigits)) {
     return { kind: 'month', month };
   }
-  const date = `${month}-${dayDigits}`;
+  const date = `${month}-${twoDigitsOf(dayDigits)}`;
   return isJournalDate(date)
     ? { kind: 'day', date }
     : problem(
-        `${journalMonthLabel(month)} has only ${datesInMonth(month).length} days.`,
+        `${journalMonthLabel(month)} has only the days 01 to ${datesInMonth(month).length}.`,
         month,
       );
-};
-
-const yearRunningOn = /^(?<year>\d{4})(?=\d)/u;
-const oneDigitMonth = /^(?<year>\d{4})-(?<month>\d)-/u;
-const monthRunningOn = /^(?<month>\d{4}-\d{2})(?=\d)/u;
-
-/**
- * The text with its hyphens put in, so a date can be typed as digits alone.
- * Only typing at the end is completed. Text that got shorter is being taken
- * back, and a hyphen put in again would stand in the way.
- */
-export const withHyphens = (previous: string, next: string): string => {
-  if (next.length <= previous.length || next.includes('.')) {
-    return next;
-  }
-  return next
-    .replaceAll('/', '-')
-    .replace(yearRunningOn, '$<year>-')
-    .replace(oneDigitMonth, '$<year>-0$<month>-')
-    .replace(monthRunningOn, '$<month>-');
 };
 
 /**
@@ -137,6 +137,7 @@ export const monthShownFor = (
   current: JournalMonth,
   earliest: JournalMonth,
 ): JournalMonth => {
+  const fallback = current < earliest ? earliest : current;
   switch (typed.kind) {
     case 'day':
       return journalMonthOf(typed.date);
@@ -147,9 +148,9 @@ export const monthShownFor = (
       return month < earliest ? earliest : month;
     }
     case 'problem':
-      return typed.month ?? current;
+      return typed.month ?? fallback;
     default:
-      return current;
+      return fallback;
   }
 };
 

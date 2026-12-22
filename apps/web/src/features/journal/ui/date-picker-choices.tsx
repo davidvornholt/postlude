@@ -1,7 +1,7 @@
 /**
  * The date picker's choices: every year of the journal, the twelve months and
- * the days of one month, side by side. A year or month pressed is written into
- * the field above, and a day pressed is gone to.
+ * the days of one month. They stand side by side only from the width that
+ * leaves the days room beside three columns of years.
  */
 
 import type { ReactNode } from 'react';
@@ -94,9 +94,9 @@ export const DateChoices = ({
   const namesMonth = typed.kind === 'month' || typed.kind === 'day';
   const namesYear = namesMonth || typed.kind === 'year';
   return (
-    <div className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-[auto_9.5rem_minmax(0,1fr)]">
+    <div className="mt-5 grid gap-x-6 gap-y-4 md:grid-cols-[auto_9.5rem_minmax(0,1fr)]">
       <Choices
-        className="grid grid-cols-5 gap-1 sm:auto-cols-[3.5rem] sm:grid-flow-col sm:grid-cols-none sm:grid-rows-6"
+        className="grid grid-cols-5 gap-1 md:auto-cols-[3.5rem] md:grid-flow-col md:grid-cols-none md:grid-rows-6"
         name="Year"
       >
         {yearsOffered(earliest, today).map((choice) => (
@@ -110,7 +110,7 @@ export const DateChoices = ({
           </Choice>
         ))}
       </Choices>
-      <Choices className="grid grid-cols-6 gap-1 sm:grid-cols-3" name="Month">
+      <Choices className="grid grid-cols-6 gap-1 md:grid-cols-3" name="Month">
         {monthsInYear(year).map((choice) => (
           <Choice
             chosen={namesMonth && choice === month}

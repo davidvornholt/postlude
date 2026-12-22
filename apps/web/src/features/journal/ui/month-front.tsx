@@ -18,15 +18,12 @@ import { type ComponentProps, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
-import { dayWords } from '../activity.ts';
 import { frontWeeks, type JournalMonth, journalMonthOf } from '../calendar.ts';
 import { journalDateLabel } from '../day-label.ts';
-import { energyOptions } from '../evening-labels.ts';
 import { isoWeekNumber } from '../insights-range.ts';
 import { type JournalDate, parseJournalDate } from '../journal-day.ts';
-import { journalCountLabel } from '../journal-labels.ts';
 import type { CalendarDay } from '../services/calendar-fns.ts';
-import { windowLookOf } from '../window-light.ts';
+import { windowLookOf, windowWords } from '../window-light.ts';
 import { DayWindow } from './day-window.tsx';
 import {
   frontTransitionClass,
@@ -76,13 +73,8 @@ const dayName = (
     parts.push('future day');
   }
   parts.push(day?.hasEntry === true ? 'entry available' : 'no entry');
-  const words = day === undefined ? 0 : dayWords(day);
-  if (words > 0) {
-    parts.push(journalCountLabel(words, 'word'));
-  }
-  const energy = energyOptions.find((option) => option.value === day?.energy);
-  if (energy !== undefined) {
-    parts.push(`energy ${energy.label.toLowerCase()}`);
+  if (day !== undefined) {
+    parts.push(...windowWords(day));
   }
   return parts.join(', ');
 };

@@ -14,6 +14,7 @@ import {
   type RatingStep,
   ratingStepOf,
 } from './evening-labels.ts';
+import { journalCountLabel } from './journal-labels.ts';
 import type { Energy } from './schemas/day-rating.ts';
 
 /** The colour of a window's light: a rating's step, or the grey of a day not rated. */
@@ -61,4 +62,14 @@ export const windowLookOf = (day: WindowDay): WindowLook => {
     light: windowLightOf(day.energy),
     slats: Math.max(1, slats),
   };
+};
+
+/** What a window shows, in words for a reader who cannot see it. */
+export const windowWords = (day: WindowDay): ReadonlyArray<string> => {
+  const words = dayWords(day);
+  const energy = energyOptions.find((option) => option.value === day.energy);
+  return [
+    ...(words > 0 ? [journalCountLabel(words, 'word')] : []),
+    ...(energy === undefined ? [] : [`energy ${energy.label.toLowerCase()}`]),
+  ];
 };
