@@ -111,23 +111,23 @@ describe('the card of a spot', () => {
   const minutes = { areas: new Map([['Work', 61]]), noArea: 0 };
 
   it('is that of the mark, of the task, or of its area', () => {
-    const lines = (spot: SpotAt) =>
-      spotCardOf(rows, spot, areas, minutes)?.lines;
+    const cardAt = (spot: SpotAt) => spotCardOf(rows, spot, areas, minutes);
+    const lines = (spot: SpotAt) => cardAt(spot)?.lines;
     expect(lines({ row: 1, spot: 1 })).toEqual(['You · 10:00–11:00 · 1 h']);
-    expect(lines({ row: 2, spot: 'row' })).toEqual(['You · 1 min']);
-    expect(
-      spotCardOf(rows, { row: 1, spot: 'area' }, areas, minutes)?.times,
-    ).toEqual({ yours: 61, agents: 60 });
+    expect(cardAt({ row: 2, spot: 'row' })?.spoken).toContain('You 1 min');
+    const area = cardAt({ row: 1, spot: 'area' });
+    expect(area?.spoken).toEqual(['You 1 h 1 min']);
+    expect(area?.lines).toContain('Agents · 1 h');
     expect(lines({ row: 0, spot: 5 })).toBeUndefined();
   });
 
   it('takes an area’s only task’s time from the area, since its row leaves it out', () => {
     const only = spotRowsOf([{ title: 'Work', rows: [task] }], areas);
     expect(
-      spotCardOf(only, { row: 0, spot: 'row' }, areas, minutes)?.times,
-    ).toEqual({ yours: 61, agents: 60 });
+      spotCardOf(only, { row: 0, spot: 'row' }, areas, minutes)?.spoken,
+    ).toContain('You 1 h 1 min');
     expect(
-      spotCardOf(rows, { row: 1, spot: 'row' }, areas, minutes)?.times,
-    ).toBeUndefined();
+      spotCardOf(rows, { row: 1, spot: 'row' }, areas, minutes)?.spoken,
+    ).not.toContain('You 1 h 1 min');
   });
 });

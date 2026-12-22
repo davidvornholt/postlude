@@ -130,8 +130,9 @@ const agentWork = /(?:Agents|Prompt|Prompt from the phone) · \d\d:\d\d/u;
 const taskMark = (kind: TimelineMark['kind']): number =>
   rows[task]?.marks.findIndex((mark) => mark.kind === kind) ?? -1;
 
-/** The user's time beside the agents', in a name's card. */
-const bothTimes = /You\d.*Agents\d/u;
+/** The agents' time without the user on it, in the card of a task's and an area's name. */
+const withoutYou = /Agents worked .+ while you did something else/u;
+const areaWithoutYou = /Agents · .+ of it while you did something else/u;
 const promptCount = /\d prompts?/u;
 
 /** An area's last row, Other, with more than one stretch of the user's time. */
@@ -175,7 +176,7 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   await expect(markCard(page)).toContainText('On your screen');
 });
 
-test("a task's name shows the user's time beside the agents', and an area's name what its tasks add up to, from a pointer, a tap or the keyboard", {
+test("a task's and an area's name show how long agents worked while the user did something else, from a pointer, a tap or the keyboard", {
   tag: mobileDeviceTag,
 }, async ({ page, hasTouch }) => {
   await signIn(page);
@@ -186,7 +187,7 @@ test("a task's name shows the user's time beside the agents', and an area's name
   await name.scrollIntoViewIfNeeded();
   await point(page, hasTouch, await middleOf(name));
   await expect(card).toContainText(rows[task]?.label ?? '');
-  await expect(card).toContainText(bothTimes);
+  await expect(card).toContainText(withoutYou);
 
   // Beside a wide screen's names the card leaves them free, so a pointer can
   // run down them, and on a phone it goes under the name.
@@ -199,7 +200,7 @@ test("a task's name shows the user's time beside the agents', and an area's name
   const area = nameAt(page, task, 'area');
   await point(page, hasTouch, await middleOf(area));
   await expect(card).toContainText(rows[task]?.area ?? '');
-  await expect(card).toContainText(bothTimes);
+  await expect(card).toContainText(areaWithoutYou);
   await expect(card).toContainText(promptCount);
   await page.keyboard.press('Escape');
 
@@ -214,9 +215,13 @@ test("a task's name shows the user's time beside the agents', and an area's name
   }
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowLeft');
-  await expect(liveRegion(page)).toContainText(`${rows[task]?.label}. You `);
+  await expect(liveRegion(page)).toHaveText(
+    new RegExp(`^${rows[task]?.label}\\. .*You \\d.*Agents \\d`, 'u'),
+  );
   await page.keyboard.press('ArrowLeft');
-  await expect(liveRegion(page)).toContainText(`${rows[task]?.area}. You `);
+  await expect(liveRegion(page)).toHaveText(
+    new RegExp(`^${rows[task]?.area}\\. .*You \\d`, 'u'),
+  );
 });
 
 test('with forced colors, a prompt keeps an outline of the page color on its run', async ({

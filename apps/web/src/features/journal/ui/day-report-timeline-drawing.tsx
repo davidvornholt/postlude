@@ -220,6 +220,12 @@ export const TimelineDrawing = ({
   const markId =
     shown === undefined ? undefined : `${active?.row}:${active?.spot}`;
   usePlacedCard(drawing, card, ring, markId);
+  // An area no agent worked in has nothing its heading doesn't show, so its
+  // card would only repeat its name; the keyboard still reads it out.
+  const bare =
+    active?.spot === 'area' &&
+    shown?.lines.length === 0 &&
+    shown.list === undefined;
   const trackPx = useTrackWidth(drawing);
 
   let rowIndex = 0;
@@ -312,7 +318,7 @@ export const TimelineDrawing = ({
       </p>
       <div
         aria-hidden={true}
-        className={`absolute z-40 w-max max-w-[min(24rem,100%)] bg-ink px-3 py-2 text-background text-xs leading-normal ${shown === undefined ? 'hidden' : ''}`}
+        className={`absolute z-40 w-max max-w-[min(24rem,100%)] bg-ink px-3 py-2 text-background text-xs leading-normal ${shown === undefined || bare ? 'hidden' : ''}`}
         ref={attachCard}
         {...marks.cardHandlers}
       >

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { cardOf, cardText } from './day-report-timeline-cards.ts';
 import type {
+  InFront,
   TimelineMark,
   TimelineRow,
 } from './schemas/day-report-timeline.ts';
@@ -17,7 +18,7 @@ const rowOf = (label: string, marks: TimelineRow['marks']): TimelineRow => ({
 });
 
 describe('what was in front', () => {
-  it('lists what was in front in a stretch, with how long each was', () => {
+  it('lists what was in front in a stretch, with how long each was, and leaves out time no window was recorded for', () => {
     const screen = rowOf('Screen', [
       {
         kind: 'screen',
@@ -46,10 +47,31 @@ describe('what was in front', () => {
         { name: 'Parser refactor', detail: 'T3 Code', time: '8 min' },
         { name: 'T3 Code', detail: 'thread not known', time: '4 min' },
         { name: 'Winword', time: '1 min' },
-        { name: 'No window recorded', time: '40 s' },
         { name: '3 more', time: '2 min' },
       ],
     });
+  });
+
+  it('gives one thing its time where no window was recorded for the rest, and no list where nothing has a name', () => {
+    const listOf = (inFront: ReadonlyArray<InFront>) =>
+      cardFor(
+        rowOf('Screen', [
+          {
+            kind: 'screen',
+            start: at('09:00'),
+            end: at('09:10'),
+            minutes: 10,
+            inFront,
+          },
+        ]),
+        0,
+        ['Work'],
+      ).list;
+    const unrecorded = { kind: 'unrecorded', seconds: 420 } as const;
+    expect(
+      listOf([unrecorded, { kind: 'window', app: 'Scanner', seconds: 180 }]),
+    ).toEqual({ entries: [{ name: 'Scanner', time: '3 min' }] });
+    expect(listOf([unrecorded])).toBeUndefined();
   });
 
   it('gives one thing in front without its time, and says of which area an Other row is', () => {

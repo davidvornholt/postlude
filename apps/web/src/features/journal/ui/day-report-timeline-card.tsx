@@ -1,20 +1,10 @@
 /**
  * The card of a mark, or of the name of a task or an area, on the timeline:
- * its title, the user's time beside the agents' as a thick bar and a thin
- * line, as the drawing draws them, its lines and its list. Where it goes is in
+ * its title, its lines and its list. Where it goes is in
  * `use-placed-card.ts`.
  */
 
-import { minutesText } from '../day-report-format.ts';
-import {
-  type CardList,
-  type CardTimes,
-  lengthText,
-  type TimelineCard,
-} from '../day-report-timeline-cards.ts';
-import { percentText } from './day-report-timeline-classes.ts';
-
-const percent = 100;
+import type { CardList, TimelineCard } from '../day-report-timeline-cards.ts';
 
 /**
  * A card's list, such as what was in front in a stretch: each entry's name and
@@ -42,35 +32,9 @@ const CardListView = ({ list }: { readonly list: CardList }) => (
   </div>
 );
 
-/** The user's time and the agents' to one scale, the longer across the whole width. */
-const CardTimesView = ({ times }: { readonly times: CardTimes }) => {
-  const longest = Math.max(times.yours, times.agents);
-  return (
-    <div className="mt-1 grid min-w-56 grid-cols-[auto_auto_minmax(3rem,1fr)] items-center gap-x-2.5 tabular-nums">
-      {(
-        [
-          ['You', minutesText(times.yours), times.yours, 'h-2.5'],
-          ['Agents', lengthText(times.agents), times.agents, 'h-1'],
-        ] as const
-      ).map(([who, text, minutes, height]) => (
-        <div className="contents" key={who}>
-          <span>{who}</span>
-          <span>{text}</span>
-          <span
-            className={`bg-background forced-colors:bg-[CanvasText] ${height}`}
-            // biome-ignore lint/nursery/noInlineStyles: a bar's length is data.
-            style={{ width: percentText((minutes / longest) * percent) }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-};
-
 export const CardBody = ({ card }: { readonly card: TimelineCard }) => (
   <>
     <p className="font-semibold">{card.title}</p>
-    {card.times === undefined ? null : <CardTimesView times={card.times} />}
     {card.lines.map((line, lineIndex) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: two pull requests may share a title.
       <p className="opacity-85" key={lineIndex}>

@@ -145,7 +145,7 @@ const WindowInFrontSchema = Schema.Struct({
  * What was in front for some of a stretch's or a row's screen time, with how
  * long: a window of the user's own; T3 Code, with the name of the thread it
  * showed where that is known; screen time no window was recorded for, such
- * as a private window the activity log leaves out; or, in a list with no room
+ * as a private window the activity log leaves out, which no card lists; or, in a list with no room
  * for them, the rest. A list puts the longest first and the rest last, and
  * its entries add up to the screen time they are of.
  */

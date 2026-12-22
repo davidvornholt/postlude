@@ -48,17 +48,17 @@ const reading: TimelineRow = {
 };
 
 describe('the agents’ work in rows', () => {
-  it('counts runs side by side once, and apart from them the part with the user', () => {
+  it('counts runs side by side once, and apart from them the part without the user', () => {
     expect(agentWorkOf([task])).toEqual({
       minutes: 60,
-      withYouMinutes: 10,
+      withoutYouMinutes: 50,
       prompts: 2,
       phonePrompts: 1,
     });
-    // Of 09:20–10:30 and 11:00–11:20, the user was there 09:20–09:30 and 10:00–10:10.
+    // 09:20–10:30 and 11:00–11:20, less 09:20–09:30 and 10:00–10:10.
     expect(agentWorkOf([task, other])).toEqual({
       minutes: 90,
-      withYouMinutes: 20,
+      withoutYouMinutes: 70,
       prompts: 2,
       phonePrompts: 1,
     });
@@ -70,7 +70,7 @@ describe('the agents’ work in rows', () => {
 });
 
 describe('the card of a task’s name', () => {
-  it('sets the user’s time beside the agents’, and lists what was in front over the day', () => {
+  it('gives how long agents worked while the user did something else, and lists what was in front over the day', () => {
     const card = rowCardOf(
       {
         ...task,
@@ -84,9 +84,8 @@ describe('the card of a task’s name', () => {
     );
     expect(card).toEqual({
       title: 'Release the parser',
-      times: { yours: 30, agents: 60 },
       lines: [
-        'Both at the same time · 10 min',
+        'Agents worked 50 min while you did something else',
         'In T3 Code: Parser; Changelog',
       ],
       list: {
@@ -96,11 +95,9 @@ describe('the card of a task’s name', () => {
           { name: 'Terminal', time: '10 min' },
         ],
       },
-      spoken: ['Area: Work'],
+      spoken: ['You 30 min', 'Agents 1 h', 'Area: Work'],
     });
-    expect(cardText(card)).toStartWith(
-      'Release the parser. You 30 min. Agents 1 h. Both at the same time · 10 min',
-    );
+    expect(cardText(card)).toEndWith('You 30 min. Agents 1 h. Area: Work');
   });
 
   it('names the threads once, where the time in front of the user’s screen names them already', () => {
@@ -109,29 +106,34 @@ describe('the card of a task’s name', () => {
       30,
       areas,
     );
-    expect(lines).toEqual(['Both at the same time · 10 min']);
+    expect(lines).toEqual([
+      'Agents worked 50 min while you did something else',
+    ]);
   });
 
-  it('says nothing of the same time where the user and agents were never on it together', () => {
-    const apart = {
-      ...task,
-      marks: [yours('09:00', '09:30', 30), run('11:00', '11:20')],
+  it('says nothing of it where the user was on the task all the while, or never', () => {
+    const { note: _, ...unnamed } = task;
+    const together = {
+      ...unnamed,
+      marks: [yours('09:00', '09:30', 30), run('09:10', '09:20')],
     };
-    expect(rowCardOf(apart, 30, areas)).toMatchObject({
-      times: { yours: 30, agents: 20 },
-      lines: ['In T3 Code: Parser; Changelog'],
-    });
+    expect(rowCardOf(together, 30, areas).lines).toEqual([]);
+    const agentsOnly = { ...unnamed, marks: [run('11:00', '11:20')] };
+    expect(rowCardOf(agentsOnly, 0, areas).lines).toEqual([]);
+    expect(areaCardOf('Work', [agentsOnly], 0).lines).toEqual([
+      'Agents · 20 min',
+    ]);
   });
 
-  it('gives one time as a line where only the user or only agents worked, or the user’s wasn’t measured', () => {
+  it('says the times its row shows aloud only', () => {
     expect(rowCardOf(reading, 20, areas)).toEqual({
       title: 'Reading',
-      lines: ['You · 20 min'],
-      spoken: ['Area: Work'],
+      lines: [],
+      spoken: ['You 20 min', 'Area: Work'],
     });
-    const { note: _, ...unnamed } = task;
-    expect(rowCardOf(unnamed, undefined, areas).lines).toEqual([
-      'Agents · 1 h',
+    expect(rowCardOf(task, undefined, areas).spoken).toEqual([
+      'Agents 1 h',
+      'Area: Work',
     ]);
   });
 
@@ -139,7 +141,7 @@ describe('the card of a task’s name', () => {
     const card = rowCardOf(other, 10, areas);
     expect(card.title).toBe('Other in Work');
     expect(card.lines).toEqual([
-      'Both at the same time · 10 min',
+      'Agents worked 30 min while you did something else',
       "Outside the day's tasks",
     ]);
   });
@@ -149,15 +151,20 @@ describe('the card of an area’s name', () => {
   it('adds up its rows, and counts its prompts', () => {
     expect(areaCardOf('Work', [task, other, reading], 60)).toEqual({
       title: 'Work',
-      times: { yours: 60, agents: 90 },
-      lines: ['Both at the same time · 20 min', '2 prompts · 1 from the phone'],
+      lines: [
+        'Agents · 1 h 30 min',
+        '1 h 10 min of it while you did something else',
+        '2 prompts · 1 from the phone',
+      ],
+      spoken: ['You 1 h'],
     });
   });
 
-  it('gives only the user’s time where no agent ran', () => {
+  it('holds only its name where no agent ran, since its heading gives the user’s time', () => {
     expect(areaCardOf('Work', [reading], 20)).toEqual({
       title: 'Work',
-      lines: ['You · 20 min'],
+      lines: [],
+      spoken: ['You 20 min'],
     });
   });
 });

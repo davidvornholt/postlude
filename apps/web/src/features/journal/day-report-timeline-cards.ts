@@ -13,7 +13,8 @@
  * A stretch's card gives the minutes on screen within the stretch when they
  * are fewer than the stretch is long, because its bar joins short switches
  * away. It lists what was in front, each with its time, or without where one
- * thing was in front throughout.
+ * thing was in front throughout. Time no window was recorded for isn't in
+ * the list.
  *
  * Screen time and focus are named by their area: the mark's own or its row's,
  * and in a timeline that doesn't name areas, the row's label, since each of
@@ -55,15 +56,8 @@ export type CardList = {
   readonly entries: ReadonlyArray<CardEntry>;
 };
 
-/** The user's time beside the agents', which a card draws to one scale. */
-export type CardTimes = {
-  readonly yours: number;
-  readonly agents: number;
-};
-
 export type TimelineCard = {
   readonly title: string;
-  readonly times?: CardTimes;
   readonly lines: ReadonlyArray<string>;
   readonly list?: CardList;
   /** What only the live region says, because the drawing shows it. */
@@ -86,7 +80,9 @@ const secondsText = (seconds: number): string =>
     ? `${seconds} s`
     : minutesText(Math.round(seconds / secondsPerMinute));
 
-const entryOf = (item: InFront): CardEntry => {
+const entryOf = (
+  item: Exclude<InFront, { kind: 'unrecorded' }>,
+): CardEntry & { readonly time: string } => {
   const time = secondsText(item.seconds);
   switch (item.kind) {
     case 'window':
@@ -97,21 +93,36 @@ const entryOf = (item: InFront): CardEntry => {
       return item.name === undefined
         ? { name: 'T3 Code', detail: 'thread not known', time }
         : { name: item.name, detail: 'T3 Code', time };
-    case 'unrecorded':
-      return { name: 'No window recorded', time };
     default:
       return { name: `${item.count} more`, time };
   }
 };
 
-/** What was in front, each with its time, or a single thing without, since the card gives the time already. */
+/**
+ * What was in front, each with its time, or a single thing without, since it
+ * takes all the time the card or the row gives already. Time no window was
+ * recorded for is left out, because it names nothing.
+ */
 export const entriesOf = (
   inFront: ReadonlyArray<InFront>,
-): ReadonlyArray<CardEntry> => {
-  const entries = inFront.map(entryOf);
-  return entries.length === 1
-    ? entries.map(({ time: _time, ...entry }) => entry)
-    : entries;
+): ReadonlyArray<CardEntry> =>
+  inFront.flatMap((item) => {
+    if (item.kind === 'unrecorded') {
+      return [];
+    }
+    const { time, ...entry } = entryOf(item);
+    return [inFront.length === 1 ? entry : { ...entry, time }];
+  });
+
+/** The list of what was in front, or none where nothing has a name. */
+export const inFrontListOf = (
+  inFront: ReadonlyArray<InFront> | undefined,
+  heading?: string,
+): Pick<TimelineCard, 'list'> => {
+  const entries = entriesOf(inFront ?? []);
+  return entries.length === 0
+    ? {}
+    : { list: { ...(heading === undefined ? {} : { heading }), entries } };
 };
 
 /** Whole minutes from start to end, cut down like a stretch's screen time. */
@@ -227,9 +238,7 @@ const screenCard = (
         ? []
         : [`Windows: ${mark.windows.join('; ')}`]),
     ],
-    ...(mark.inFront === undefined
-      ? {}
-      : { list: { entries: entriesOf(mark.inFront) } }),
+    ...inFrontListOf(mark.inFront),
     ...(task ? { spoken: spokenAreaOf(row, areas) } : {}),
   };
 };
@@ -343,12 +352,6 @@ const listText = ({ heading, entries }: CardList): string => {
 export const cardText = (card: TimelineCard): string =>
   [
     card.title,
-    ...(card.times === undefined
-      ? []
-      : [
-          `You ${minutesText(card.times.yours)}`,
-          `Agents ${lengthText(card.times.agents)}`,
-        ]),
     ...card.lines,
     ...(card.list === undefined ? [] : [listText(card.list)]),
     ...(card.spoken ?? []),

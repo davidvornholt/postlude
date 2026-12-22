@@ -141,7 +141,7 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
         label: 'Agent time',
         value: { minutes: agents?.minutes ?? 0 },
         note: [
-          `${minutesText((agents?.minutes ?? 0) - (agents?.withYouMinutes ?? 0))} without you at the screen · ${minutesText(runMinutes)} across ${runs.length} threads · up to ${peakOf(runs)} at once`,
+          `${minutesText(agents?.withoutYouMinutes ?? 0)} without you at the screen · ${minutesText(runMinutes)} across ${runs.length} threads · up to ${peakOf(runs)} at once`,
         ],
       },
       {
