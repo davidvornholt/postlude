@@ -28,7 +28,6 @@ const Choice = ({
   readonly chosen: boolean;
   /** Whether the days below are its days, though the text does not name it. */
   readonly shown: boolean;
-  readonly disabled?: boolean;
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) => {
@@ -39,7 +38,7 @@ const Choice = ({
     <button
       {...props}
       aria-pressed={chosen}
-      className={`h-9 min-w-11 text-sm tabular-nums transition-colors duration-150 ease-standard disabled:text-border-strong motion-reduce:transition-none ${chosen ? 'bg-ink font-medium text-background' : `${unchosen} enabled:hover:bg-background enabled:hover:text-ink`} ${focusRingClass}`}
+      className={`h-9 min-w-11 text-sm tabular-nums transition-colors duration-150 ease-standard motion-reduce:transition-none ${chosen ? 'bg-ink font-medium text-background' : `${unchosen} hover:bg-background hover:text-ink`} ${focusRingClass}`}
       type="button"
     />
   );
@@ -60,14 +59,22 @@ const Choices = ({
   </fieldset>
 );
 
-/** Every year of the journal, and one more, because days can be written ahead. */
+/**
+ * Every year of the journal, and one more, because days can be written ahead.
+ * A year further away is offered while its days are shown.
+ */
 const yearsOffered = (
   earliest: JournalMonth,
   today: JournalDate,
+  shown: number,
 ): ReadonlyArray<number> => {
   const first = journalYearOf(firstDateOfMonth(earliest));
   const last = journalYearOf(today) + 1;
-  return Array.from({ length: last - first + 1 }, (_unused, i) => first + i);
+  return [
+    ...(shown < first ? [shown] : []),
+    ...Array.from({ length: last - first + 1 }, (_unused, i) => first + i),
+    ...(shown > last ? [shown] : []),
+  ];
 };
 
 export const DateChoices = ({
@@ -99,14 +106,14 @@ export const DateChoices = ({
         className="grid grid-cols-5 gap-1 md:auto-cols-[3.5rem] md:grid-flow-col md:grid-cols-none md:grid-rows-6"
         name="Year"
       >
-        {yearsOffered(earliest, today).map((choice) => (
+        {yearsOffered(earliest, today, year).map((choice) => (
           <Choice
             chosen={namesYear && choice === year}
             key={choice}
             onClick={() => onWrite(yearText(choice))}
             shown={choice === year}
           >
-            {choice}
+            {yearText(choice)}
           </Choice>
         ))}
       </Choices>
@@ -114,7 +121,6 @@ export const DateChoices = ({
         {monthsInYear(year).map((choice) => (
           <Choice
             chosen={namesMonth && choice === month}
-            disabled={choice < earliest}
             key={choice}
             onClick={() => onWrite(choice)}
             shown={choice === month}

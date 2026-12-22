@@ -69,21 +69,27 @@ const pickedDayState = (
   return date > today ? 'Not begun' : 'Not written';
 };
 
+/** Said of an older day, which can be written but may also be a slip. */
+const beforeJournal = 'Before your journal starts';
+
 /** What the text means, said back: a line, and what is known of it. */
 const readBack = (
   typed: TypedDate,
   today: JournalDate,
   days: YearDays | undefined,
+  earliest: JournalMonth,
 ): { readonly line: string; readonly note: string } => {
   switch (typed.kind) {
-    case 'day':
+    case 'day': {
+      const state =
+        days === undefined
+          ? ''
+          : pickedDayState(days.get(typed.date), typed.date, today);
       return {
         line: journalDateLabel(typed.date),
-        note:
-          days === undefined
-            ? ''
-            : pickedDayState(days.get(typed.date), typed.date, today),
+        note: journalMonthOf(typed.date) < earliest ? beforeJournal : state,
       };
+    }
     case 'month':
       return { line: journalMonthLabel(typed.month), note: 'Or add a day' };
     case 'year':
@@ -119,6 +125,7 @@ const takesBack = (event: Event): boolean =>
 /** The field, what its text means, and the button that goes there. */
 const DateEntry = ({
   days,
+  earliest,
   fieldRef,
   text,
   today,
@@ -126,6 +133,7 @@ const DateEntry = ({
   onChange,
 }: {
   readonly days: YearDays | undefined;
+  readonly earliest: JournalMonth;
   readonly fieldRef: RefObject<HTMLInputElement | null>;
   readonly text: string;
   readonly today: JournalDate;
@@ -134,7 +142,7 @@ const DateEntry = ({
 }) => {
   const fieldId = useId();
   const readBackId = useId();
-  const { line, note } = readBack(typed, today, days);
+  const { line, note } = readBack(typed, today, days, earliest);
   const failed = typed.kind === 'problem';
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
@@ -212,8 +220,8 @@ export const DatePickerPanel = ({
   const fieldRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const navigate = useNavigate();
-  const typed = readTypedDate(text, earliest);
-  const month = monthShownFor(typed, current, earliest);
+  const typed = readTypedDate(text);
+  const month = monthShownFor(typed, current);
   const days = useYearDays(journalYearOf(firstDateOfMonth(month)));
 
   // On a touch screen the field would bring up the keyboard over the choices,
@@ -243,6 +251,7 @@ export const DatePickerPanel = ({
     >
       <DateEntry
         days={days}
+        earliest={earliest}
         fieldRef={fieldRef}
         onChange={setText}
         text={text}

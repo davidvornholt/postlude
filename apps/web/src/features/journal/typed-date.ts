@@ -86,34 +86,27 @@ const problem = (message: string, month?: JournalMonth): TypedDate => ({
   month,
 });
 
-/** Reads what stands in the field. `earliest` is the journal's first month. */
-export const readTypedDate = (
-  text: string,
-  earliest: JournalMonth,
-): TypedDate => {
+/**
+ * Reads what stands in the field. Any date there is can be meant, also one from
+ * before the journal, because an older memory can be written down later.
+ */
+export const readTypedDate = (text: string): TypedDate => {
   const typed = withHyphens(text);
   if (begun.test(typed)) {
     return { kind: 'unfinished' };
   }
   const yearLed = yearFirst.exec(typed)?.groups;
   const parts = yearLed ?? dayFirst.exec(typed)?.groups;
-  if (parts?.year === undefined) {
+  if (parts?.year === undefined || Number(parts.year) === 0) {
     return problem('Write the date like 2025-03-17.');
   }
   const { year, month: monthDigits, day: dayDigits } = parts;
-  const tooEarly = `Your journal starts in ${journalMonthLabel(earliest)}.`;
-  if (year < earliest.slice(0, yearDigits)) {
-    return problem(tooEarly);
-  }
   if (dayDigits === undefined && isAwaited(monthDigits)) {
     return { kind: 'year', year: Number(year) };
   }
   const month = `${year}-${twoDigitsOf(monthDigits)}`;
   if (!isJournalMonth(month)) {
     return problem('A year has only the months 01 to 12.');
-  }
-  if (month < earliest) {
-    return problem(tooEarly);
   }
   if (yearLed !== undefined && isAwaited(dayDigits)) {
     return { kind: 'month', month };
@@ -129,28 +122,23 @@ export const readTypedDate = (
 
 /**
  * The month whose days the picker shows beside the text: the one it names, or
- * in a year alone the month the calendar stands at, and never one from before
- * the journal.
+ * in a year alone the month the calendar stands at.
  */
 export const monthShownFor = (
   typed: TypedDate,
   current: JournalMonth,
-  earliest: JournalMonth,
 ): JournalMonth => {
-  const fallback = current < earliest ? earliest : current;
   switch (typed.kind) {
     case 'day':
       return journalMonthOf(typed.date);
     case 'month':
       return typed.month;
-    case 'year': {
-      const month = `${yearText(typed.year)}${current.slice(yearDigits)}`;
-      return month < earliest ? earliest : month;
-    }
+    case 'year':
+      return `${yearText(typed.year)}${current.slice(yearDigits)}`;
     case 'problem':
-      return typed.month ?? fallback;
+      return typed.month ?? current;
     default:
-      return fallback;
+      return current;
   }
 };
 
