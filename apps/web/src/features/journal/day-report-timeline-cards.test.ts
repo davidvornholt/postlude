@@ -41,9 +41,9 @@ describe('a screen-time card', () => {
       },
     ]);
     expect(cardFor(code)).toEqual({
-      title: 'Screen time · Code',
+      title: 'Code',
       lines: [
-        '09:00–11:30 · 2 h 30 min on screen',
+        'You · 09:00–11:30 · 2 h 30 min',
         'Focus: 2 h 30 min at the computer without a break of 2 min or more',
         'Project: demo',
         'Prompted in: Parser refactor, Tidy tests and 2 more',
@@ -70,7 +70,7 @@ describe('a screen-time card', () => {
       },
     ]);
     expect(cardFor(code).lines.slice(0, 3)).toEqual([
-      '08:00–11:30 · 3 h 29 min of 3 h 30 min on screen',
+      'You · 08:00–11:30 · 3 h 29 min of 3 h 30 min on screen',
       'Focus: 3 h 29 min at the computer without a break of 2 min or more',
       'Projects: demo, other',
     ]);
@@ -137,7 +137,7 @@ describe('a card for a mark shorter than a minute', () => {
         end: '2026-10-29T13:46:30+01:00',
       },
     ]);
-    expect(cardFor(blip).lines).toEqual(['13:46 · under 1 min']);
+    expect(cardFor(blip).lines).toEqual(['Agents · 13:46 · under 1 min']);
   });
 });
 
@@ -203,8 +203,9 @@ describe('the other cards', () => {
 
   it('says when an agent ran, for how long, and what its thread landed', () => {
     expect(cardFor(thread)).toEqual({
-      title: 'Agent running · Parser refactor · demo',
-      lines: ['11:00–12:30 · 1 h 30 min', 'Landed demo #7: Parser'],
+      title: 'Parser refactor',
+      lines: ['Agents · 11:00–12:30 · 1 h 30 min', 'Landed demo #7: Parser'],
+      spoken: [],
     });
   });
 
@@ -224,7 +225,7 @@ describe('the other cards', () => {
       lines: ['Parser', 'Landed at 12:31'],
     });
     expect(cardFor(older, 1).lines).toEqual(['13:15']);
-    expect(cardFor(older, 2).lines).toEqual(['09:00–10:00 · 1 h on screen']);
+    expect(cardFor(older, 2).lines).toEqual(['You · 09:00–10:00 · 1 h']);
   });
 
   it('names a part and a prompt from the phone', () => {
@@ -241,7 +242,7 @@ describe('the other cards', () => {
     expect(cardFor(parts, 1).title).toBe('Part 2 · Parser');
     expect(cardFor(parts, 0).title).toBe('Part 1');
     expect(cardText(cardFor(thread, 1))).toBe(
-      'Prompt from the phone. 10:58 · Parser refactor · demo',
+      'Parser refactor. Prompt from the phone · 10:58',
     );
   });
 });
@@ -269,8 +270,8 @@ describe('cards in a timeline that names its areas', () => {
       },
       { kind: 'focus', start: at('14:00'), end: at('15:00') },
     ]);
-    expect(cardFor(screen, 0, areas).title).toBe('Screen time · Work');
-    expect(cardFor(screen, 1, areas).title).toBe('Screen time · No area');
+    expect(cardFor(screen, 0, areas).title).toBe('Work');
+    expect(cardFor(screen, 1, areas).title).toBe('No area');
     expect(cardFor(focus, 0, areas).title).toBe('Focus · Learning');
     expect(cardFor(focus, 1, areas).title).toBe('Focus');
   });
@@ -306,13 +307,13 @@ describe('the cards of a task', () => {
 
   it('tell the user’s own time on it from the agents’ work, and say its area', () => {
     expect(cardText(cardFor(task, 0, areas))).toBe(
-      'Your screen time · Day report timeline · 2 threads. 09:50–10:20 · 25 min of 30 min on screen. Area: Work. Apps: Editor 25 min',
+      'Day report timeline. You · 09:50–10:20 · 25 min of 30 min on screen. Apps: Editor 25 min. Area: Work',
     );
     expect(cardText(cardFor(task, 1, areas))).toBe(
-      'Agent running · Day report timeline · 2 threads. 10:00–10:40 · 40 min. Area: Work',
+      'Day report timeline. Agents · 10:00–10:40 · 40 min. Area: Work',
     );
     expect(cardText(cardFor(task, 2, areas))).toBe(
-      'Prompt. 10:00 · Day report timeline · 2 threads. Area: Work',
+      'Day report timeline. Prompt · 10:00. Area: Work',
     );
   });
 
@@ -325,10 +326,35 @@ describe('the cards of a task', () => {
       { kind: 'screen', start: at('12:00'), end: at('12:10'), minutes: 10 },
     ]);
     expect(cardText(cardFor(review, 0, areas))).toBe(
-      'Your screen time · Review parser. 11:00–11:20 · 20 min on screen. No area',
+      'Review parser. You · 11:00–11:20 · 20 min. No area',
     );
     expect(cardText(cardFor(screen, 0, areas))).toBe(
-      'Screen time · No area. 12:00–12:10 · 10 min on screen',
+      'No area. You · 12:00–12:10 · 10 min',
+    );
+  });
+});
+
+describe('the threads agents worked in', () => {
+  it('are named on the run, with how many more there were, and on the prompt', () => {
+    const task: TimelineRow = {
+      label: 'Garden plan',
+      area: 'Work',
+      marks: [
+        {
+          kind: 'run',
+          start: at('10:00'),
+          end: at('10:40'),
+          threads: ['Beds', 'Seeds'],
+          moreThreads: 2,
+        },
+        { kind: 'prompt', at: at('10:00'), thread: 'Beds' },
+      ],
+    };
+    expect(cardText(cardFor(task, 0, ['Work']))).toBe(
+      'Garden plan. Agents · 10:00–10:40 · 40 min. Beds; Seeds; 2 more. Area: Work',
+    );
+    expect(cardText(cardFor(task, 1, ['Work']))).toBe(
+      'Garden plan. Prompt · 10:00. Beds. Area: Work',
     );
   });
 });

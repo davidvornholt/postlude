@@ -40,31 +40,25 @@ describe('what was in front', () => {
         ],
       },
     ]);
-    expect(cardFor(screen, 0, ['Work']).lists).toEqual([
-      {
-        heading: 'On screen',
-        entries: [
-          { name: 'Mail', detail: 'Inbox', time: '15 min' },
-          { name: 'T3 Code', detail: 'Parser refactor', time: '8 min' },
-          { name: 'T3 Code', detail: 'thread not known', time: '4 min' },
-          { name: 'Winword', time: '1 min' },
-          { name: 'No window recorded', time: '40 s' },
-          { name: '3 more', time: '2 min' },
-        ],
-      },
-    ]);
+    expect(cardFor(screen, 0, ['Work']).list).toEqual({
+      entries: [
+        { name: 'Inbox', detail: 'Mail', time: '15 min' },
+        { name: 'Parser refactor', detail: 'T3 Code', time: '8 min' },
+        { name: 'T3 Code', detail: 'thread not known', time: '4 min' },
+        { name: 'Winword', time: '1 min' },
+        { name: 'No window recorded', time: '40 s' },
+        { name: '3 more', time: '2 min' },
+      ],
+    });
   });
 
-  it("says that an area's last row is its time outside the day's tasks, and lists the row's whole day under its stretch", () => {
+  it('gives one thing in front without its time, and says of which area an Other row is', () => {
     const other: TimelineRow = {
       label: 'Other',
       area: 'Work',
       rest: true,
       total: { minutes: 40 },
-      inFront: [
-        { kind: 'thread', seconds: 1500 },
-        { kind: 'window', title: 'Drafts - Mail', seconds: 900 },
-      ],
+      inFront: [{ kind: 'window', title: 'Drafts - Mail', seconds: 900 }],
       marks: [
         {
           kind: 'screen',
@@ -77,71 +71,9 @@ describe('what was in front', () => {
       ],
     };
     expect(cardText(cardFor(other, 0, ['Work']))).toBe(
-      "Your screen time · Other. 12:35–12:50 · 10 min of 15 min on screen. In Work, outside the day's tasks. On screen: T3 Code, thread not known, 10 min. Over the whole day · 40 min: T3 Code, thread not known, 25 min; Drafts - Mail, 15 min",
+      'Other in Work. You · 12:35–12:50 · 10 min of 15 min on screen. T3 Code, thread not known',
     );
-    expect(cardFor(other, 1, ['Work']).lists).toEqual([
-      {
-        heading: 'Over the whole day · 40 min',
-        entries: [
-          { name: 'T3 Code', detail: 'thread not known', time: '25 min' },
-          { name: 'Drafts - Mail', time: '15 min' },
-        ],
-      },
-    ]);
-  });
-
-  it("gives no minutes over the whole day on an area's only row, whose group heading gives them", () => {
-    const only: TimelineRow = {
-      label: 'Other',
-      area: 'Work',
-      rest: true,
-      inFront: [{ kind: 'window', app: 'Mail', title: 'Inbox', seconds: 204 }],
-      marks: [
-        {
-          kind: 'screen',
-          start: at('09:00'),
-          end: at('09:02'),
-          minutes: 2,
-          inFront: [
-            { kind: 'window', app: 'Mail', title: 'Inbox', seconds: 102 },
-          ],
-        },
-        {
-          kind: 'screen',
-          start: at('11:00'),
-          end: at('11:02'),
-          minutes: 2,
-          inFront: [
-            { kind: 'window', app: 'Mail', title: 'Inbox', seconds: 102 },
-          ],
-        },
-      ],
-    };
-    expect(cardFor(only, 0, ['Work']).lists?.at(-1)?.heading).toBe(
-      'Over the whole day',
-    );
-  });
-
-  it("leaves out the row's whole day where its one stretch already says it", () => {
-    const task: TimelineRow = {
-      label: 'Garden plan',
-      area: 'Work',
-      inFront: [{ kind: 'unrecorded', seconds: 120 }],
-      marks: [
-        {
-          kind: 'screen',
-          start: at('10:00'),
-          end: at('10:02'),
-          minutes: 2,
-          inFront: [{ kind: 'unrecorded', seconds: 120 }],
-        },
-      ],
-    };
-    expect(cardFor(task, 0, ['Work']).lists).toEqual([
-      {
-        heading: 'On screen',
-        entries: [{ name: 'No window recorded', time: '2 min' }],
-      },
-    ]);
+    // What was in front over the whole day is on the card of the row's name.
+    expect(cardFor(other, 1, ['Work']).list).toBeUndefined();
   });
 });

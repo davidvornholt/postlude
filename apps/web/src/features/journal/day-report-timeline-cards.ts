@@ -1,28 +1,26 @@
 /**
- * What a timeline mark's card says: what the mark is, when, and what it
- * holds. It says only what the mark holds, which by the schema is never a
- * word of a prompt or a conversation.
+ * What a timeline mark's card says: what the mark is part of, who it shows,
+ * when, and what it holds. It says only what the mark holds, which by the
+ * schema is never a word of a prompt or a conversation.
  *
- * A screen-time card answers why its stretch counted as focus or didn't, by
- * the activity summary's rule: a focus block lasts while every switch away
- * from its area is shorter than two minutes, and needs 25 minutes at the
- * computer. Its bar joins those short switches, so the card gives the minutes
- * on screen within the stretch when they are fewer than the stretch is long.
+ * A card is about its mark alone. What a task's row or an area adds up to over
+ * the day is on the card of its name (`day-report-timeline-totals.ts`), so
+ * nothing is said twice. A stretch of the user's time and an agent's run in a
+ * task's row are both titled by the task and tell apart by who they show, "You"
+ * or "Agents". The area is said aloud only, since the group's heading, which
+ * assistive technology doesn't read, and the color show it.
+ *
+ * A stretch's card gives the minutes on screen within the stretch when they
+ * are fewer than the stretch is long, because its bar joins short switches
+ * away. It lists what was in front, each with its time, or without where one
+ * thing was in front throughout.
  *
  * Screen time and focus are named by their area: the mark's own or its row's,
  * and in a timeline that doesn't name areas, the row's label, since each of
- * its areas had a row of its own. Screen time in a task's row, one that names
- * an area or holds agents' work, is the user's own time on the task, so its
- * card names the task as an agent's run beside it does, and says who spent
- * it. A run, a prompt and the user's time on a task say the area of their
- * row, and the user's time on a task in no area says so, since only the
- * group heading, which assistive technology doesn't read, shows it otherwise.
- * The user's time in an area's last row, Other, is the area's time outside the
- * day's tasks, and its card says so.
- *
- * A stretch's card lists what was in front in it, and in a row of more than
- * one stretch, such as a task's, also what was in front in the row over the
- * whole day, so a short stretch still shows what the row's time went to.
+ * its areas had a row of its own. A report /wrap wrote while it measured focus
+ * also says why a stretch counted as focus or didn't: a focus block lasts
+ * while every switch away from its area is shorter than two minutes, and needs
+ * 25 minutes at the computer.
  */
 
 import {
@@ -31,6 +29,7 @@ import {
   minutesBetween,
   minutesText,
 } from './day-report-format.ts';
+import { isTaskRow } from './day-report-timeline-rows.ts';
 import type {
   InFront,
   ScreenFocus,
@@ -43,29 +42,39 @@ const switchGraceMinutes = 2;
 const millisecondsPerMinute = 60_000;
 const secondsPerMinute = 60;
 
-/** An entry of a card's list: what it names, such as an app, a detail, such as a window's title, and how long. */
+/** An entry of a card's list: what it names, such as a window's title, a detail, such as its app, and how long. */
 export type CardEntry = {
   readonly name: string;
   readonly detail?: string;
-  readonly time: string;
+  /** Missing on an entry that takes all of its card's time. */
+  readonly time?: string;
 };
 
 export type CardList = {
-  readonly heading: string;
+  readonly heading?: string;
   readonly entries: ReadonlyArray<CardEntry>;
 };
 
-export type MarkCard = {
+/** The user's time beside the agents', which a card draws to one scale. */
+export type CardTimes = {
+  readonly yours: number;
+  readonly agents: number;
+};
+
+export type TimelineCard = {
   readonly title: string;
+  readonly times?: CardTimes;
   readonly lines: ReadonlyArray<string>;
-  readonly lists?: ReadonlyArray<CardList>;
+  readonly list?: CardList;
+  /** What only the live region says, because the drawing shows it. */
+  readonly spoken?: ReadonlyArray<string>;
 };
 
 /**
  * How long a mark lasted. A mark always has some length, so one that rounds
  * to no minutes lasted less than one.
  */
-const lengthText = (minutes: number): string =>
+export const lengthText = (minutes: number): string =>
   minutes === 0 ? 'under 1 min' : minutesText(minutes);
 
 const span = (start: string, end: string): string =>
@@ -82,15 +91,27 @@ const entryOf = (item: InFront): CardEntry => {
   switch (item.kind) {
     case 'window':
       return item.app === undefined || item.title === undefined
-        ? { name: item.app ?? item.title ?? '', time }
-        : { name: item.app, detail: item.title, time };
+        ? { name: item.title ?? item.app ?? '', time }
+        : { name: item.title, detail: item.app, time };
     case 'thread':
-      return { name: 'T3 Code', detail: item.name ?? 'thread not known', time };
+      return item.name === undefined
+        ? { name: 'T3 Code', detail: 'thread not known', time }
+        : { name: item.name, detail: 'T3 Code', time };
     case 'unrecorded':
       return { name: 'No window recorded', time };
     default:
       return { name: `${item.count} more`, time };
   }
+};
+
+/** What was in front, each with its time, or a single thing without, since the card gives the time already. */
+export const entriesOf = (
+  inFront: ReadonlyArray<InFront>,
+): ReadonlyArray<CardEntry> => {
+  const entries = inFront.map(entryOf);
+  return entries.length === 1
+    ? entries.map(({ time: _time, ...entry }) => entry)
+    : entries;
 };
 
 /** Whole minutes from start to end, cut down like a stretch's screen time. */
@@ -109,41 +130,25 @@ const pullRequestName = ({ repository, number }: PullRequest): string =>
 const pullRequestText = (pr: PullRequest): string =>
   `${pullRequestName(pr)}: ${pr.title}`;
 
-/** A row's label as its card names it, with the row's note where it has one. */
-const rowName = (row: TimelineRow): string =>
-  row.note === undefined ? row.label : `${row.label} · ${row.note}`;
-
-/** The area of a task, which its row gives its marks. */
-const rowAreaLines = (row: TimelineRow): ReadonlyArray<string> =>
-  row.area === undefined ? [] : [`Area: ${row.area}`];
-
-/** A row that holds agents' work, such as a task's or a thread's. */
-const holdsAgentWork = (row: TimelineRow): boolean =>
-  row.marks.some((mark) => mark.kind === 'run' || mark.kind === 'prompt');
-
-/**
- * The area of the user's time on a task: its row's, or, in a timeline that
- * names its areas, none, which its bar's outline shows too.
- */
-const taskAreaLines = (
-  row: TimelineRow,
-  areas: ReadonlyArray<string> | undefined,
-): ReadonlyArray<string> =>
-  row.area === undefined && areas !== undefined
-    ? ['No area']
-    : rowAreaLines(row);
-
-/**
- * The area of the user's time in a row: a task's, or, in an area's last row,
- * the area's time that went to none of the day's tasks.
- */
-const ownTimeAreaLines = (
-  row: TimelineRow,
-  areas: ReadonlyArray<string> | undefined,
-): ReadonlyArray<string> =>
+/** A row as its cards name it. An area's last row, Other, says of which area. */
+export const rowName = (row: TimelineRow): string =>
   row.rest === true && row.area !== undefined
-    ? [`In ${row.area}, outside the day's tasks`]
-    : taskAreaLines(row, areas);
+    ? `${row.label} in ${row.area}`
+    : row.label;
+
+/**
+ * The area of a task, for the live region: its row's, or, in a timeline that
+ * names its areas, none. The name of an area's last row says it already.
+ */
+export const spokenAreaOf = (
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): ReadonlyArray<string> => {
+  if (row.area === undefined) {
+    return areas === undefined ? [] : ['No area'];
+  }
+  return row.rest === true ? [] : [`Area: ${row.area}`];
+};
 
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;
 
@@ -192,58 +197,28 @@ const areaName = (
 ): string | undefined =>
   mark.area ?? row.area ?? (areas === undefined ? row.label : undefined);
 
-/**
- * The row's total heads its whole day where the row has one. An area's only
- * row has none, because its group's heading gives it.
- */
-const inFrontLists = (
-  mark: Extract<TimelineMark, { kind: 'screen' }>,
-  row: TimelineRow,
-): ReadonlyArray<CardList> => {
-  const stretches = row.marks.filter((other) => other.kind === 'screen');
-  const day = stretches.length > 1 ? row.inFront : undefined;
-  return [
-    ...(mark.inFront === undefined
-      ? []
-      : [{ heading: 'On screen', entries: mark.inFront.map(entryOf) }]),
-    ...(day === undefined
-      ? []
-      : [
-          {
-            heading:
-              row.total === undefined
-                ? 'Over the whole day'
-                : `Over the whole day · ${minutesText(row.total.minutes)}`,
-            entries: day.map(entryOf),
-          },
-        ]),
-  ];
-};
-
 const screenCard = (
   mark: Extract<TimelineMark, { kind: 'screen' }>,
   row: TimelineRow,
   areas: ReadonlyArray<string> | undefined,
-): MarkCard => {
+): TimelineCard => {
   const within = wholeMinutesBetween(mark.start, mark.end);
   const onScreen =
     within > mark.minutes
       ? `${minutesText(mark.minutes)} of ${minutesText(within)} on screen`
-      : `${minutesText(mark.minutes)} on screen`;
+      : lengthText(mark.minutes);
   const projects = mark.projects ?? [];
-  const task =
-    mark.area === undefined && (row.area !== undefined || holdsAgentWork(row));
-  const lists = inFrontLists(mark, row);
+  const task = mark.area === undefined && isTaskRow(row);
   return {
-    title: task
-      ? `Your screen time · ${rowName(row)}`
-      : `Screen time · ${areaName(mark, row, areas) ?? 'No area'}`,
+    title: task ? rowName(row) : (areaName(mark, row, areas) ?? 'No area'),
     lines: [
-      `${clockRange(mark.start, mark.end)} · ${onScreen}`,
-      ...(task ? ownTimeAreaLines(row, areas) : []),
+      `You · ${clockRange(mark.start, mark.end)} · ${onScreen}`,
       ...(mark.focus === undefined ? [] : [focusLine(mark.focus, mark)]),
       ...namesLine(projects.length > 1 ? 'Projects' : 'Project', projects),
-      ...namesLine('Prompted in', mark.threads, mark.moreThreads),
+      // What was in front names the threads already.
+      ...(mark.inFront === undefined
+        ? namesLine('Prompted in', mark.threads, mark.moreThreads)
+        : []),
       ...namesLine(
         'Apps',
         mark.apps?.map((app) => `${app.name} ${minutesText(app.minutes)}`),
@@ -252,7 +227,33 @@ const screenCard = (
         ? []
         : [`Windows: ${mark.windows.join('; ')}`]),
     ],
-    ...(lists.length === 0 ? {} : { lists }),
+    ...(mark.inFront === undefined
+      ? {}
+      : { list: { entries: entriesOf(mark.inFront) } }),
+    ...(task ? { spoken: spokenAreaOf(row, areas) } : {}),
+  };
+};
+
+const runCard = (
+  mark: Extract<TimelineMark, { kind: 'run' }>,
+  row: TimelineRow,
+  areas: ReadonlyArray<string> | undefined,
+): TimelineCard => {
+  const more = mark.moreThreads ?? 0;
+  const threads = [
+    ...(mark.threads ?? []),
+    ...(more === 0 ? [] : [`${more} more`]),
+  ];
+  return {
+    title: rowName(row),
+    lines: [
+      `Agents · ${span(mark.start, mark.end)}`,
+      ...(mark.pullRequests ?? []).map((pr) => `Landed ${pullRequestText(pr)}`),
+    ],
+    ...(threads.length === 0
+      ? {}
+      : { list: { entries: threads.map((name) => ({ name })) } }),
+    spoken: spokenAreaOf(row, areas),
   };
 };
 
@@ -260,7 +261,7 @@ const focusCard = (
   mark: Extract<TimelineMark, { kind: 'focus' }>,
   row: TimelineRow,
   areas: ReadonlyArray<string> | undefined,
-): MarkCard => {
+): TimelineCard => {
   const area = areaName(mark, row, areas);
   return {
     title: area === undefined ? 'Focus' : `Focus · ${area}`,
@@ -277,7 +278,7 @@ export const cardOf = (
   mark: TimelineMark,
   row: TimelineRow,
   areas: ReadonlyArray<string> | undefined,
-): MarkCard => {
+): TimelineCard => {
   switch (mark.kind) {
     case 'part':
       return {
@@ -292,20 +293,17 @@ export const cardOf = (
     case 'focus':
       return focusCard(mark, row, areas);
     case 'run':
-      return {
-        title: `Agent running · ${rowName(row)}`,
-        lines: [
-          span(mark.start, mark.end),
-          ...rowAreaLines(row),
-          ...(mark.pullRequests ?? []).map(
-            (pr) => `Landed ${pullRequestText(pr)}`,
-          ),
-        ],
-      };
+      return runCard(mark, row, areas);
     case 'prompt':
       return {
-        title: mark.fromPhone === true ? 'Prompt from the phone' : 'Prompt',
-        lines: [`${clockOf(mark.at)} · ${rowName(row)}`, ...rowAreaLines(row)],
+        title: rowName(row),
+        lines: [
+          `${mark.fromPhone === true ? 'Prompt from the phone' : 'Prompt'} · ${clockOf(mark.at)}`,
+        ],
+        ...(mark.thread === undefined
+          ? {}
+          : { list: { entries: [{ name: mark.thread }] } }),
+        spoken: spokenAreaOf(row, areas),
       };
     case 'appointment':
       return { title: mark.title, lines: [span(mark.start, mark.end)] };
@@ -334,14 +332,24 @@ export const cardOf = (
 };
 
 const entryText = ({ name, detail, time }: CardEntry): string =>
-  detail === undefined ? `${name}, ${time}` : `${name}, ${detail}, ${time}`;
+  [name, detail, time].filter((part) => part !== undefined).join(', ');
+
+const listText = ({ heading, entries }: CardList): string => {
+  const text = entries.map(entryText).join('; ');
+  return heading === undefined ? text : `${heading}: ${text}`;
+};
 
 /** A card as one sentence, for the live region that reads it out. */
-export const cardText = (card: MarkCard): string =>
+export const cardText = (card: TimelineCard): string =>
   [
     card.title,
+    ...(card.times === undefined
+      ? []
+      : [
+          `You ${minutesText(card.times.yours)}`,
+          `Agents ${lengthText(card.times.agents)}`,
+        ]),
     ...card.lines,
-    ...(card.lists ?? []).map(
-      (list) => `${list.heading}: ${list.entries.map(entryText).join('; ')}`,
-    ),
+    ...(card.list === undefined ? [] : [listText(card.list)]),
+    ...(card.spoken ?? []),
   ].join('. ');

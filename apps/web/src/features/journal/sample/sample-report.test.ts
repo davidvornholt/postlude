@@ -11,7 +11,7 @@ import { sampleDayMetrics } from './sample-wrap.ts';
 
 const days = 120;
 const agentNote =
-  /Agent time [\d h min]+ [\d h min]+ across \d+ threads · up to \d+ at once/u;
+  /Agent time [\d h min]+ [\d h min]+ without you at the screen · [\d h min]+ across \d+ threads · up to \d+ at once/u;
 const firstDay = '2026-07-01';
 
 const metricsOf = (index: number) => {

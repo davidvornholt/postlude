@@ -150,25 +150,29 @@ const shareOut = (
 };
 
 /**
- * Makes the day's `run`th run of an agent, from a prompt at `start`, ending
- * by `until`, where the user comes back to the task.
+ * Makes the day's `run`th run of an agent, in `thread`, from a prompt at
+ * `start`, ending by `until`, where the user comes back to the task.
  */
 export type SampleRunOf = (
+  thread: string,
   start: number,
   until: number | undefined,
   run: number,
 ) => ReadonlyArray<TimelineMark>;
 
-/** A run after each of a task's stretches, the user's next stretch on it ending the run at the latest. */
-const agentWorkOf = (
+/** A run after each of a task's stretches, in its threads in turn, the user's next stretch on it ending the run at the latest. */
+const agentMarksOf = (
+  threads: ReadonlyArray<string>,
   own: ReadonlyArray<TimelineMark>,
   runOf: SampleRunOf,
   nextRun: () => number,
 ): ReadonlyArray<TimelineMark> =>
   own.flatMap((stretch, index) => {
     const next = own[index + 1];
-    return stretch.kind === 'screen'
+    const thread = threads[index % threads.length];
+    return stretch.kind === 'screen' && thread !== undefined
       ? runOf(
+          thread,
           Date.parse(stretch.end),
           next?.kind === 'screen' ? Date.parse(next.start) : undefined,
           nextRun(),
@@ -204,12 +208,7 @@ export const taskGroupsOf = (
           ...(task.threads.length === 0
             ? {}
             : { note: task.threads.join('; ') }),
-          marks: [
-            ...own,
-            ...(task.threads.length === 0
-              ? []
-              : agentWorkOf(own, runOf, nextRun)),
-          ],
+          marks: [...own, ...agentMarksOf(task.threads, own, runOf, nextRun)],
         };
       }),
       { label: otherRow, rest: true as const, marks: ownTime(tasks.length) },

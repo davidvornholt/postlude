@@ -32,11 +32,11 @@ const deviceScaleFactors = [1, 1.5, 5 / 3] as const;
 const columnPartsOf = (page: playwright.Page): Promise<ReadonlyArray<Span>> =>
   Promise.all(
     [
-      page.getByRole('group', { name: 'The day in numbers' }),
-      page.getByRole('heading', { name: 'The day in parts', exact: true }),
       page.getByRole('heading', { name: 'Timeline', exact: true }),
       page.getByRole('button', widen),
+      page.getByRole('group', { name: 'The day in numbers' }),
       slotOf(page),
+      page.getByRole('heading', { name: 'The day in parts', exact: true }),
       page.getByRole('heading', { name: 'How the day went', exact: true }),
     ].map(spanOf),
   );
@@ -155,10 +155,10 @@ test('the timeline stays wide until the page is left, and opens in the column ag
 const watch = async (page: playwright.Page): Promise<void> => {
   for (const locator of [
     panelOf(page),
-    page.getByRole('heading', { name: 'The day in parts', exact: true }),
     page.getByRole('heading', { name: 'Timeline', exact: true }),
+    page.getByRole('group', { name: 'The day in numbers' }),
     figureOf(page),
-    page.getByRole('heading', { name: 'How the day went', exact: true }),
+    page.getByRole('heading', { name: 'The day in parts', exact: true }),
   ]) {
     await locator.evaluate((element) => {
       (element as HTMLElement).dataset.watched = '';
@@ -175,7 +175,7 @@ const motionOfPress = async (
   return page.evaluate(stopRecording);
 };
 
-/** In document order the panel's background comes first, and the figure after the two headings above it. */
+/** In document order the panel's background comes first, and the figure after the heading and the numbers above it. */
 const figureIn = ({ spans }: Sample): Span => {
   const [, , , figure] = spans;
   if (figure === undefined) {

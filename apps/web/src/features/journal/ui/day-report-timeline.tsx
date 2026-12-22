@@ -1,6 +1,6 @@
 /**
  * The day report's timeline block: its heading, with the control that widens
- * the timeline beside it, the drawing (`day-report-timeline-drawing.tsx`), its
+ * the timeline beside it, the day's figures, the drawing (`day-report-timeline-drawing.tsx`), its
  * legend, and the notes on what it may be missing. The legend gives the colors
  * of the areas no group's heading names, each with a stretch of screen time
  * and the area's time, and then the kinds of mark no row's label names
@@ -14,7 +14,7 @@
  * The timeline opens at the column's width every time. On a screen wide
  * enough, the control widens it out to the window's edges, less the page's
  * margin, and narrows it again (`use-timeline-width.ts`); it stays wide until
- * the page is left. The heading, the legend's words and the notes stay in the
+ * the page is left. The heading, the figures, the legend's words and the notes stay in the
  * column whichever it is.
  */
 
@@ -25,6 +25,7 @@ import {
   focusRingClass,
   readingMeasureClass,
 } from '#/shared/ui/design-classes.ts';
+import type { TimelineWithFigures } from '../day-report-arrangement.ts';
 import { minutesText } from '../day-report-format.ts';
 import { compressedScale } from '../day-report-timeline-gaps.ts';
 import {
@@ -37,7 +38,7 @@ import {
   type MarkPaint,
 } from '../day-report-timeline-layout.ts';
 import type { TimelineBlock } from '../schemas/day-report-timeline.ts';
-import type { BlockProps } from './day-report-blocks.tsx';
+import { type BlockProps, TilesView } from './day-report-blocks.tsx';
 import { ReportHeading } from './day-report-text.tsx';
 import { markClass } from './day-report-timeline-classes.ts';
 import { TimelineDrawing } from './day-report-timeline-drawing.tsx';
@@ -86,6 +87,50 @@ const Swatch = ({
 const legendClass = 'flex flex-wrap gap-x-4 gap-y-1 text-ink-muted text-xs';
 const legendItemClass = 'inline-flex items-center gap-1.5';
 
+const Legend = ({
+  block,
+  areaMinutes,
+}: {
+  readonly block: TimelineBlock;
+  readonly areaMinutes: AreaMinutes | undefined;
+}) => {
+  const legend = useMemo(() => legendOf(block), [block]);
+  const areaLegend = useMemo(
+    () => areaLegendOf(block, areaMinutes),
+    [block, areaMinutes],
+  );
+  return (
+    <>
+      {areaLegend.length === 0 ? null : (
+        <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
+          {areaLegend.map(({ label, paint, minutes }) => (
+            <li className={legendItemClass} key={label}>
+              <Swatch kind="screen" paint={paint} />
+              {label}
+              {minutes === undefined ? null : (
+                <span className="text-ink-faint tabular-nums">
+                  {minutesText(minutes)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul
+        aria-hidden={true}
+        className={`${areaLegend.length === 0 ? 'mt-3' : 'mt-1'} ${legendClass}`}
+      >
+        {legend.map(([kind, text]) => (
+          <li className={legendItemClass} key={kind}>
+            <Swatch kind={kind} paint={kindPaintOf(block.areas, kind)} />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
 const useTimelineAxis = (
   block: TimelineBlock,
   wrappedAt: number | undefined,
@@ -121,17 +166,12 @@ export const TimelineView = ({
   areaMinutes,
   wrapped,
   timeZone,
-}: BlockProps<TimelineBlock> & TimelineProps) => {
+}: BlockProps<TimelineWithFigures> & TimelineProps) => {
   const wrappedAt = wrapped?.at;
   const { axis, full, setFull, hasGaps } = useTimelineAxis(
     block,
     wrappedAt,
     timeZone,
-  );
-  const legend = useMemo(() => legendOf(block), [block]);
-  const areaLegend = useMemo(
-    () => areaLegendOf(block, areaMinutes),
-    [block, areaMinutes],
   );
   const headingId = useId();
   const width = useTimelineWidth(wide);
@@ -163,6 +203,11 @@ export const TimelineView = ({
           </button>
         ) : null}
       </div>
+      {block.figures === undefined ? null : (
+        <div className="mt-2 mb-6">
+          <TilesView block={block.figures} depth={depth} />
+        </div>
+      )}
       {axis === undefined ? (
         <p className="mt-2 text-ink-muted">Nothing recorded.</p>
       ) : (
@@ -174,32 +219,7 @@ export const TimelineView = ({
               block={block}
               label={`${block.heading}: a drawing of the day by the hour${wrapped === undefined ? '' : `, until ${wrapped.clock}, when the report was written`}`}
             />
-            {areaLegend.length === 0 ? null : (
-              <ul aria-hidden={true} className={`mt-3 ${legendClass}`}>
-                {areaLegend.map(({ label, paint, minutes }) => (
-                  <li className={legendItemClass} key={label}>
-                    <Swatch kind="screen" paint={paint} />
-                    {label}
-                    {minutes === undefined ? null : (
-                      <span className="text-ink-faint tabular-nums">
-                        {minutesText(minutes)}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ul
-              aria-hidden={true}
-              className={`${areaLegend.length === 0 ? 'mt-3' : 'mt-1'} ${legendClass}`}
-            >
-              {legend.map(([kind, text]) => (
-                <li className={legendItemClass} key={kind}>
-                  <Swatch kind={kind} paint={kindPaintOf(block.areas, kind)} />
-                  {text}
-                </li>
-              ))}
-            </ul>
+            <Legend areaMinutes={areaMinutes} block={block} />
           </div>
         </div>
       )}

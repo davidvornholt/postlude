@@ -32,6 +32,9 @@ export const percentText = (value: number): string =>
 export const rowGridClass =
   'grid grid-cols-[clamp(7.5rem,25cqi,15rem)_1fr] items-center gap-x-3';
 
+/** The name of a task or an area, which shows what it adds up to when pointed at. */
+export const nameClass = 'hover:text-ink';
+
 /** A mark's shape, and the color of a part and a moment, which no paint changes. */
 const shapeClass: Readonly<Record<MarkKind, string>> = {
   part: 'top-0 h-[18px] overflow-hidden bg-border bg-clip-content px-0.5 text-center text-[11px] text-ink-muted leading-[18px] tabular-nums',

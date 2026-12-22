@@ -12,8 +12,9 @@
  *
  * To assistive technology the drawing is one focusable group whose marks are
  * read out one at a time as the arrow keys reach them; the day in parts says
- * the same in words. A ring and a card show the mark a reader has reached, by
- * pointer, touch or keyboard (`use-timeline-marks.ts`).
+ * the same in words. A ring and a card (`day-report-timeline-card.tsx`) show
+ * the mark a reader has reached, or the name of a task or an area, by pointer,
+ * touch or keyboard (`use-timeline-marks.ts`).
  */
 
 import {
@@ -26,12 +27,7 @@ import {
 } from 'react';
 
 import { minutesText } from '../day-report-format.ts';
-import {
-  type CardList,
-  cardOf,
-  cardText,
-  type MarkCard,
-} from '../day-report-timeline-cards.ts';
+import { cardText } from '../day-report-timeline-cards.ts';
 import {
   type AreaMinutes,
   axisClockOf,
@@ -43,17 +39,21 @@ import {
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
 import { drawnGroupsOf } from '../day-report-timeline-rows.ts';
+import { spotCardOf, spotRowsOf } from '../day-report-timeline-spots.ts';
 import type {
   TimelineBlock,
   TimelineGroup,
 } from '../schemas/day-report-timeline.ts';
 import { Axis } from './day-report-timeline-axis.tsx';
+import { CardBody } from './day-report-timeline-card.tsx';
 import {
   areaFillOf,
+  nameClass,
   percentText,
   rowGridClass,
 } from './day-report-timeline-classes.ts';
 import { Row } from './day-report-timeline-row.tsx';
+import { usePlacedCard } from './use-placed-card.ts';
 import { useTimelineMarks } from './use-timeline-marks.ts';
 
 /**
@@ -81,10 +81,13 @@ const groupAsideOf = (
  */
 const GroupHeading = ({
   group,
+  firstRow,
   area,
   aside,
 }: {
   readonly group: TimelineGroup;
+  /** Where the group's rows begin, which places the card of an area's name. */
+  readonly firstRow: number;
   readonly area: number | undefined;
   readonly aside: string | undefined;
 }) => {
@@ -97,11 +100,23 @@ const GroupHeading = ({
     </span>
   );
   const headingClass = 'mt-3 mb-1 text-ink-faint text-xs';
+  const name =
+    area === undefined
+      ? {}
+      : { 'data-mark': `${firstRow}:area`, 'data-name': '' };
   return aside === undefined ? (
-    <p className={headingClass}>{title}</p>
+    <p
+      className={`${headingClass} ${area === undefined ? '' : nameClass}`}
+      {...name}
+    >
+      {title}
+    </p>
   ) : (
     <div className={`${rowGridClass} ${headingClass}`}>
-      <p className="flex min-w-0 items-baseline justify-between gap-2">
+      <p
+        className={`flex min-w-0 items-baseline justify-between gap-2 ${area === undefined ? '' : nameClass}`}
+        {...name}
+      >
         {title}
         <span className="shrink-0 tabular-nums">{aside}</span>
       </p>
@@ -144,82 +159,6 @@ const Dividers = ({
   </div>
 );
 
-/**
- * A list of a card, such as what was in front in a stretch: each entry's name
- * and detail on the left, cut to two lines, and its time on the right.
- */
-const CardListView = ({ list }: { readonly list: CardList }) => (
-  <div className="mt-2">
-    <p className="font-semibold opacity-85">{list.heading}</p>
-    {list.entries.map((entry, entryIndex) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: two entries may name the same app.
-      <div className="flex gap-4" key={entryIndex}>
-        <p className="line-clamp-2 min-w-0 flex-1 break-words">
-          {entry.name}
-          {entry.detail === undefined ? null : (
-            <span className="opacity-70"> · {entry.detail}</span>
-          )}
-        </p>
-        <p className="shrink-0 tabular-nums opacity-85">{entry.time}</p>
-      </div>
-    ))}
-  </div>
-);
-
-const CardBody = ({ card }: { readonly card: MarkCard }) => (
-  <>
-    <p className="font-semibold">{card.title}</p>
-    {card.lines.map((line, lineIndex) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: two pull requests may share a title.
-      <p className="opacity-85" key={lineIndex}>
-        {line}
-      </p>
-    ))}
-    {(card.lists ?? []).map((list) => (
-      <CardListView key={list.heading} list={list} />
-    ))}
-  </>
-);
-
-const cardGapPx = 6;
-const ringPx = 3;
-
-/**
- * Puts the card under the row of the mark it is for, kept inside the drawing,
- * and the ring around the mark. Under the row rather than the mark, so the
- * card of a moment never covers the moments in the lanes below it.
- */
-const usePlacedCard = (
-  drawing: HTMLDivElement | null,
-  card: HTMLDivElement | null,
-  ring: HTMLSpanElement | null,
-  markId: string | undefined,
-): void => {
-  useLayoutEffect(() => {
-    const mark =
-      markId === undefined
-        ? null
-        : drawing?.querySelector(`[data-mark="${markId}"]`);
-    if (drawing === null || card === null || ring === null || !mark) {
-      return;
-    }
-    const frame = drawing.getBoundingClientRect();
-    const box = mark.getBoundingClientRect();
-    const middle = box.left + box.width / 2 - frame.left;
-    const left = Math.min(
-      Math.max(0, middle - card.offsetWidth / 2),
-      Math.max(0, frame.width - card.offsetWidth),
-    );
-    card.style.left = `${left}px`;
-    const track = mark.closest('[data-track]') ?? mark;
-    card.style.top = `${track.getBoundingClientRect().bottom - frame.top + cardGapPx}px`;
-    ring.style.left = `${box.left - frame.left - ringPx}px`;
-    ring.style.top = `${box.top - frame.top - ringPx}px`;
-    ring.style.width = `${box.width + 2 * ringPx}px`;
-    ring.style.height = `${box.height + 2 * ringPx}px`;
-  });
-};
-
 /** How wide the tracks are, measured again as the drawing widens or narrows. */
 const useTrackWidth = (drawing: HTMLDivElement | null): number => {
   const [width, setWidth] = useState(unmeasuredTrackPx);
@@ -250,8 +189,8 @@ export const TimelineDrawing = ({
 }) => {
   const drawnGroups = useMemo(() => drawnGroupsOf(block), [block]);
   const rows = useMemo(
-    () => drawnGroups.flatMap((group) => group.rows),
-    [drawnGroups],
+    () => spotRowsOf(drawnGroups, block.areas),
+    [drawnGroups, block.areas],
   );
   const dividers = useMemo(() => dividersOf(block, axis), [block, axis]);
   const marks = useTimelineMarks(rows, axis);
@@ -274,14 +213,12 @@ export const TimelineDrawing = ({
     },
     [cardRef],
   );
-  const activeRow = active === undefined ? undefined : rows[active.row];
-  const activeMark = activeRow?.marks[active?.mark ?? -1];
   const shown =
-    activeRow === undefined || activeMark === undefined
+    active === undefined
       ? undefined
-      : cardOf(activeMark, activeRow, block.areas);
+      : spotCardOf(rows, active, block.areas, areaMinutes);
   const markId =
-    shown === undefined ? undefined : `${active?.row}:${active?.mark}`;
+    shown === undefined ? undefined : `${active?.row}:${active?.spot}`;
   usePlacedCard(drawing, card, ring, markId);
   const trackPx = useTrackWidth(drawing);
 
@@ -294,6 +231,7 @@ export const TimelineDrawing = ({
       <div key={groupIndex}>
         <GroupHeading
           area={area}
+          firstRow={rowIndex}
           aside={groupAsideOf(
             groupIndex,
             axis,
@@ -364,7 +302,8 @@ export const TimelineDrawing = ({
       )}
       <p className="sr-only" id={hintId}>
         The day in parts describes the day in words. Use the arrow keys to read
-        the timeline's marks one at a time.
+        the timeline's marks one at a time. Left of a task's first mark is what
+        the task adds up to over the day.
       </p>
       <p aria-live="polite" className="sr-only">
         {shown === undefined || active?.via === 'pointer'

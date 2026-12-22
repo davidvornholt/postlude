@@ -225,10 +225,18 @@ const FocusMarkSchema = Schema.Struct({
   minutes: Schema.optionalKey(MinutesSchema),
 }).check(endsAfterStart);
 
-/** An agent running in the row's thread or task. */
+/**
+ * An agent running in the row's thread or task. The threads that ran are
+ * missing in reports written before their cards named them, and so is a
+ * prompt's.
+ */
 const RunMarkSchema = Schema.Struct({
   kind: Schema.Literal('run'),
   ...timeRangeFields,
+  /** The threads that ran in it, the first to run first. */
+  threads: labelsOf(threadsPerMark),
+  /** How many more threads ran than threads names. */
+  moreThreads: Schema.optionalKey(CountSchema),
   /** What the thread landed that day, where T3 Code links the two. */
   pullRequests: Schema.optionalKey(
     Schema.Array(PullRequestSchema).check(
@@ -242,6 +250,8 @@ const PromptMarkSchema = Schema.Struct({
   kind: Schema.Literal('prompt'),
   at: InstantSchema,
   fromPhone: Schema.optionalKey(Schema.Boolean),
+  /** The name of the thread it was sent in. */
+  thread: Schema.optionalKey(ReportLabelSchema),
 });
 
 const AppointmentMarkSchema = Schema.Struct({

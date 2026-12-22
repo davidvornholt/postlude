@@ -125,7 +125,7 @@ export const samplePullRequestsOf = (
   }));
 
 /**
- * An agent's run from a prompt at `start`, until `until`, where the user comes
+ * An agent's run in a thread, from a prompt at `start`, until `until`, where the user comes
  * back to the task, or the day ends, if sooner; a prompt that leaves the run
  * no minute is drawn alone. The day's first run lands its first pull request,
  * and the third takes a prompt from the phone halfway, sent away from the
@@ -134,6 +134,7 @@ export const samplePullRequestsOf = (
 const runMarksOf =
   (span: SampleSpan, landed: ReadonlyArray<SamplePullRequest>) =>
   (
+    thread: string,
     start: number,
     until: number | undefined,
     run: number,
@@ -144,7 +145,11 @@ const runMarksOf =
       span.end,
     );
     const minutes = Math.floor((end - start) / minuteMs);
-    const prompt: TimelineMark = { kind: 'prompt', at: at(span, start) };
+    const prompt: TimelineMark = {
+      kind: 'prompt',
+      at: at(span, start),
+      thread,
+    };
     if (minutes < 1) {
       return [prompt];
     }
@@ -162,7 +167,13 @@ const runMarksOf =
           }
         : {};
     return [
-      { kind: 'run', start: at(span, start), end: at(span, end), ...lands },
+      {
+        kind: 'run',
+        start: at(span, start),
+        end: at(span, end),
+        threads: [thread],
+        ...lands,
+      },
       prompt,
       ...(run === phoneRun
         ? [
@@ -170,6 +181,7 @@ const runMarksOf =
               kind: 'prompt' as const,
               at: at(span, start + Math.round(minutes / 2) * minuteMs),
               fromPhone: true,
+              thread,
             },
           ]
         : []),
