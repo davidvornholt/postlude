@@ -1,6 +1,7 @@
 /**
  * The calendar at a month: the month's house front, with the steps to the
- * months beside it, the way out to the year's street, and at the foot the day
+ * months beside it and to the same month a year away, the way out to the
+ * year's street, and at the foot the day
  * the reader points at.
  */
 
@@ -16,11 +17,7 @@ import {
   journalYearOf,
   shiftJournalMonth,
 } from '../calendar.ts';
-import {
-  type JournalDate,
-  latestJournalDate,
-  parseJournalDate,
-} from '../journal-day.ts';
+import { type JournalDate, parseJournalDate } from '../journal-day.ts';
 import { journalMonthLabel as monthName } from '../journal-labels.ts';
 import { pageTurn } from '../page-turn.ts';
 import type { CalendarView } from '../services/calendar-fns.ts';
@@ -36,16 +33,19 @@ import { useLiveCalendar } from './use-live-calendar.ts';
 import { WindowLegend } from './window-legend.tsx';
 import { zoomOut } from './zoom.ts';
 
+/** A step from this month to another, by one month or by a whole year. */
 const MonthStep = ({
-  direction,
+  label,
   month,
+  ...arrow
 }: {
   readonly direction: StepDirection;
+  readonly label: string;
+  readonly leap?: boolean;
   readonly month: JournalMonth | undefined;
-}) => {
-  const label = direction < 0 ? 'Previous month' : 'Next month';
-  return month === undefined ? (
-    <UnavailableStep direction={direction} label={label} />
+}) =>
+  month === undefined ? (
+    <UnavailableStep {...arrow} label={label} />
   ) : (
     <ActionLink
       aria-label={label}
@@ -54,26 +54,25 @@ const MonthStep = ({
       variant="icon"
       viewTransition={pageTurn}
     >
-      <StepGlyph direction={direction} />
+      <StepGlyph {...arrow} />
     </ActionLink>
   );
-};
 
-/** The months a step can reach: back to the first written one, and any ahead. */
-const monthsBeside = (view: CalendarView) => {
-  const earliestMonth = journalMonthOf(view.earliest ?? view.today);
-  const previous = shiftJournalMonth(view.month, -1);
-  const next = shiftJournalMonth(view.month, 1);
-  return {
-    previous:
-      previous !== undefined && previous >= earliestMonth
-        ? previous
-        : undefined,
-    next:
-      next !== undefined && next <= journalMonthOf(latestJournalDate)
-        ? next
-        : undefined,
-  };
+const monthsPerYear = 12;
+
+/**
+ * The month `distance` months away, if a step can reach it: back to the first
+ * written one, and any ahead.
+ */
+const reachableMonth = (
+  view: CalendarView,
+  distance: number,
+): JournalMonth | undefined => {
+  const month = shiftJournalMonth(view.month, distance);
+  const earliest = journalMonthOf(view.earliest ?? view.today);
+  return month === undefined || (distance < 0 && month < earliest)
+    ? undefined
+    : month;
 };
 
 export const CalendarPage = ({
@@ -95,7 +94,6 @@ export const CalendarPage = ({
   // Where the front rests with nothing pointed at: the day in the address, or
   // today on the month that holds it.
   const resting = marked ?? (view.month === thisMonth ? view.today : undefined);
-  const { previous, next } = monthsBeside(view);
   const first = firstDateOfMonth(view.month);
   const year = journalYearOf(first);
 
@@ -111,7 +109,7 @@ export const CalendarPage = ({
                 variant="quiet"
                 viewTransition={zoomOut}
               >
-                The year
+                Whole year
               </ActionLink>
               {view.month === thisMonth ? null : (
                 <ActionLink
@@ -127,8 +125,28 @@ export const CalendarPage = ({
           }
           steps={
             <>
-              <MonthStep direction={-1} month={previous} />
-              <MonthStep direction={1} month={next} />
+              <MonthStep
+                direction={-1}
+                label="Previous year"
+                leap={true}
+                month={reachableMonth(view, -monthsPerYear)}
+              />
+              <MonthStep
+                direction={-1}
+                label="Previous month"
+                month={reachableMonth(view, -1)}
+              />
+              <MonthStep
+                direction={1}
+                label="Next month"
+                month={reachableMonth(view, 1)}
+              />
+              <MonthStep
+                direction={1}
+                label="Next year"
+                leap={true}
+                month={reachableMonth(view, monthsPerYear)}
+              />
             </>
           }
         >

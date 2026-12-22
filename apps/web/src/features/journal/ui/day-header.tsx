@@ -1,23 +1,22 @@
 /**
  * The top of a day's room: how far the day is from today, the date, and the
- * way back out to its month.
+ * control that copies the day.
  *
  * The date is the room's title, set large and light on two lines, the weekday
  * and then the day, and it takes the colour of the day's light once the day is
  * rated. The year is said only when it is not this year, and stands back in
  * the muted ink; a screen reader hears the whole date either way.
  *
- * Under the date, the month's name leads back to the month's front, where the
- * room shrinks into its window again (`zoom.ts`). Escape does the same,
- * unless focus is somewhere Escape already means something. The week above
- * the room is the way to the days either side (`week-floor.tsx`).
+ * Escape leads back to the month's front, where the room shrinks into its
+ * window again (`zoom.ts`), unless focus is somewhere Escape already means
+ * something. "Calendar" in the bar at the top does the same and names the key
+ * (`main-navigation.tsx`). The week above the room is the way to the days
+ * either side (`week-floor.tsx`).
  */
 
-import { Link, useNavigate } from '@tanstack/react-router';
-import { LayoutGrid } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef } from 'react';
 
-import { focusRingClass } from '#/shared/ui/design-classes.ts';
 import { journalMonthOf } from '../calendar.ts';
 import type { CopyableJournalDay } from '../day-copy-markdown.ts';
 import { journalDayRelation } from '../day-label.ts';
@@ -106,7 +105,7 @@ type DayHeaderProps = {
   /** The colour of the day's light, which the date is written in. */
   readonly light: WindowLight;
   readonly copyDay: CopyableJournalDay;
-  /** What follows the way back, such as the day in brief. */
+  /** What follows the date, such as the day in brief. */
   readonly children?: ReactNode;
 };
 
@@ -137,12 +136,12 @@ export const DayHeader = ({
   return (
     <header>
       <RowColumns
-        className="pt-8 pb-5 md:pt-12 md:pb-6"
+        className="py-8 md:pt-12 md:pb-10"
         label={
           <RowNote offset="title">{journalDayRelation(date, today)}</RowNote>
         }
       >
-        <div className="@container">
+        <div className="@container relative">
           <h1
             aria-atomic="true"
             aria-live="polite"
@@ -166,27 +165,10 @@ export const DayHeader = ({
               </span>
             </span>
           </h1>
-        </div>
-        {/* The line that closes the header: the way back at its start, and at
-            its end the control that copies the day, whose glyph, not its
-            target, lines up with the column's edge. */}
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <Link
-            aria-keyshortcuts="Escape"
-            className={`-ml-1 inline-flex min-h-11 items-center gap-2.5 px-1 text-ink-muted text-sm transition-colors duration-150 ease-standard hover:text-ink motion-reduce:transition-none ${focusRingClass}`}
-            search={calendar}
-            title="Back to the month (Esc)"
-            to="/calendar"
-            viewTransition={zoomOut}
-          >
-            <LayoutGrid className="size-4" />
-            <span>
-              {monthName}
-              {thisYear ? null : ` ${year}`}
-              <span className="sr-only"> in the calendar</span>
-            </span>
-          </Link>
-          <div className="-mr-3">
+          {/* Beside the weekday, which always leaves room for it, rather than
+              beside the whole title, whose date may need the full column. The
+              glyph, not its target, lines up with the column's edge. */}
+          <div className="absolute top-0 -right-3 md:top-2">
             <CopyDayControl day={copyDay} />
           </div>
         </div>

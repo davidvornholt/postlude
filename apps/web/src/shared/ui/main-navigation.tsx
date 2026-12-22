@@ -7,7 +7,7 @@
  *
  * While a room is open, the calendar opens on that day's month with the day's
  * window marked, so stepping back from a day leads to the same place whether
- * it is done here, with the link under the date, or with Escape.
+ * it is done here or with Escape, and the link names that key.
  */
 
 import type { LinkProps } from '@tanstack/react-router';
@@ -40,6 +40,13 @@ type NavigationItemProps = MainNavigationProps & {
   readonly item: (typeof navItems)[number];
 };
 
+/** What the calendar's link adds while a room is open: the key and the zoom. */
+const backToMonth = (stepBack: LinkProps['viewTransition']) => ({
+  'aria-keyshortcuts': 'Escape',
+  title: 'Back to the month (Esc)',
+  viewTransition: stepBack,
+});
+
 const NavigationItem = ({
   insightsPending,
   item,
@@ -55,7 +62,7 @@ const NavigationItem = ({
           preload={item.preload}
           search={openDay}
           to={item.to}
-          viewTransition={openDay === undefined ? undefined : stepBack}
+          {...(openDay === undefined ? {} : backToMonth(stepBack))}
         >
           {item.label}
         </NavigationLink>

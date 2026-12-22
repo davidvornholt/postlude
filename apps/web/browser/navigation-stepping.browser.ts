@@ -8,8 +8,8 @@ import { expect, test } from '@playwright/test';
 
 import { shiftJournalDate } from '../src/features/journal/journal-day.ts';
 import {
+  calendarLink,
   headingOf,
-  monthLinkOf,
   monthOf,
   openDay,
   pathOf,
@@ -120,7 +120,7 @@ test('an empty day opens on rating it, and Escape leads back to its month except
     page.getByRole('heading', { level: 2, name: 'Rate the day' }),
   ).toBeInViewport({ ratio: 1 });
 
-  const back = page.getByRole('link', { name: monthLinkOf(tuesday) });
+  const back = calendarLink(page);
   await expect(back).toHaveAttribute('aria-keyshortcuts', 'Escape');
   // In the writing, Escape is the editor's.
   const evening = page.getByRole('textbox', { name: 'Evening journal' });

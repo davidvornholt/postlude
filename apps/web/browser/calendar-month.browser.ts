@@ -18,7 +18,7 @@ import {
   scriptureDay,
   seedYear2017,
 } from './calendar-days.ts';
-import { openDay } from './navigation-days.ts';
+import { calendarLink, openDay } from './navigation-days.ts';
 import { scrollsSideways, untilHydrated } from './navigation-frame.ts';
 import { journalToday, scan } from './pages.ts';
 import { signIn } from './sign-in.ts';
@@ -26,6 +26,7 @@ import { signIn } from './sign-in.ts';
 const colorSchemes = ['light', 'dark'] as const;
 const markedFront = /\/calendar\?month=2017-08&day=2017-08-25$/u;
 const august = /\/calendar\?month=2017-08$/u;
+const augustAYearOn = /\/calendar\?month=2018-08$/u;
 const september = /\/calendar\?month=2017-09$/u;
 const streetFromAugust = /\/calendar\?month=2017-08&year=2017$/u;
 const markedRoom = /\/day\/2017-08-25$/u;
@@ -56,16 +57,23 @@ const openFront = async (page: playwright.Page, path: string) => {
   await untilHydrated(page.getByRole('link', { name: 'Next month' }));
 };
 
-const stepBoxes = async (page: playwright.Page) => [
-  await page.getByRole('link', { name: 'Previous month' }).boundingBox(),
-  await page.getByRole('link', { name: 'Next month' }).boundingBox(),
-];
+const stepNames = [
+  'Previous year',
+  'Previous month',
+  'Next month',
+  'Next year',
+] as const;
+
+const stepBoxes = (page: playwright.Page) =>
+  Promise.all(
+    stepNames.map((name) => page.getByRole('link', { name }).boundingBox()),
+  );
 
 test('a day’s month leads into the calendar, whose steps and history keep the month, the marked day and today', async ({
   page,
 }) => {
   await openDay(page, markedDay);
-  await page.getByRole('link', { name: 'August 2017 in the calendar' }).click();
+  await calendarLink(page).click();
   await expect(page).toHaveURL(markedFront);
   await expect(monthHeading(page, 'August 2017')).toBeVisible();
   await expect(page.locator('main')).toBeFocused();
@@ -179,11 +187,22 @@ test('a window names its day, shows it at the foot under the pointer and under f
   await expect(page).toHaveURL(markedRoom);
 });
 
-test('the year’s street leads out of a month and back into one, in light and dark mode', async ({
+test('a month steps a whole year, and the year’s street leads out of it and back into one, in light and dark mode', async ({
   page,
 }) => {
   await openFront(page, '/calendar?month=2017-08');
-  await page.getByRole('link', { name: 'The year' }).click();
+  // The same month a year on and back is one press each way, and the steps
+  // stay under the pointer.
+  const steps = await stepBoxes(page);
+  await page.getByRole('link', { name: 'Next year' }).click();
+  await expect(page).toHaveURL(augustAYearOn);
+  await expect(monthHeading(page, 'August 2018')).toBeVisible();
+  expect(await stepBoxes(page)).toEqual(steps);
+  await page.getByRole('link', { name: 'Previous year' }).click();
+  await expect(page).toHaveURL(august);
+  await expect(monthHeading(page, 'August 2017')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Whole year' }).click();
   await expect(page).toHaveURL(streetFromAugust);
   await expect(
     page.getByRole('heading', { exact: true, level: 1, name: '2017' }),
@@ -236,7 +255,7 @@ test('on a phone the front keeps seven windows a row, its steps stay put, and th
   await expect(page).toHaveURL(august);
   await expect(monthHeading(page, 'August 2017')).toBeVisible();
 
-  await page.getByRole('link', { name: 'The year' }).click();
+  await page.getByRole('link', { name: 'Whole year' }).click();
   await expect(
     page.getByRole('heading', { exact: true, level: 1, name: '2017' }),
   ).toBeVisible();

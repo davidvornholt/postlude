@@ -108,7 +108,7 @@ export const CopyDayControl = ({
         aria-live="polite"
         className={
           state === 'failed'
-            ? 'absolute top-full right-0 whitespace-nowrap text-critical text-sm'
+            ? 'absolute right-3 bottom-full whitespace-nowrap text-critical text-sm'
             : 'sr-only'
         }
       >
