@@ -208,6 +208,12 @@ describe('the instructions', () => {
     expect(instructions).not.toMatch(estimateWording);
   });
 
+  it('ask for an opening that fits only this day and no closing wish, because the model never sees that its earlier notes began and ended alike', () => {
+    expect(instructions).toContain(
+      'Begin with what you most want to tell him about this day, in a sentence that would fit no other day. End when you have said it, without a summary or a good-night wish.',
+    );
+  });
+
   it('tell the model that short stretches are how David works', () => {
     expect(instructions).toContain(
       'short stretches on one thing are how he works, not a lack of focus.',
