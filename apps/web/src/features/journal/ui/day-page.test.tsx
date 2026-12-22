@@ -64,10 +64,10 @@ it('names the day in full, and how long ago it was', async () => {
 });
 
 /*
- * The week that holds the day stands above it as seven windows. A day that has
- * begun leads to its room, and its name says what its light shows: how much
- * was written, the energy it was rated at and whether it is closed. A day that
- * has not begun leads nowhere. Today keeps the canonical root address.
+ * The week that holds the day stands above it as seven windows. Each leads to
+ * its day's room, and its name says what its light shows: how much was
+ * written, the energy it was rated at and whether it is closed, or that the
+ * day has not begun. Today keeps the canonical root address.
  */
 const storedWeek: WeekView = {
   days: [
@@ -85,11 +85,18 @@ const storedWeek: WeekView = {
       journalWords: 0,
       scriptureWords: 0,
     },
+    {
+      closed: false,
+      date: '2026-08-28',
+      energy: null,
+      journalWords: 40,
+      scriptureWords: 0,
+    },
   ],
   timeZone: testTimeZone,
 };
 
-it('shows the week above the day, each begun day a way into its room', async () => {
+it('shows the week above the day, each day a way into its room', async () => {
   const html = await renderDayWith(
     entryOn(),
     emptyEvening(today),
@@ -109,10 +116,15 @@ it('shows the week above the day, each begun day a way into its room', async () 
   expect(todayLink).toContain('href="/"');
   expect(todayLink).toContain('aria-current="page"');
   expect(floor.match(/aria-current=/gu)?.length).toBe(1);
-  // The days ahead are named and lead nowhere.
-  expect(plainText(floor)).toContain('Thu 27, August 2026, not begun yet');
-  expect(floor).not.toContain('href="/day/2026-08-27"');
-  expect(floor.match(/<a\b/gu)?.length).toBe(5);
+  // The days ahead lead to their rooms too, and show what was written ahead.
+  expect(weekDay(floor, 'Thu 27, August 2026, not begun yet')).toContain(
+    'href="/day/2026-08-27"',
+  );
+  expect(weekDay(floor, 'Fri 28, August 2026, 40 words')).toContain(
+    'href="/day/2026-08-28"',
+  );
+  // Seven days and the two steps.
+  expect(floor.match(/<a\b/gu)?.length).toBe(9);
 });
 
 /*
@@ -171,8 +183,9 @@ it('steps from an earlier week to the same weekday of the next, or to today wher
 });
 
 /*
- * A day ahead of today is a legitimate draft surface, reached by its address
- * or the keyboard. Its own window leads to it, and today is one press back.
+ * A day ahead of today is a legitimate draft surface, reached from the week,
+ * the calendar or the keyboard. Its own window leads to it, and today is one
+ * press back.
  */
 it('labels a future day and keeps its dated address', async () => {
   const html = await renderDay(

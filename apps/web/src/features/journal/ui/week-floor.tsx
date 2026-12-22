@@ -2,12 +2,12 @@
  * The week that holds the open day, as a floor of seven windows on the wall
  * above the day's room.
  *
- * Each day that has begun is a window that leads to its room: lit as high as
- * it was written and in the colour of its energy, or dark when it holds
- * nothing. A day that has not begun is an outline and leads nowhere. The open
- * day's window is framed, and while that day is not closed the window shows
- * the page being written instead of a light, because its light is not settled
- * until the blind comes down.
+ * Each day is a window that leads to its room: lit as high as it was written
+ * and in the colour of its energy, or dark when it holds nothing. A day that
+ * has not begun can be written ahead, so its window leads there too, and is an
+ * outline until it holds something. The open day's window is framed, and while
+ * that day is not closed the window shows the page being written instead of a
+ * light, because its light is not settled until the blind comes down.
  *
  * A chevron at each end steps a week and lands on the same weekday, and on a
  * phone a sideways swipe across the floor does the same. The floor keeps its
@@ -165,14 +165,6 @@ const WeekWindow = ({
       <DayWindow {...look} size="fluid" />
     </span>
   );
-  if (look.state === 'future' && !open) {
-    return (
-      <span className={`block ${windowWidth}`}>
-        {glass}
-        <DayLabel date={date} open={false} rest="not begun yet" today={false} />
-      </span>
-    );
-  }
   const label = (
     <DayLabel date={date} open={open} rest={light} today={date === today} />
   );
@@ -307,15 +299,17 @@ export const WeekFloor = ({
     if (day === date) {
       return open.closed ? windowLookOf(open) : { state: 'open' };
     }
-    if (day > today) {
-      return { state: 'future' };
-    }
     const kept = stored.get(day);
-    return kept === undefined ? { state: 'empty' } : windowLookOf(kept);
+    const look: WindowState =
+      kept === undefined ? { state: 'empty' } : windowLookOf(kept);
+    return look.state === 'empty' && day > today ? { state: 'future' } : look;
   };
   const lightOf = (day: JournalDate): string | undefined => {
     if (day === date) {
       return lightInWords(open);
+    }
+    if (lookOf(day).state === 'future') {
+      return 'not begun yet';
     }
     return lightInWords(days === undefined ? 'unknown' : stored.get(day));
   };
