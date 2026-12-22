@@ -69,7 +69,7 @@ const spanOf = (metrics: DayMetrics): SampleSpan => {
 const rowsOf = (timeline: TimelineBlock): ReadonlyArray<TimelineRow> =>
   timeline.groups.flatMap((group) => group.rows);
 
-/** Every agent's run, each a thread of its own. */
+/** Every agent's run. */
 const runsOf = (timeline: TimelineBlock) =>
   rowsOf(timeline).flatMap((row) =>
     row.marks.flatMap((mark: TimelineMark) =>
