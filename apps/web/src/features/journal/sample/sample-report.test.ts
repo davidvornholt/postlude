@@ -65,7 +65,7 @@ describe('the sample report', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('sends each prompt from the computer at the end of the user’s time on its task, as T3 Code shows it', () => {
+  it('sends each prompt from the computer during the user’s time on its task, as T3 Code shows it', () => {
     const astray = Array.from({ length: days }, (_, index) => {
       const timeline = sampleReportDocument(metricsOf(index)).blocks.find(
         (block): block is TimelineBlock => block.kind === 'timeline',
@@ -74,15 +74,17 @@ describe('the sample report', () => {
         .flatMap((group) => group.rows)
         .filter((row) => row.area !== undefined)
         .flatMap((row) => {
-          const ends = new Set(
-            row.marks.flatMap((mark) =>
-              mark.kind === 'screen' ? [mark.end] : [],
-            ),
-          );
+          const isDuring = (prompt: string) =>
+            row.marks.some(
+              (mark) =>
+                mark.kind === 'screen' &&
+                Date.parse(mark.start) <= Date.parse(prompt) &&
+                Date.parse(prompt) <= Date.parse(mark.end),
+            );
           return row.marks.flatMap((mark) =>
             mark.kind === 'prompt' &&
             mark.fromPhone !== true &&
-            !ends.has(mark.at)
+            !isDuring(mark.at)
               ? [`${index}: ${row.label} ${mark.at}`]
               : [],
           );

@@ -3,9 +3,9 @@
  * area with screen time, with a row for each task in it and a last row,
  * Other, for the area's time no task took. A task's row holds the user's own
  * time on it, the area's stretches of screen time dealt out to the area's
- * rows in turn, and, for a task agents worked on, a run after each stretch
- * from a prompt at its end, as when the user writes a prompt in T3 Code and
- * leaves the agent to it. Each row's total is its share of the area's time,
+ * rows in turn, and, for a task agents worked on, a run from a prompt shortly
+ * before the end of each stretch, as when the user writes a prompt in T3
+ * Code, watches the agent begin and leaves it to it. Each row's total is its share of the area's time,
  * by its screen time, so an area's rows add up to it, and each row lists what
  * was in front in it over the day.
  * Every task and thread name in it is made up.
@@ -46,6 +46,14 @@ const otherRow = 'Other';
 /** The entries a list of what was in front names before it gives the rest as one. */
 const namedInFront = 5;
 const secondsPerMinute = 60;
+const minuteMs = 60_000;
+/** How long the user stays on a task after a prompt, in minutes, at most half of the stretch. */
+const watchedMinutes = 12;
+
+/** When the user wrote the prompt in a stretch, on a whole minute before its end. */
+const promptIn = (start: number, end: number): number =>
+  end -
+  Math.min(watchedMinutes, Math.floor((end - start) / minuteMs / 2)) * minuteMs;
 
 /** A stretch of the screen row as a task's row draws it: in the row's area, with what was in front. */
 const ownTimeOf = (mark: TimelineMark): ReadonlyArray<TimelineMark> =>
@@ -160,7 +168,7 @@ export type SampleRunOf = (
   run: number,
 ) => ReadonlyArray<TimelineMark>;
 
-/** A run after each of a task's stretches, in its threads in turn, the user's next stretch on it ending the run at the latest. */
+/** A run from the last minutes of each of a task's stretches, in its threads in turn, the user's next stretch on it ending the run at the latest. */
 const agentMarksOf = (
   threads: ReadonlyArray<string>,
   own: ReadonlyArray<TimelineMark>,
@@ -173,7 +181,7 @@ const agentMarksOf = (
     return stretch.kind === 'screen' && thread !== undefined
       ? runOf(
           thread,
-          Date.parse(stretch.end),
+          promptIn(Date.parse(stretch.start), Date.parse(stretch.end)),
           next?.kind === 'screen' ? Date.parse(next.start) : undefined,
           nextRun(),
         )
