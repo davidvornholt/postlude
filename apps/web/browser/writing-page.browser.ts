@@ -147,10 +147,10 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
 const longTopic =
   'The Sermon on the Mount, read slowly, with the beatitudes and the salt and light that follow them';
 
-// In page order. The evening is the day's own text and is set a size above
-// the morning's notes.
+// In page order. Both are set in the same type, and the evening is given more
+// room.
 const expectedSettings = [
-  { fontSize: '18px', lineHeight: '28px', minHeight: '112px' },
+  { fontSize: '20px', lineHeight: '32px', minHeight: '128px' },
   { fontSize: '20px', lineHeight: '32px', minHeight: '384px' },
 ].map((setting) => ({
   ...setting,
