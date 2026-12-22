@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveLinesPerFile: these tests hold the repository's database contract in the order the service declares its methods, and splitting them by query would make that contract harder to audit. The shared harness already lives in entry-repository-test-support.ts and the concurrency cases in their own file.
 import { expect, it } from 'bun:test';
 import { Deferred, Effect, Fiber } from 'effect';
 import { SqlClient } from 'effect/sql';
