@@ -19,9 +19,8 @@ import {
   spokenAreaOf,
   type TimelineCard,
 } from './day-report-timeline-cards.ts';
-import { holdsAgentWork } from './day-report-timeline-rows.ts';
+import { type DrawnRow, holdsAgentWork } from './day-report-timeline-rows.ts';
 import { type AgentWork, agentWorkOf } from './day-report-timeline-work.ts';
-import type { TimelineRow } from './schemas/day-report-timeline.ts';
 
 const promptsText = ({ prompts, phonePrompts }: AgentWork): string =>
   [
@@ -59,7 +58,7 @@ const spokenTimesOf = (
  * front names no thread.
  */
 export const rowCardOf = (
-  row: TimelineRow,
+  row: DrawnRow,
   yours: number | undefined,
   areas: ReadonlyArray<string> | undefined,
 ): TimelineCard => {
@@ -89,7 +88,7 @@ export const rowCardOf = (
 /** The card of an area's name, over the rows of its group. */
 export const areaCardOf = (
   area: string,
-  rows: ReadonlyArray<TimelineRow>,
+  rows: ReadonlyArray<DrawnRow>,
   yours: number | undefined,
 ): TimelineCard => {
   const work = agentWorkOf(rows);

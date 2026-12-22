@@ -93,6 +93,28 @@ describe('the sample report', () => {
     expect(astray).toEqual([]);
   });
 
+  it('counts each thread once in its figures, however often an agent ran in it', () => {
+    for (let index = 0; index < days; index += 1) {
+      const { blocks } = sampleReportDocument(metricsOf(index));
+      const marks = blocks
+        .filter((block): block is TimelineBlock => block.kind === 'timeline')
+        .flatMap(({ groups }) => groups)
+        .flatMap(({ rows }) => rows)
+        .flatMap((row) => row.marks);
+      const ran = new Set(
+        marks.flatMap((mark) =>
+          mark.kind === 'run' ? (mark.threads ?? []) : [],
+        ),
+      );
+      const prompted = new Set(
+        marks.flatMap((mark) => (mark.kind === 'prompt' ? [mark.thread] : [])),
+      );
+      const text = reportPlainText(readReportDocument({ version: 1, blocks }));
+      expect(text).toContain(` across ${ran.size} threads · `);
+      expect(text).toContain(` In ${prompted.size} threads · `);
+    }
+  });
+
   it('is the same every time for the same day', () => {
     const metrics = metricsOf(7);
     expect(sampleReportDocument(metrics)).toEqual(

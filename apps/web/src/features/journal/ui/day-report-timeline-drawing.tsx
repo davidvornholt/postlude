@@ -38,7 +38,7 @@ import {
   type TimelineAxis,
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
-import { drawnGroupsOf } from '../day-report-timeline-rows.ts';
+import { dayTotalsOf, drawnGroupsOf } from '../day-report-timeline-rows.ts';
 import { spotCardOf, spotRowsOf } from '../day-report-timeline-spots.ts';
 import type {
   TimelineBlock,
@@ -176,6 +176,24 @@ const useTrackWidth = (drawing: HTMLDivElement | null): number => {
   return width;
 };
 
+/** What a screen reader says of the whole drawing: the day's totals, which no mark or name reads out, and how to go through it. */
+const Description = ({
+  block,
+  id,
+}: {
+  readonly block: TimelineBlock;
+  readonly id: string;
+}) => (
+  <p className="sr-only" id={id}>
+    {dayTotalsOf(block).map(
+      ({ label, minutes }) => `${label}: ${minutesText(minutes)}. `,
+    )}
+    The day in parts describes the day in words. Use the arrow keys to read the
+    timeline's marks one at a time. Left of a task's first mark is what the task
+    adds up to over the day.
+  </p>
+);
+
 export const TimelineDrawing = ({
   block,
   axis,
@@ -306,11 +324,7 @@ export const TimelineDrawing = ({
           ))}
         </ul>
       )}
-      <p className="sr-only" id={hintId}>
-        The day in parts describes the day in words. Use the arrow keys to read
-        the timeline's marks one at a time. Left of a task's first mark is what
-        the task adds up to over the day.
-      </p>
+      <Description block={block} id={hintId} />
       <p aria-live="polite" className="sr-only">
         {shown === undefined || active?.via === 'pointer'
           ? ''

@@ -199,6 +199,37 @@ describe("a timeline in the report's text", () => {
     expect(reportPlainText(read)).toBe('Timeline Parser refactor');
   });
 
+  it('gives the threads agents ran in and were prompted in, each once, and nothing for a report that names none', () => {
+    const at = '2026-10-29T09:00:00+01:00';
+    const end = '2026-10-29T09:30:00+01:00';
+    const textOf = (marks: ReadonlyArray<unknown>) =>
+      reportPlainText(
+        readReportDocument({
+          version: 1,
+          blocks: [
+            {
+              kind: 'timeline',
+              heading: 'Timeline',
+              groups: [{ title: 'Work', rows: [{ label: 'Parser', marks }] }],
+            },
+          ],
+        }),
+      );
+    expect(
+      textOf([
+        { kind: 'prompt', at, thread: 'Fix the lexer' },
+        { kind: 'run', start: at, end, threads: ['Fix the lexer', 'Speed'] },
+        { kind: 'prompt', at: end, thread: 'Release notes' },
+      ]),
+    ).toBe('Timeline Parser Fix the lexer Speed Release notes');
+    expect(
+      textOf([
+        { kind: 'prompt', at },
+        { kind: 'run', start: at, end },
+      ]),
+    ).toBe('Timeline Parser');
+  });
+
   it('gives what a timeline names after the rest of the report, each once, with window titles and the threads in front but without apps or mailboxes', () => {
     const read = readReportDocument(namedTimeline);
     expect(reportPlainText(read)).toBe(
