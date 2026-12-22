@@ -1,7 +1,7 @@
 /**
  * The ways from a day to other days: the week above it, whose windows lead to
- * its days and whose ends step a week, and the month's name under the date,
- * which leads back to the calendar. Nothing here writes, so the windows of
+ * its days and whose ends step a week, and "Calendar" in the bar, which leads
+ * back to the day's month. Nothing here writes, so the windows of
  * today's week and of the week it reads say "nothing written".
  */
 
@@ -10,10 +10,10 @@ import { expect, test } from '@playwright/test';
 
 import { shiftJournalDate } from '../src/features/journal/journal-day.ts';
 import {
+  calendarLink,
   headingOf,
   labelOf,
   mondayOf as mondayFirst,
-  monthLinkOf,
   monthOf,
   openDay,
   pathOf,
@@ -102,10 +102,8 @@ test('a day before today keeps the exact destinations around it, in light and da
       'href',
       pathOf(shiftJournalDate(pastDay, daysPerWeek)),
     );
-    // The month's name leads back to the month, with this day marked in it.
-    await expect(
-      page.getByRole('link', { name: monthLinkOf(pastDay) }),
-    ).toHaveAttribute(
+    // The calendar opens on the day's month, with this day marked in it.
+    await expect(calendarLink(page)).toHaveAttribute(
       'href',
       `/calendar?month=${monthOf(pastDay)}&day=${pastDay}`,
     );
@@ -144,7 +142,7 @@ test('on a phone the week keeps to the screen and still names today', async ({
   await scan(page);
 });
 
-test('before the page hydrates the week and the month are plain links', async ({
+test('before the page hydrates the week and the calendar are plain links', async ({
   page,
 }) => {
   // The server's page alone, as a browser that ran no script would have it.
@@ -153,9 +151,7 @@ test('before the page hydrates the week and the month are plain links', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: headingOf(pastDay) }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: monthLinkOf(pastDay) }),
-  ).toHaveAttribute(
+  await expect(calendarLink(page)).toHaveAttribute(
     'href',
     `/calendar?month=${monthOf(pastDay)}&day=${pastDay}`,
   );
@@ -221,9 +217,10 @@ test('the date breaks after the weekday and nowhere else, at full size this year
   }
 
   await openDay(page, otherYearDay);
-  await expect(
-    page.getByRole('link', { name: 'September 2017 in the calendar' }),
-  ).toHaveAttribute('href', `/calendar?month=2017-09&day=${otherYearDay}`);
+  await expect(calendarLink(page)).toHaveAttribute(
+    'href',
+    `/calendar?month=2017-09&day=${otherYearDay}`,
+  );
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
     const layout = await titleLayout(page);

@@ -253,6 +253,27 @@ it('dims the step before the first written month instead of dropping it', async 
   expect(linkNamed(html, 'Next month')).toContain('month=2025-04');
 });
 
+it('steps a whole year to the same month, and dims the step past the first written month', async () => {
+  const august = await renderInRouter(
+    <CalendarPage requestedDay={undefined} view={view} />,
+  );
+  // The journal starts in March 2025, so February 2026 has no month to step
+  // back to a year before it, though the months between them are there.
+  const february = await renderInRouter(
+    <CalendarPage
+      requestedDay={undefined}
+      view={{ ...view, days: [], month: '2026-02' }}
+    />,
+  );
+
+  expect(linkNamed(august, 'Previous year')).toContain('month=2025-08');
+  expect(linkNamed(august, 'Next year')).toContain('month=2027-08');
+  expect(linkNamed(february, 'Previous year')).toContain(
+    'aria-disabled="true"',
+  );
+  expect(linkNamed(february, 'Previous month')).toContain('month=2026-01');
+});
+
 it('offers the way back to today only away from the current month', async () => {
   const away = await renderInRouter(
     <CalendarPage
@@ -274,6 +295,6 @@ it('leads out to the year’s street, saying which month it left', async () => {
     <CalendarPage requestedDay={undefined} view={view} />,
   );
 
-  expect(plainText(html)).toContain('The year');
+  expect(plainText(html)).toContain('Whole year');
   expect(html).toContain('href="/calendar?month=2026-08&amp;year=2026"');
 });

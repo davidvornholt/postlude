@@ -63,12 +63,11 @@ export const windowNameOf = (date: JournalDate, shows?: string): string => {
   return `${labelOf(date)}${today}, ${journalMonthLabel(month)} ${year}${rest}`;
 };
 
-/** The name of the link under a day's date back to its month in the calendar. */
-export const monthLinkOf = (date: JournalDate): string => {
-  const { year, month } = parseJournalDate(date);
-  const sameYear = parseJournalDate(journalToday()).year === year;
-  return `${journalMonthLabel(month)}${sameYear ? '' : ` ${year}`} in the calendar`;
-};
+/** The place in the bar that leads from an open day back to its month. */
+export const calendarLink = (page: playwright.Page): playwright.Locator =>
+  page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Calendar' });
 
 /** A day's address: today's is the plain root. */
 export const pathOf = (date: JournalDate): string =>

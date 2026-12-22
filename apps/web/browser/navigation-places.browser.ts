@@ -13,7 +13,6 @@ import { journalMonthLabel } from '../src/features/journal/journal-labels.ts';
 import { seedYear2017, uniqueWord, unratedDay } from './calendar-days.ts';
 import {
   headingOf,
-  monthLinkOf,
   openDay,
   weekBack,
   weekNavigation,
@@ -193,7 +192,7 @@ for (const colorScheme of colorSchemes) {
     expect(columnRem).toBeLessThanOrEqual(writingColumnRem);
     await expectKeyboardFocus(
       page,
-      page.getByRole('link', { name: monthLinkOf(today) }),
+      page.getByRole('button', { name: 'Copy day as Markdown' }),
     );
     await scan(page);
   });

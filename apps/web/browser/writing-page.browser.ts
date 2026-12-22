@@ -59,12 +59,7 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
   await signIn(page);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await openDay(page, date);
-  const month = utcNoon(date).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  // The way around the journal and past it, then the week, then the way back to the month and the copy. Each part's
+  // The way around the journal and past it, then the week, then the copy. Each part's
   // tools take one stop ahead of its writing, and the day is rated before it
   // is written about, one stop per scale.
   const expected = [
@@ -75,7 +70,6 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
     'Insights',
     'Search',
     ...weekStops(date),
-    `${month} in the calendar`,
     'Copy day as Markdown',
     'Bold',
     'Passage or topic',

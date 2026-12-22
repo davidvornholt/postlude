@@ -18,32 +18,41 @@
  * two lines there and sets the name at their foot, so the arrows stay put.
  */
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { pageTitleClass } from '#/shared/ui/design-classes.ts';
 
 export type StepDirection = -1 | 1;
 
-export const StepGlyph = ({
-  direction,
-}: {
+type StepArrow = {
   readonly direction: StepDirection;
-}) => (direction < 0 ? <ChevronLeft /> : <ChevronRight />);
+  /** Whether the step passes over several stretches, as a year of months. */
+  readonly leap?: boolean;
+};
+
+export const StepGlyph = ({ direction, leap = false }: StepArrow) => {
+  if (leap) {
+    return direction < 0 ? <ChevronsLeft /> : <ChevronsRight />;
+  }
+  return direction < 0 ? <ChevronLeft /> : <ChevronRight />;
+};
 
 /**
  * An arrow with nowhere to go. It is the disabled-link pattern from the ARIA
  * practices: an anchor without a target, named and marked as unavailable, so a
- * screen reader finds the same two steps a sighted reader sees. It takes no
+ * screen reader finds the same steps a sighted reader sees. It takes no
  * focus, because there is nothing to press.
  */
 export const UnavailableStep = ({
-  direction,
   label,
-}: {
-  readonly direction: StepDirection;
-  readonly label: string;
-}) => (
+  ...arrow
+}: StepArrow & { readonly label: string }) => (
   // biome-ignore lint/a11y/useValidAnchor: The ARIA disabled-link pattern is an anchor without a target; a target would make it a step that can be taken.
   <a
     aria-disabled="true"
@@ -51,7 +60,7 @@ export const UnavailableStep = ({
     className="inline-flex size-11 items-center justify-center text-border-strong"
     role="link"
   >
-    <StepGlyph direction={direction} />
+    <StepGlyph {...arrow} />
   </a>
 );
 
@@ -61,7 +70,7 @@ export const PeriodHeading = ({
   twoLines = false,
   children,
 }: {
-  /** The two steps, or nothing for a stretch that has no neighbours. */
+  /** The steps, or nothing for a stretch that has no neighbours. */
   readonly steps: ReactNode;
   /** What follows the arrows under the name, such as the way back to the present. */
   readonly line: ReactNode;
