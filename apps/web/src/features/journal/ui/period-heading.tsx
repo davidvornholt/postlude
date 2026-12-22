@@ -67,6 +67,7 @@ export const UnavailableStep = ({
 export const PeriodHeading = ({
   steps,
   line,
+  longLine = false,
   twoLines = false,
   children,
 }: {
@@ -74,6 +75,8 @@ export const PeriodHeading = ({
   readonly steps: ReactNode;
   /** What follows the arrows under the name, such as the way back to the present. */
   readonly line: ReactNode;
+  /** Gives that line a row of its own on a phone, where it is too long to stand beside the arrows. */
+  readonly longLine?: boolean;
   /** Keeps room for a name of two lines on a phone. */
   readonly twoLines?: boolean;
   /** The name itself, which becomes the page's heading. */
@@ -95,9 +98,11 @@ export const PeriodHeading = ({
           above, so the row is pulled left by the targets' inner margin. */}
       <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
         {stepped ? <div className="-ml-3 flex">{steps}</div> : null}
-        <p className="flex flex-wrap items-center gap-x-5 text-ink-muted text-sm">
+        <div
+          className={`flex flex-wrap items-center gap-x-5 text-ink-muted text-sm ${longLine ? 'max-sm:min-h-11 max-sm:basis-full' : ''}`}
+        >
           {line}
-        </p>
+        </div>
       </div>
     </div>
   );

@@ -1,11 +1,11 @@
 /**
  * The calendar at a month: the month's house front, with the steps to the
- * months beside it and to the same month a year away, the way out to the
- * year's street, and at the foot the day
+ * months beside it and to the same month a year away, the jump to any date,
+ * the way out to the year's street, and at the foot the day
  * the reader points at.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ActionLink } from '#/shared/ui/action-link.tsx';
 import { PageFrame } from '#/shared/ui/page-frame.tsx';
@@ -22,6 +22,7 @@ import { journalMonthLabel as monthName } from '../journal-labels.ts';
 import { pageTurn } from '../page-turn.ts';
 import type { CalendarView } from '../services/calendar-fns.ts';
 import { CalendarPreview } from './calendar-preview.tsx';
+import { DatePicker } from './date-picker.tsx';
 import { MonthFront } from './month-front.tsx';
 import {
   PeriodHeading,
@@ -60,6 +61,10 @@ const MonthStep = ({
 
 const monthsPerYear = 12;
 
+/** The first written month, or this one while nothing is written. */
+const earliestMonth = (view: CalendarView): JournalMonth =>
+  journalMonthOf(view.earliest ?? view.today);
+
 /**
  * The month `distance` months away, if a step can reach it: back to the first
  * written one, and any ahead.
@@ -69,10 +74,28 @@ const reachableMonth = (
   distance: number,
 ): JournalMonth | undefined => {
   const month = shiftJournalMonth(view.month, distance);
-  const earliest = journalMonthOf(view.earliest ?? view.today);
-  return month === undefined || (distance < 0 && month < earliest)
+  return month === undefined || (distance < 0 && month < earliestMonth(view))
     ? undefined
     : month;
+};
+
+/**
+ * Moves focus to the window of a day the date picker went to, once the front
+ * shows it, so one more press of Enter opens the day.
+ */
+const useArrival = (marked: JournalDate | undefined) => {
+  const frontRef = useRef<HTMLDivElement>(null);
+  const [arriving, setArriving] = useState<JournalDate>();
+  useEffect(() => {
+    if (arriving === undefined || arriving !== marked) {
+      return;
+    }
+    frontRef.current
+      ?.querySelector<HTMLElement>('[aria-current="date"]')
+      ?.focus();
+    setArriving(undefined);
+  }, [arriving, marked]);
+  return { frontRef, setArriving };
 };
 
 export const CalendarPage = ({
@@ -90,6 +113,7 @@ export const CalendarPage = ({
     requestedDay !== undefined && shown.has(requestedDay)
       ? requestedDay
       : undefined;
+  const { frontRef, setArriving } = useArrival(marked);
   const thisMonth = journalMonthOf(view.today);
   // Where the front rests with nothing pointed at: the day in the address, or
   // today on the month that holds it.
@@ -99,10 +123,19 @@ export const CalendarPage = ({
 
   return (
     <PageFrame className="pt-6 sm:pt-8">
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
+      <header className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
         <PeriodHeading
+          longLine={true}
           line={
             <>
+              <DatePicker
+                earliest={earliestMonth(view)}
+                month={view.month}
+                onGo={(target) =>
+                  setArriving(target.kind === 'day' ? target.date : undefined)
+                }
+                today={view.today}
+              />
               <ActionLink
                 search={{ month: view.month, year }}
                 to="/calendar"
@@ -155,7 +188,7 @@ export const CalendarPage = ({
         </PeriodHeading>
         <WindowLegend className="pb-3" />
       </header>
-      <div className="mt-5">
+      <div className="mt-5" ref={frontRef}>
         <MonthFront
           current={resting}
           days={view.days}

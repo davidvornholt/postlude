@@ -18,15 +18,12 @@ import { type ComponentProps, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
-import { dayWords } from '../activity.ts';
 import { frontWeeks, type JournalMonth, journalMonthOf } from '../calendar.ts';
 import { journalDateLabel } from '../day-label.ts';
-import { energyOptions } from '../evening-labels.ts';
 import { isoWeekNumber } from '../insights-range.ts';
 import { type JournalDate, parseJournalDate } from '../journal-day.ts';
-import { journalCountLabel } from '../journal-labels.ts';
 import type { CalendarDay } from '../services/calendar-fns.ts';
-import { windowLookOf } from '../window-light.ts';
+import { windowLookOf, windowWords } from '../window-light.ts';
 import { DayWindow } from './day-window.tsx';
 import {
   frontTransitionClass,
@@ -76,13 +73,8 @@ const dayName = (
     parts.push('future day');
   }
   parts.push(day?.hasEntry === true ? 'entry available' : 'no entry');
-  const words = day === undefined ? 0 : dayWords(day);
-  if (words > 0) {
-    parts.push(journalCountLabel(words, 'word'));
-  }
-  const energy = energyOptions.find((option) => option.value === day?.energy);
-  if (energy !== undefined) {
-    parts.push(`energy ${energy.label.toLowerCase()}`);
+  if (day !== undefined) {
+    parts.push(...windowWords(day));
   }
   return parts.join(', ');
 };
@@ -148,7 +140,9 @@ const FrontDay = ({
         {...destination}
         aria-current={isCurrent ? 'date' : undefined}
         aria-label={dayName(date, day, today)}
-        className={`group block ${focusRingClass}`}
+        // The foot stays over the lower windows from a tablet up, so a window
+        // that takes focus is scrolled clear of it.
+        className={`group block sm:scroll-mb-40 ${focusRingClass}`}
         onBlur={() => onPoint(undefined)}
         onClick={(event) => {
           if (opensHere(event)) {
@@ -164,7 +158,7 @@ const FrontDay = ({
           className={[
             'w-full outline-offset-4',
             isMarked
-              ? 'outline-2 outline-ink'
+              ? 'outline-2 outline-ink group-focus-visible:outline-none'
               : 'group-hover:outline-2 group-hover:outline-ink-muted',
             inMonth ? '' : 'opacity-50',
             isNamed ? roomTransitionClass : '',
