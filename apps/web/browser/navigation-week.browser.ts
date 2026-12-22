@@ -12,7 +12,6 @@ import { shiftJournalDate } from '../src/features/journal/journal-day.ts';
 import {
   calendarLink,
   headingOf,
-  labelOf,
   mondayOf as mondayFirst,
   monthOf,
   openDay,
@@ -65,12 +64,14 @@ test('the week above today names its days, marks today and has no week ahead, in
     await expect(todayWindow).toHaveAttribute('href', '/');
     await expect(todayWindow).toHaveAttribute('aria-current', 'page');
     await expect(week.locator('[aria-current]')).toHaveCount(1);
-    // The days ahead are shown and lead nowhere: only the days so far and
-    // the two steps are links.
+    // The days ahead can be written too, so their windows lead there. The
+    // other two links are the steps.
     for (const date of daysAhead) {
-      await expect(week.getByText(labelOf(date))).toBeVisible();
+      await expect(
+        week.getByRole('link', { name: windowNameOf(date, 'not begun yet') }),
+      ).toHaveAttribute('href', pathOf(date));
     }
-    await expect(week.getByRole('link')).toHaveCount(daysSoFar.length + 2);
+    await expect(week.getByRole('link')).toHaveCount(daysPerWeek + 2);
     // A week back is one press; today's week has none ahead of it.
     await expect(
       week.getByRole('link', { name: 'Previous week' }),
@@ -111,7 +112,7 @@ test('a day before today keeps the exact destinations around it, in light and da
   }
 });
 
-test('on a phone the week keeps to the screen and still names today', async ({
+test('on a phone the week keeps to the screen, still names today and opens a day that has not begun', async ({
   page,
 }) => {
   const today = journalToday();
@@ -139,6 +140,19 @@ test('on a phone the week keeps to the screen and still names today', async ({
     .map((place, index) => place.left - (places[index]?.right ?? 0));
   expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0);
   expect(await scrollsSideways(page)).toBe(false);
+  await scan(page);
+
+  // Next week rather than tomorrow, which is in another week on a Sunday.
+  const monday = shiftJournalDate(mondayFirst(today), daysPerWeek);
+  const tuesday = shiftJournalDate(monday, 1);
+  await openDay(page, monday);
+  await week
+    .getByRole('link', { name: windowNameOf(tuesday, 'not begun yet') })
+    .click();
+  await expect(page).toHaveURL(pathOf(tuesday));
+  await expect(
+    page.getByRole('heading', { level: 1, name: headingOf(tuesday) }),
+  ).toBeVisible();
   await scan(page);
 });
 
