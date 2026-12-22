@@ -11,7 +11,7 @@ import { sampleDayMetrics } from './sample-wrap.ts';
 
 const days = 120;
 const agentNote =
-  /Agent time [\d h min]+ [\d h min]+ across \d+ threads · up to \d+ at once/u;
+  /Agent time [\d h min]+ [\d h min]+ without you at the screen · [\d h min]+ across \d+ threads · up to \d+ at once/u;
 const firstDay = '2026-07-01';
 
 const metricsOf = (index: number) => {
@@ -54,7 +54,7 @@ describe('the sample report', () => {
         );
         const screen = timeline?.groups
           .flatMap((group) => group.rows)
-          .find((row) => row.label === 'Screen');
+          .find((row) => row.label === 'Screen time');
         return {
           day: metrics.day,
           active: metrics.activeMinutes,
@@ -65,7 +65,7 @@ describe('the sample report', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('sends each prompt from the computer at the end of the user’s time on its task, as T3 Code shows it', () => {
+  it('sends each prompt from the computer during the user’s time on its task, as T3 Code shows it', () => {
     const astray = Array.from({ length: days }, (_, index) => {
       const timeline = sampleReportDocument(metricsOf(index)).blocks.find(
         (block): block is TimelineBlock => block.kind === 'timeline',
@@ -74,21 +74,45 @@ describe('the sample report', () => {
         .flatMap((group) => group.rows)
         .filter((row) => row.area !== undefined)
         .flatMap((row) => {
-          const ends = new Set(
-            row.marks.flatMap((mark) =>
-              mark.kind === 'screen' ? [mark.end] : [],
-            ),
-          );
+          const isDuring = (prompt: string) =>
+            row.marks.some(
+              (mark) =>
+                mark.kind === 'screen' &&
+                Date.parse(mark.start) <= Date.parse(prompt) &&
+                Date.parse(prompt) <= Date.parse(mark.end),
+            );
           return row.marks.flatMap((mark) =>
             mark.kind === 'prompt' &&
             mark.fromPhone !== true &&
-            !ends.has(mark.at)
+            !isDuring(mark.at)
               ? [`${index}: ${row.label} ${mark.at}`]
               : [],
           );
         });
     }).flat();
     expect(astray).toEqual([]);
+  });
+
+  it('counts each thread once in its figures, however often an agent ran in it', () => {
+    for (let index = 0; index < days; index += 1) {
+      const { blocks } = sampleReportDocument(metricsOf(index));
+      const marks = blocks
+        .filter((block): block is TimelineBlock => block.kind === 'timeline')
+        .flatMap(({ groups }) => groups)
+        .flatMap(({ rows }) => rows)
+        .flatMap((row) => row.marks);
+      const ran = new Set(
+        marks.flatMap((mark) =>
+          mark.kind === 'run' ? (mark.threads ?? []) : [],
+        ),
+      );
+      const prompted = new Set(
+        marks.flatMap((mark) => (mark.kind === 'prompt' ? [mark.thread] : [])),
+      );
+      const text = reportPlainText(readReportDocument({ version: 1, blocks }));
+      expect(text).toContain(` across ${ran.size} threads · `);
+      expect(text).toContain(` In ${prompted.size} threads · `);
+    }
   });
 
   it('is the same every time for the same day', () => {

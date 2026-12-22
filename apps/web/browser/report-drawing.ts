@@ -194,6 +194,13 @@ export const markAt = (
   mark: number,
 ): playwright.Locator => page.locator(`[data-mark="${row}:${mark}"]`);
 
+/** The name of a task's row, or of the area its group is in, on the group's first row. */
+export const nameAt = (
+  page: playwright.Page,
+  row: number,
+  name: 'row' | 'area',
+): playwright.Locator => page.locator(`[data-mark="${row}:${name}"]`);
+
 export const boxOf = async (
   locator: playwright.Locator,
 ): Promise<{ x: number; y: number; width: number; height: number }> => {

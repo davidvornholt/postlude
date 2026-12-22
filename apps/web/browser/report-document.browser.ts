@@ -38,6 +38,8 @@ import { seedDays, signIn } from './sign-in.ts';
 const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
 const landedPullRequest = /Landed postlude #\d+: /u;
+const drawingHint =
+  /^Screen time: (?:\d+ h(?: \d+ min)?|\d+ min)\. The day in parts describes the day in words\. Use the arrow keys to read the timeline's marks one at a time\. Left of a task's first mark is what the task adds up to over the day\.$/u;
 /** The sample day as recorded: from its first mark, after 07:00, until the report was written. */
 const recordedDay = /^07:\d\d–23:00$/u;
 /** The time under a pointer a pixel before the axis's end at 23:00. */
@@ -63,9 +65,8 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
   await expect(
     page.getByRole('heading', { name: firstPartHeading }),
   ).toBeVisible();
-  await expect(drawingOf(page)).toHaveAccessibleDescription(
-    "The day in parts describes the day in words. Use the arrow keys to read the timeline's marks one at a time.",
-  );
+  // The day's screen time has no mark or name of its own to read it from.
+  await expect(drawingOf(page)).toHaveAccessibleDescription(drawingHint);
   await expect(page.getByText(unknownBlockText)).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Show full timeline' }),
@@ -280,7 +281,7 @@ const widestCardOf = async (
   await mark.scrollIntoViewIfNeeded();
   const { x, y } = await middleOf(mark);
   await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
-  await expect(markCard(page)).toContainText('Screen time');
+  await expect(markCard(page)).toContainText('You · ');
   const box = await markCard(page).boundingBox();
   return { left: box?.x ?? -1, right: (box?.x ?? 0) + (box?.width ?? 0) };
 };

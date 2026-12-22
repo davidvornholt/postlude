@@ -1,7 +1,8 @@
 /**
- * Which of the timeline's marks shows its card, and how a reader picks one:
- * by pointing at it, by tapping it, or with the arrow keys once the drawing
- * has focus.
+ * Which of the timeline's marks and names shows its card, and how a reader
+ * picks one: by pointing at it, by tapping it, or with the arrow keys once the
+ * drawing has focus. The names are those of tasks and areas, whose cards say
+ * what each adds up to (`day-report-timeline-spots.ts`).
  *
  * A pointer shows the card of the mark nearest it, in a row of lanes, such
  * as a row of moments or a task's, the nearest in its lane, or of the moment
@@ -11,9 +12,9 @@
  * anywhere else, hides it, and so does scrolling. A mouse press never keeps
  * a card: it stays only while the pointer does. From the
  * keyboard, which shows a card only on focus that `:focus-visible` matches,
- * Left and Right walk a row by time, Up and Down move to the nearest mark in
- * the row above or below, and Home and End go to a row's first and last mark;
- * what a card says is also read out. Escape hides a card however it was shown
+ * Left and Right walk a row by time, with its name before its first mark, Up
+ * and Down move to the nearest mark in the row above or below, or from a name
+ * to its name, and Home and End go to a row's first and last mark; what a card says is also read out. Escape hides a card however it was shown
  * (WCAG 1.4.13).
  */
 
@@ -31,18 +32,20 @@ import {
 
 import {
   type MarkPlace,
-  middleOf,
   nearestMarkOf,
   placeOf,
   type TimelineAxis,
-  walkOrderOf,
 } from '../day-report-timeline-layout.ts';
-import type { TimelineRow } from '../schemas/day-report-timeline.ts';
+import {
+  firstSpotOf,
+  movedBy,
+  type SpotAt,
+  type SpotMap,
+  type SpotRow,
+} from '../day-report-timeline-spots.ts';
 import { claimEscape } from './escape-claim.ts';
 
-export type MarkAt = { readonly row: number; readonly mark: number };
-
-export type ActiveMark = MarkAt & {
+export type ActiveSpot = SpotAt & {
   readonly via: 'pointer' | 'touch' | 'keyboard';
 };
 
@@ -52,79 +55,8 @@ const pointerReachPx = 10;
 const hideDelayMs = 300;
 const percent = 100;
 
-const sameMark = (a: MarkAt | undefined, b: MarkAt | undefined): boolean =>
-  a?.row === b?.row && a?.mark === b?.mark;
-
-const rowsWithMarks = (rows: ReadonlyArray<TimelineRow>) =>
-  rows.flatMap((row, index) => (row.marks.length > 0 ? [index] : []));
-
-const nearestIn = (
-  places: ReadonlyArray<MarkPlace>,
-  middle: number,
-): number | undefined => {
-  let best: { index: number; distance: number } | undefined;
-  places.forEach((place, index) => {
-    const distance = Math.abs(middleOf(place) - middle);
-    if (best === undefined || distance < best.distance) {
-      best = { index, distance };
-    }
-  });
-  return best?.index;
-};
-
-/** The order each row's marks are walked in, and where each mark is. */
-type MarkMap = {
-  readonly rows: ReadonlyArray<TimelineRow>;
-  readonly walks: ReadonlyArray<ReadonlyArray<number>>;
-  readonly places: ReadonlyArray<ReadonlyArray<MarkPlace>>;
-};
-
-const firstMarkOf = ({ rows, walks }: MarkMap): MarkAt | undefined => {
-  const [row] = rowsWithMarks(rows);
-  const mark = row === undefined ? undefined : walks[row]?.[0];
-  return row === undefined || mark === undefined ? undefined : { row, mark };
-};
-
-/** The mark above or below, nearest in time to the one a reader is on. */
-const acrossRows = (
-  { rows, places }: MarkMap,
-  from: MarkAt,
-  down: boolean,
-): MarkAt => {
-  const candidates = rowsWithMarks(rows);
-  const row = candidates[candidates.indexOf(from.row) + (down ? 1 : -1)];
-  const middle = middleOf(places[from.row]?.[from.mark] ?? { left: 0 });
-  const mark =
-    row === undefined ? undefined : nearestIn(places[row] ?? [], middle);
-  return row === undefined || mark === undefined ? from : { row, mark };
-};
-
-/** Where a key moves a reader from a mark, or nothing for a key that doesn't move. */
-const movedBy = (
-  map: MarkMap,
-  key: string,
-  from: MarkAt,
-): MarkAt | undefined => {
-  const walk = map.walks[from.row] ?? [];
-  const position = walk.indexOf(from.mark);
-  const inRow = (mark: number | undefined) =>
-    mark === undefined ? from : { row: from.row, mark };
-  switch (key) {
-    case 'ArrowRight':
-      return inRow(walk[position + 1]);
-    case 'ArrowLeft':
-      return inRow(walk[position - 1]);
-    case 'Home':
-      return inRow(walk[0]);
-    case 'End':
-      return inRow(walk.at(-1));
-    case 'ArrowDown':
-    case 'ArrowUp':
-      return acrossRows(map, from, key === 'ArrowDown');
-    default:
-      return;
-  }
-};
+const sameSpot = (a: SpotAt | undefined, b: SpotAt | undefined): boolean =>
+  a?.row === b?.row && a?.spot === b?.spot;
 
 /**
  * Hides a card a pointer or a tap showed when the reader taps elsewhere,
@@ -135,7 +67,7 @@ const movedBy = (
  * pressed in between went to the day, which went back to its month.
  */
 const useDismissal = (
-  active: ActiveMark | undefined,
+  active: ActiveSpot | undefined,
   hide: () => void,
   inside: (target: Node | null) => boolean,
 ): void => {
@@ -170,7 +102,7 @@ const useDismissal = (
  * found by itself, not by its nearness, because where more moments meet than
  * a row has lanes, a tick may be drawn on another in its lane.
  */
-const pointedMomentOf = (target: Element): MarkAt | undefined => {
+const pointedMomentOf = (target: Element): SpotAt | undefined => {
   const id =
     target.closest<HTMLElement>('[data-mark-label]')?.dataset.markLabel ??
     target.closest<HTMLElement>('[data-moment]')?.dataset.mark;
@@ -180,7 +112,17 @@ const pointedMomentOf = (target: Element): MarkAt | undefined => {
     !Number.isInteger(row) ||
     !Number.isInteger(mark)
     ? undefined
-    : { row, mark };
+    : { row, spot: mark };
+};
+
+/** The name of a task or an area a pointer is on. */
+const pointedNameOf = (target: Element): SpotAt | undefined => {
+  const [row, spot] = (
+    target.closest<HTMLElement>('[data-name]')?.dataset.mark ?? ''
+  ).split(':');
+  return spot === 'row' || spot === 'area'
+    ? { row: Number(row), spot }
+    : undefined;
 };
 
 /** The marks of the lane a pointer is in, or nothing outside one. */
@@ -194,16 +136,16 @@ const laneMarksOf = (target: Element): ReadonlyArray<number> | undefined => {
 };
 
 /**
- * The moment whose label or tick a pointer is on, or else the mark nearest
- * the pointer on a track, if one is within its reach. In a row of lanes,
+ * The name, or the moment whose label or tick, a pointer is on, or else the
+ * mark nearest the pointer on a track, if one is within its reach. In a row of lanes,
  * only the marks of the lane the pointer is in are near it.
  */
-const markAtPointerOf = (
+const spotAtPointerOf = (
   places: ReadonlyArray<ReadonlyArray<MarkPlace>>,
   event: PointerEvent,
-): MarkAt | undefined => {
+): SpotAt | undefined => {
   const target = event.target as Element;
-  const pointed = pointedMomentOf(target);
+  const pointed = pointedNameOf(target) ?? pointedMomentOf(target);
   if (pointed !== undefined) {
     return pointed;
   }
@@ -229,18 +171,18 @@ const markAtPointerOf = (
     (pointerReachPx / rect.width) * percent,
   );
   const mark = nearest === undefined ? undefined : candidates[nearest]?.mark;
-  return mark === undefined ? undefined : { row, mark };
+  return mark === undefined ? undefined : { row, spot: mark };
 };
 
-/** The mark whose card shows, and a card that goes a moment after the pointer leaves. */
-const useShownMark = () => {
-  const [active, setActive] = useState<ActiveMark>();
+/** The spot whose card shows, and a card that goes a moment after the pointer leaves. */
+const useShownSpot = () => {
+  const [active, setActive] = useState<ActiveSpot>();
   const hideTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const show = useCallback((next: ActiveMark | undefined) => {
+  const show = useCallback((next: ActiveSpot | undefined) => {
     clearTimeout(hideTimerRef.current);
     setActive((current) =>
-      sameMark(current, next) && current?.via === next?.via ? current : next,
+      sameSpot(current, next) && current?.via === next?.via ? current : next,
     );
   }, []);
   const hide = useCallback(() => setActive(undefined), []);
@@ -255,22 +197,18 @@ const useShownMark = () => {
 };
 
 export const useTimelineMarks = (
-  rows: ReadonlyArray<TimelineRow>,
+  rows: ReadonlyArray<SpotRow>,
   axis: TimelineAxis,
 ) => {
-  const { active, show, hide, hideSoon, keepCard } = useShownMark();
+  const { active, show, hide, hideSoon, keepCard } = useShownSpot();
   const drawingRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const walks = useMemo(
-    () => rows.map((row) => walkOrderOf(row.marks)),
-    [rows],
-  );
   const places = useMemo(
-    () => rows.map((row) => row.marks.map((mark) => placeOf(mark, axis))),
+    () => rows.map(({ row }) => row.marks.map((mark) => placeOf(mark, axis))),
     [rows, axis],
   );
-  const map: MarkMap = { rows, walks, places };
+  const map: SpotMap = { rows, places };
 
   const inside = useCallback(
     (target: Node | null) =>
@@ -284,7 +222,7 @@ export const useTimelineMarks = (
     if (event.pointerType === 'touch') {
       return;
     }
-    const found = markAtPointerOf(places, event);
+    const found = spotAtPointerOf(places, event);
     if (found !== undefined) {
       show({ ...found, via: 'pointer' });
     } else if (active?.via === 'pointer') {
@@ -302,9 +240,9 @@ export const useTimelineMarks = (
     if (event.pointerType !== 'touch') {
       return;
     }
-    const found = markAtPointerOf(places, event);
+    const found = spotAtPointerOf(places, event);
     show(
-      found === undefined || sameMark(found, active)
+      found === undefined || sameSpot(found, active)
         ? undefined
         : { ...found, via: 'touch' },
     );
@@ -320,7 +258,7 @@ export const useTimelineMarks = (
       }
       return;
     }
-    const from = active ?? firstMarkOf(map);
+    const from = active ?? firstSpotOf(map);
     const next = from === undefined ? undefined : movedBy(map, event.key, from);
     if (next === undefined) {
       return;
@@ -335,7 +273,7 @@ export const useTimelineMarks = (
       active === undefined &&
       event.currentTarget.matches(':focus-visible')
     ) {
-      const first = firstMarkOf(map);
+      const first = firstSpotOf(map);
       show(first === undefined ? undefined : { ...first, via: 'keyboard' });
     }
   };

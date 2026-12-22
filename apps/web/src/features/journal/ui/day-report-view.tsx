@@ -1,6 +1,7 @@
 /**
  * A day report document, drawn: its blocks in the order /wrap composed them,
- * each by the component for its kind, and a section's blocks a heading level
+ * with the day's figures in the timeline (`day-report-arrangement.ts`), each
+ * by the component for its kind, and a section's blocks a heading level
  * below the section's own. Adding a kind of block takes its schema and one
  * component here.
  *
@@ -12,10 +13,11 @@
  */
 
 import { ChevronDown } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 
 import { Collapsible } from '#/shared/ui/collapsible.tsx';
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
+import { arrangedBlocks } from '../day-report-arrangement.ts';
 import type {
   ReadBlock,
   ReadDocument,
@@ -139,6 +141,10 @@ const BlockView = ({ block, ...props }: ViewProps<ReadBlock>) => {
 export const DayReportView = ({
   document,
   ...timeline
-}: { readonly document: ReadDocument } & TimelineProps) => (
-  <Blocks blocks={document.blocks} depth={0} {...timeline} />
-);
+}: { readonly document: ReadDocument } & TimelineProps) => {
+  const blocks = useMemo(
+    () => arrangedBlocks(document.blocks),
+    [document.blocks],
+  );
+  return <Blocks blocks={blocks} depth={0} {...timeline} />;
+};

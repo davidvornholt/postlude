@@ -11,6 +11,7 @@ import {
   sentMailTable,
   sourcesSection,
 } from '../day-report-measured-blocks.ts';
+import { agentWorkOf } from '../day-report-timeline-work.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type {
   ReportBlock,
@@ -18,9 +19,11 @@ import type {
   TileValue,
 } from '../schemas/day-report-blocks.ts';
 import { reportDocumentVersion } from '../schemas/day-report-blocks.ts';
+import type { RichText } from '../schemas/day-report-text.ts';
 import type {
   TimelineBlock,
   TimelineMark,
+  TimelineRow,
 } from '../schemas/day-report-timeline.ts';
 import { seededRandom } from './sample-random.ts';
 import {
@@ -33,6 +36,7 @@ import {
 } from './sample-report-timeline.ts';
 
 const minuteMs = 60_000;
+const secondsPerMinute = 60;
 const hourMs = 60 * minuteMs;
 /** A day without measured activity is drawn from nine to five. */
 const fallbackStartHour = 9;
@@ -40,8 +44,6 @@ const fallbackEndHour = 17;
 
 const minutes = (value: number | null): TileValue =>
   value === null ? null : { minutes: value };
-const count = (value: number | null): TileValue =>
-  value === null ? null : { count: value };
 
 const spanOf = (metrics: DayMetrics): SampleSpan => {
   const day = Date.parse(`${metrics.day}T00:00:00Z`);
@@ -64,54 +66,48 @@ const spanOf = (metrics: DayMetrics): SampleSpan => {
   };
 };
 
-type AgentTime = {
-  /** Clock time with at least one run going. */
-  readonly wallMinutes: number;
-  /** Every run's minutes added up. */
-  readonly runMinutes: number;
-  /** Each sample run is a thread of its own. */
-  readonly threads: number;
-  /** The most runs going at once. */
-  readonly peak: number;
-};
+const rowsOf = (timeline: TimelineBlock): ReadonlyArray<TimelineRow> =>
+  timeline.groups.flatMap((group) => group.rows);
 
-/** What the timeline's runs add up to, by the clock and by thread. */
-const agentTimeOf = (timeline: TimelineBlock): AgentTime => {
-  const rows = timeline.groups.flatMap((group) => group.rows);
-  const runs = rows.flatMap((row) =>
+/** Every agent's run. */
+const runsOf = (timeline: TimelineBlock) =>
+  rowsOf(timeline).flatMap((row) =>
     row.marks.flatMap((mark: TimelineMark) =>
       mark.kind === 'run'
-        ? [{ start: Date.parse(mark.start), end: Date.parse(mark.end) }]
+        ? [
+            {
+              start: Date.parse(mark.start),
+              end: Date.parse(mark.end),
+              threads: mark.threads ?? [],
+            },
+          ]
         : [],
     ),
   );
-  const changes = runs
-    .flatMap(({ start, end }) => [
-      { at: start, by: 1 },
-      { at: end, by: -1 },
-    ])
-    .sort((a, b) => a.at - b.at || a.by - b.by);
-  let going = 0;
-  let peak = 0;
-  let wall = 0;
-  let since = 0;
-  for (const { at, by } of changes) {
-    if (going > 0) {
-      wall += at - since;
-    }
-    going += by;
-    peak = Math.max(peak, going);
-    since = at;
-  }
-  return {
-    wallMinutes: Math.round(wall / minuteMs),
-    runMinutes: Math.round(
-      runs.reduce((sum, { start, end }) => sum + end - start, 0) / minuteMs,
+
+/** The most runs going at once, which is as many as go when one of them starts. */
+const peakOf = (runs: ReturnType<typeof runsOf>): number =>
+  Math.max(
+    0,
+    ...runs.map(
+      ({ start }) =>
+        runs.filter((other) => other.start <= start && start < other.end)
+          .length,
     ),
-    threads: runs.length,
-    peak,
-  };
-};
+  );
+
+/** The screen time with a T3 Code thread in front. */
+const t3MinutesOf = (timeline: TimelineBlock): number =>
+  Math.round(
+    rowsOf(timeline)
+      .filter((row) => row.area === undefined)
+      .flatMap((row) => row.marks)
+      .flatMap((mark) => (mark.kind === 'screen' ? (mark.inFront ?? []) : []))
+      .reduce(
+        (sum, front) => sum + (front.kind === 'thread' ? front.seconds : 0),
+        0,
+      ) / secondsPerMinute,
+  );
 
 const promptsOf = (timeline: TimelineBlock) => {
   const prompts = timeline.groups
@@ -120,52 +116,60 @@ const promptsOf = (timeline: TimelineBlock) => {
     .flatMap((mark) => (mark.kind === 'prompt' ? [mark] : []));
   return {
     count: prompts.length,
+    threads: new Set(prompts.map(({ thread }) => thread)).size,
     fromPhone: prompts.filter((prompt) => prompt.fromPhone === true).length,
   };
 };
 
-const sentMailsOf = (metrics: DayMetrics): number | null =>
-  metrics.sentMails.some((mailbox) => mailbox.count === null)
-    ? null
-    : metrics.sentMails.reduce((sum, mailbox) => sum + (mailbox.count ?? 0), 0);
-
 const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
-  const agents = agentTimeOf(timeline);
+  const runs = runsOf(timeline);
+  const agents = agentWorkOf(rowsOf(timeline));
+  const runMinutes = Math.round(
+    runs.reduce((sum, { start, end }) => sum + end - start, 0) / minuteMs,
+  );
+  const threadCount = new Set(runs.flatMap(({ threads }) => threads)).size;
   const prompts = promptsOf(timeline);
   return {
     kind: 'tiles',
     tiles: [
-      { label: 'Active', value: minutes(metrics.activeMinutes) },
       {
         label: 'Agent time',
-        value: { minutes: agents.wallMinutes },
+        value: { minutes: agents?.minutes ?? 0 },
         note: [
-          `${minutesText(agents.runMinutes)} across ${agents.threads} threads · up to ${agents.peak} at once`,
+          `${minutesText(agents?.withoutYouMinutes ?? 0)} without you at the screen · ${minutesText(runMinutes)} across ${threadCount} threads · up to ${peakOf(runs)} at once`,
         ],
       },
       {
         label: 'Prompts',
         value: { count: prompts.count },
-        note: [`${prompts.fromPhone} from the phone`],
+        note: [
+          `In ${prompts.threads} threads · ${prompts.fromPhone} from the phone`,
+        ],
       },
-      { label: 'In appointments', value: minutes(metrics.appointmentMinutes) },
-      { label: 'Pull requests landed', value: count(metrics.landedPrs) },
-      { label: 'Mail sent', value: count(sentMailsOf(metrics)) },
+      { label: 'Appointments', value: minutes(metrics.appointmentMinutes) },
     ],
   };
 };
 
-const partTexts = [
-  'Mail first, then a slow look at what the day should hold.',
-  'The longest stretch of the day went into one change, with an agent alongside.',
-  'Reviews, a last pull request, and the notes for tomorrow.',
-] as const;
+const partTexts: ReadonlyArray<RichText> = [
+  ['Mail first, then a slow look at what the day should hold.'],
+  [
+    'The longest stretch of the day went into one change, ',
+    { emphasis: 'from start to finish' },
+    ', with an agent alongside.',
+  ],
+  [
+    'Reviews, a last pull request that ',
+    { code: 'bun test' },
+    ' had stopped once, and the notes for tomorrow.',
+  ],
+];
 
 const partsOf = (span: SampleSpan): ReportBlock => ({
   kind: 'parts',
   parts: samplePartsOf(span).map((part, index) => ({
     ...part,
-    text: [[partTexts[index] ?? 'More of the same.']],
+    text: [partTexts[index] ?? ['More of the same.']],
   })),
 });
 
@@ -224,40 +228,51 @@ const pullRequestsSection = (
         },
       ];
 
-const factsSection: ReportBlock = {
-  kind: 'section',
-  heading: 'How the day went',
-  blocks: [
-    {
-      kind: 'facts',
-      items: [
-        {
-          term: 'Output',
-          details: [
-            [
-              'One change ',
-              { emphasis: 'from start to finish' },
-              ', and a few small ones.',
+/** What /wrap counts that has no place on the timeline. */
+const factsSection = (timeline: TimelineBlock): ReportBlock => {
+  const t3Minutes = t3MinutesOf(timeline);
+  return {
+    kind: 'section',
+    heading: 'How the day went',
+    blocks: [
+      {
+        kind: 'facts',
+        items: [
+          {
+            term: 'Output',
+            details: [
+              ['3 tasks marked done in Super Productivity.'],
+              ['4 threads settled in T3 Code.'],
             ],
-          ],
-        },
-        {
-          term: 'Direction',
-          details: [['Mostly the work planned in the morning.']],
-        },
-        {
-          term: 'Efficiency',
-          details: [
-            [
-              'Two runs went over the same ground; ',
-              { code: 'bun test' },
-              ' caught it.',
+          },
+          ...(t3Minutes === 0
+            ? []
+            : [
+                {
+                  term: 'Steering',
+                  details: [
+                    [
+                      `${minutesText(t3Minutes)} of your screen time was in T3 Code.`,
+                    ],
+                  ],
+                },
+              ]),
+          {
+            term: 'Direction',
+            details: [['2 of 3 tasks due on the day were done by its end.']],
+          },
+          {
+            term: 'Efficiency',
+            details: [
+              [
+                'From an agent finishing to your next prompt in that thread: a median of 6 min over 9 replies.',
+              ],
             ],
-          ],
-        },
-      ],
-    },
-  ],
+          },
+        ],
+      },
+    ],
+  };
 };
 
 /** The sample report for a day of sample metrics, the same every time for the same day. */
@@ -282,15 +297,21 @@ export const sampleReportDocument = (metrics: DayMetrics): ReportDocument => {
         text: ['Sample data for a preview. Nothing here was measured.'],
       },
       {
-        kind: 'paragraph',
-        text: [
-          `A day in ${partTitles.length} parts: a slow start, a long stretch on one change, and a tidy end.`,
+        kind: 'section',
+        heading: 'The day in parts',
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: [
+              `A day in ${partTitles.length} parts: a slow start, a long stretch on one change, and a tidy end.`,
+            ],
+          },
+          partsOf(span),
         ],
       },
       tilesOf(metrics, timeline),
-      { kind: 'section', heading: 'The day in parts', blocks: [partsOf(span)] },
       timeline,
-      factsSection,
+      factsSection(timeline),
       ...appointmentsSection(timeline),
       ...pullRequestsSection(landed),
       ...sentMailTable(metrics),

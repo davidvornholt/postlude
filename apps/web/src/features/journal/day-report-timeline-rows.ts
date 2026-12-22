@@ -10,7 +10,9 @@
  * A row that holds both the user's own time and agents' work, such as a
  * task's, draws them in two lanes, the user's screen time on top and the
  * agents' runs and prompts below, so the two never cover each other and
- * stay apart in forced colors too.
+ * stay apart in forced colors too. A row of agents' work with a total has both
+ * lanes even where the user spent no time on it, so its total stands beside
+ * the user's lane and its agent time beside the agents'.
  */
 
 import type {
@@ -62,17 +64,33 @@ const isEmpty = (row: TimelineRow): boolean =>
   row.marks.length === 0 && (row.total?.minutes ?? 0) === 0;
 
 /**
+ * A row as the drawing shows it, with the stretches it leaves out for being
+ * too short, which still count in what the row adds up to.
+ */
+export type DrawnRow = TimelineRow & {
+  readonly blips?: ReadonlyArray<TimelineMark>;
+};
+
+export type DrawnGroup = Omit<TimelineGroup, 'rows'> & {
+  readonly rows: ReadonlyArray<DrawnRow>;
+};
+
+/**
  * The groups as the drawing shows them: without stretches of screen time
  * under half a minute, without a row of parts that holds only one, and
  * without a row or a group that leaves empty.
  */
 export const drawnGroupsOf = (
   block: TimelineBlock,
-): ReadonlyArray<TimelineGroup> =>
+): ReadonlyArray<DrawnGroup> =>
   block.groups.flatMap((group) => {
     const rows = group.rows.flatMap((row) => {
       const drawn = row.marks.some(isBlip)
-        ? { ...row, marks: row.marks.filter((mark) => !isBlip(mark)) }
+        ? {
+            ...row,
+            marks: row.marks.filter((mark) => !isBlip(mark)),
+            blips: row.marks.filter(isBlip),
+          }
         : row;
       return isEmpty(drawn) || isLonePart(drawn) ? [] : [drawn];
     });
@@ -89,6 +107,34 @@ const agentKinds: ReadonlySet<TimelineMark['kind']> = new Set([
   'prompt',
 ]);
 
+/** A row that holds agents' work, such as a task's or a thread's. */
+export const holdsAgentWork = (row: TimelineRow): boolean =>
+  row.marks.some((mark) => agentKinds.has(mark.kind));
+
+/**
+ * A row of a task or a thread, or an area's last row, whose label has a card
+ * with its whole day: one in an area, or one that holds agents' work.
+ */
+export const isTaskRow = (row: TimelineRow): boolean =>
+  row.area !== undefined || holdsAgentWork(row);
+
+/**
+ * The rows that give the day's own totals, such as its screen time: those of
+ * the first group with one. A task's total is only the task's, so a task that
+ * happens to share the name of a figure isn't among them.
+ */
+export const dayTotalsOf = (
+  block: TimelineBlock,
+): ReadonlyArray<{ readonly label: string; readonly minutes: number }> =>
+  (block.groups[0]?.rows ?? []).flatMap((row) =>
+    row.area === undefined &&
+    !holdsAgentWork(row) &&
+    row.total !== undefined &&
+    row.total.minutes > 0
+      ? [{ label: row.label, minutes: row.total.minutes }]
+      : [],
+  );
+
 /** A row's marks by lane: the user's own time and the rest on top, agents' work below. */
 export type WorkLanes = {
   readonly yours: ReadonlyArray<number>;
@@ -96,14 +142,17 @@ export type WorkLanes = {
 };
 
 /**
- * The lanes of a row that holds both the user's own time and agents' work,
- * or nothing for a row of only one, which draws its marks in one lane.
+ * The lanes of a row that holds agents' work and either the user's own time
+ * or a total of it, or nothing for any other row, which draws its marks in
+ * one lane.
  */
 export const workLanesOf = (row: TimelineRow): WorkLanes | undefined => {
   const agents = row.marks.flatMap((mark, index) =>
     agentKinds.has(mark.kind) ? [index] : [],
   );
-  return agents.length > 0 && row.marks.some((mark) => yourKinds.has(mark.kind))
+  return agents.length > 0 &&
+    (row.total !== undefined ||
+      row.marks.some((mark) => yourKinds.has(mark.kind)))
     ? {
         yours: row.marks.flatMap((mark, index) =>
           agentKinds.has(mark.kind) ? [] : [index],

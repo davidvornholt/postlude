@@ -40,7 +40,7 @@ const appsPerMark = 12;
 const projectsPerMark = 8;
 const threadsPerMark = 8;
 const windowsPerMark = 3;
-/** Five entries and one for the rest, which fit in a card beside another list. */
+/** Five entries and one for the rest. */
 const inFrontPerList = 6;
 const pullRequestsPerRun = 40;
 const marksPerRow = 2000;
@@ -145,7 +145,7 @@ const WindowInFrontSchema = Schema.Struct({
  * What was in front for some of a stretch's or a row's screen time, with how
  * long: a window of the user's own; T3 Code, with the name of the thread it
  * showed where that is known; screen time no window was recorded for, such
- * as a private window the activity log leaves out; or, in a list with no room
+ * as a private window the activity log leaves out, which no card lists; or, in a list with no room
  * for them, the rest. A list puts the longest first and the rest last, and
  * its entries add up to the screen time they are of.
  */
@@ -225,10 +225,18 @@ const FocusMarkSchema = Schema.Struct({
   minutes: Schema.optionalKey(MinutesSchema),
 }).check(endsAfterStart);
 
-/** An agent running in the row's thread or task. */
+/**
+ * An agent running in the row's thread or task. The threads that ran are
+ * missing in reports written before their cards named them, and so is a
+ * prompt's.
+ */
 const RunMarkSchema = Schema.Struct({
   kind: Schema.Literal('run'),
   ...timeRangeFields,
+  /** The threads that ran in it, the first to run first. */
+  threads: labelsOf(threadsPerMark),
+  /** How many more threads ran than threads names. */
+  moreThreads: Schema.optionalKey(CountSchema),
   /** What the thread landed that day, where T3 Code links the two. */
   pullRequests: Schema.optionalKey(
     Schema.Array(PullRequestSchema).check(
@@ -242,6 +250,8 @@ const PromptMarkSchema = Schema.Struct({
   kind: Schema.Literal('prompt'),
   at: InstantSchema,
   fromPhone: Schema.optionalKey(Schema.Boolean),
+  /** The name of the thread it was sent in. */
+  thread: Schema.optionalKey(ReportLabelSchema),
 });
 
 const AppointmentMarkSchema = Schema.Struct({

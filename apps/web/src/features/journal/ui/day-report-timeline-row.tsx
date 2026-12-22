@@ -7,12 +7,15 @@
  * row with both the user's own time and agents' work, such as a task's, draws
  * the agents' work in a lane of its own under the user's bars (`workLanesOf`),
  * and lets its label run onto a second line beside it, since a task's name
- * says what the row is.
+ * says what the row is. Its total stands level with the user's lane and its
+ * agent time level with the agents', so tasks compare without pointing at
+ * them. A task's label shows a card of its own.
  */
 
 import { memo, type ReactNode } from 'react';
 
 import { minutesText } from '../day-report-format.ts';
+import { lengthText } from '../day-report-timeline-cards.ts';
 import {
   legendKindOf,
   type MarkPaint,
@@ -28,16 +31,19 @@ import {
   tickGapPx,
 } from '../day-report-timeline-moments.ts';
 import {
+  isTaskRow,
   rowCountOf,
   type WorkLanes,
   workLanesOf,
 } from '../day-report-timeline-rows.ts';
+import { agentWorkOf } from '../day-report-timeline-work.ts';
 import type {
   TimelineMark,
   TimelineRow,
 } from '../schemas/day-report-timeline.ts';
 import {
   markClass,
+  nameClass,
   percentText,
   rowGridClass,
 } from './day-report-timeline-classes.ts';
@@ -193,13 +199,58 @@ const trackHeightOf = (
   return work === undefined ? undefined : 2 * laneHeightPx;
 };
 
-/** What a row shows beside its label: its total, or else how many events it holds. */
+/** What a row shows beside its label on its first line: its total, or else how many events it holds. */
 const figureOf = (row: TimelineRow): string | undefined => {
   if (row.total !== undefined) {
     return minutesText(row.total.minutes);
   }
   const count = rowCountOf(row);
   return count === undefined ? undefined : String(count);
+};
+
+/** The time agents ran in a row, or nothing where none did. */
+const agentFigureOf = (row: TimelineRow): string | undefined =>
+  row.marks.some((mark) => mark.kind === 'run')
+    ? lengthText(agentWorkOf([row])?.minutes ?? 0)
+    : undefined;
+
+/**
+ * A row's label with its figures beside it. In a row of two lanes the user's
+ * time is on the first line and the agents' on the second, each level with its
+ * lane, and the first stays empty where the area's heading gives the time.
+ */
+const RowLabel = ({
+  row,
+  index,
+  lanes,
+  tall,
+}: {
+  readonly row: TimelineRow;
+  readonly index: number;
+  readonly lanes: boolean;
+  readonly tall: boolean;
+}) => {
+  const figure = figureOf(row);
+  const agents = agentFigureOf(row);
+  const named = isTaskRow(row);
+  return (
+    <span
+      className={`flex min-w-0 items-start justify-between gap-2 text-ink-muted text-xs ${tall ? 'self-start leading-[18px]' : ''} ${named ? nameClass : ''}`}
+      {...(named ? { 'data-mark': `${index}:row`, 'data-name': '' } : {})}
+    >
+      <span className={lanes ? 'line-clamp-2' : 'truncate'}>{row.label}</span>
+      {figure === undefined && agents === undefined ? null : (
+        <span className="shrink-0 text-right text-ink-faint tabular-nums">
+          {lanes || figure !== undefined ? (
+            <span className="block min-h-[18px]">{figure}</span>
+          ) : null}
+          {agents === undefined ? null : (
+            <span className="block">{agents}</span>
+          )}
+        </span>
+      )}
+    </span>
+  );
 };
 
 export const Row = memo(function TrackRow({
@@ -219,7 +270,6 @@ export const Row = memo(function TrackRow({
   const moments = momentsOf(row, axis, trackPx);
   const work = moments === undefined ? workLanesOf(row) : undefined;
   const height = trackHeightOf(moments, work);
-  const figure = figureOf(row);
   const places = new Map(
     (moments?.places ?? []).map((place) => [place.mark, place]),
   );
@@ -237,17 +287,13 @@ export const Row = memo(function TrackRow({
     );
   };
   return (
-    <div className={rowGridClass}>
-      <span
-        className={`flex min-w-0 items-baseline justify-between gap-2 text-ink-muted text-xs ${height === undefined ? '' : 'self-start leading-[18px]'}`}
-      >
-        <span className={work === undefined ? 'truncate' : 'line-clamp-2'}>
-          {row.label}
-        </span>
-        {figure === undefined ? null : (
-          <span className="shrink-0 text-ink-faint tabular-nums">{figure}</span>
-        )}
-      </span>
+    <div className={`${rowGridClass} ${work === undefined ? '' : 'mt-1'}`}>
+      <RowLabel
+        index={index}
+        lanes={work !== undefined}
+        row={row}
+        tall={height !== undefined}
+      />
       <span
         className="relative block h-[18px] border-border border-b"
         data-track={index}

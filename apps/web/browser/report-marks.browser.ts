@@ -1,7 +1,8 @@
 /**
  * The timeline's marks that a pointer and the eye find among others: moments
  * in their lanes, one drawn on another where they crowd, a task's agent work
- * under the user's own time, an area's Other row with what its time went to,
+ * under the user's own time, the names of tasks and areas with what each adds
+ * up to, an area's Other row with what its time went to,
  * and a prompt on its run with forced colors.
  */
 
@@ -19,9 +20,11 @@ import {
   middleOf,
   momentLabelsOf,
   momentRow,
+  nameAt,
   openReport,
   rows,
   spanOf,
+  tabToDrawing,
   walkedMark,
 } from './report-drawing.ts';
 import { signIn } from './sign-in.ts';
@@ -122,9 +125,15 @@ const task = rows.findIndex(
     row.marks.some((mark) => mark.kind === 'screen') &&
     row.marks.some((mark) => mark.kind === 'run'),
 );
-const agentWork = /^(?:Agent running|Prompt)/u;
+const yourTime = /You · \d\d:\d\d/u;
+const agentWork = /(?:Agents|Prompt|Prompt from the phone) · \d\d:\d\d/u;
 const taskMark = (kind: TimelineMark['kind']): number =>
   rows[task]?.marks.findIndex((mark) => mark.kind === kind) ?? -1;
+
+/** The agents' time without the user on it, in the card of a task's and an area's name. */
+const withoutYou = /Agents worked .+ while you did something else/u;
+const areaWithoutYou = /Agents · .+ of it while you did something else/u;
+const promptCount = /\d prompts?/u;
 
 /** An area's last row, Other, with more than one stretch of the user's time. */
 const otherRow = rows.findIndex(
@@ -150,9 +159,9 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   // Under the user's bar, in the agents' lane, the bar's card doesn't show.
   const barMiddle = bar.x + bar.width / 2;
   await point(page, hasTouch, { x: barMiddle, y: line.y + line.height / 2 });
-  await expect(markCard(page)).not.toContainText('Your screen time');
+  await expect(markCard(page)).not.toContainText(yourTime);
   await point(page, hasTouch, { x: barMiddle, y: bar.y + bar.height / 2 });
-  await expect(markCard(page)).toContainText('Your screen time');
+  await expect(markCard(page)).toContainText(yourTime);
   // On the agents' line, the run's card shows, or that of a prompt on it.
   await point(page, hasTouch, {
     x: line.x + line.width / 2,
@@ -160,12 +169,59 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   });
   await expect(markCard(page)).toContainText(agentWork);
 
-  const rest = markAt(page, otherRow, 0);
+  const rest = nameAt(page, otherRow, 'row');
   await rest.scrollIntoViewIfNeeded();
   await point(page, hasTouch, await middleOf(rest));
-  await expect(markCard(page)).toContainText("outside the day's tasks");
-  await expect(markCard(page)).toContainText('On screen');
-  await expect(markCard(page)).toContainText('Over the whole day');
+  await expect(markCard(page)).toContainText("Outside the day's tasks");
+  await expect(markCard(page)).toContainText('On your screen');
+});
+
+test("a task's and an area's name show how long agents worked while the user did something else, from a pointer, a tap or the keyboard", {
+  tag: mobileDeviceTag,
+}, async ({ page, hasTouch }) => {
+  await signIn(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openReport(page, '2020-08-15');
+  const card = markCard(page);
+  const name = nameAt(page, task, 'row');
+  await name.scrollIntoViewIfNeeded();
+  await point(page, hasTouch, await middleOf(name));
+  await expect(card).toContainText(rows[task]?.label ?? '');
+  await expect(card).toContainText(withoutYou);
+
+  // Beside a wide screen's names the card leaves them free, so a pointer can
+  // run down them, and on a phone it goes under the name.
+  const names = await boxOf(name);
+  const shown = await boxOf(card);
+  expect(
+    shown.x >= names.x + names.width || shown.y >= names.y + names.height,
+  ).toBe(true);
+
+  const area = nameAt(page, task, 'area');
+  await point(page, hasTouch, await middleOf(area));
+  await expect(card).toContainText(rows[task]?.area ?? '');
+  await expect(card).toContainText(areaWithoutYou);
+  await expect(card).toContainText(promptCount);
+  await page.keyboard.press('Escape');
+
+  // From the task's first mark, Left reaches its name and then its area's.
+  await tabToDrawing(page);
+  const reachable = [...rows.keys()].filter(
+    (index) =>
+      index > 0 && index <= task && (rows[index]?.marks.length ?? 0) > 0,
+  );
+  for (const _ of reachable) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowLeft');
+  await expect(liveRegion(page)).toHaveText(
+    new RegExp(`^${rows[task]?.label}\\. .*You \\d.*Agents \\d`, 'u'),
+  );
+  await page.keyboard.press('ArrowLeft');
+  await expect(liveRegion(page)).toHaveText(
+    new RegExp(`^${rows[task]?.area}\\. .*You \\d`, 'u'),
+  );
 });
 
 test('with forced colors, a prompt keeps an outline of the page color on its run', async ({

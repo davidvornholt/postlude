@@ -7,6 +7,7 @@ import {
   isoInstantAt,
   minutesBetween,
   minutesText,
+  noteLinesOf,
   offsetMinutesOf,
 } from './day-report-format.ts';
 
@@ -60,5 +61,15 @@ describe('report values as text', () => {
     expect(Date.parse(isoInstantAt(at, 60))).toBe(
       Date.parse('2026-10-29T08:05:00Z'),
     );
+  });
+
+  it('sets each statement of a figure’s note on a line of its own', () => {
+    expect(
+      noteLinesOf(['2 h alone · 6 h across 9 threads · up to 4 at once']),
+    ).toEqual([['2 h alone'], ['6 h across 9 threads'], ['up to 4 at once']]);
+    expect(noteLinesOf(['Ran ', { code: 'bun test' }, ' · twice'])).toEqual([
+      ['Ran ', { code: 'bun test' }],
+      ['twice'],
+    ]);
   });
 });

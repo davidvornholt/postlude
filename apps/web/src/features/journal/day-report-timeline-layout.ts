@@ -212,9 +212,9 @@ export type LegendKind = Exclude<TimelineMark['kind'], 'part'> | 'phonePrompt';
 
 const legendOrder: ReadonlyArray<readonly [LegendKind, string]> = [
   ['moment', 'Moment'],
-  ['screen', 'Your screen time'],
+  ['screen', 'You on screen'],
   ['focus', 'Focus'],
-  ['run', 'Agent running'],
+  ['run', 'Agents running'],
   ['prompt', 'Prompt'],
   ['phonePrompt', 'Prompt from the phone'],
   ['appointment', 'Appointment'],
