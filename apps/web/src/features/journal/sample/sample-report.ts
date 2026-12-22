@@ -141,7 +141,7 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
         label: 'Agent time',
         value: { minutes: agents?.minutes ?? 0 },
         note: [
-          `${minutesText(agents?.withoutYouMinutes ?? 0)} without you at the screen · ${minutesText(runMinutes)} across ${runs.length} threads · up to ${peakOf(runs)} at once`,
+          `${minutesText((agents?.minutes ?? 0) - (agents?.withYouMinutes ?? 0))} without you at the screen · ${minutesText(runMinutes)} across ${runs.length} threads · up to ${peakOf(runs)} at once`,
         ],
       },
       {
@@ -287,14 +287,20 @@ export const sampleReportDocument = (metrics: DayMetrics): ReportDocument => {
         text: ['Sample data for a preview. Nothing here was measured.'],
       },
       {
-        kind: 'paragraph',
-        text: [
-          `A day in ${partTitles.length} parts: a slow start, a long stretch on one change, and a tidy end.`,
+        kind: 'section',
+        heading: 'The day in parts',
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: [
+              `A day in ${partTitles.length} parts: a slow start, a long stretch on one change, and a tidy end.`,
+            ],
+          },
+          partsOf(span),
         ],
       },
       tilesOf(metrics, timeline),
       timeline,
-      { kind: 'section', heading: 'The day in parts', blocks: [partsOf(span)] },
       factsSection,
       ...appointmentsSection(timeline),
       ...pullRequestsSection(landed),

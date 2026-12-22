@@ -21,11 +21,11 @@ const timeline: ReadBlock = {
 const together = { ...timeline, figures: tiles } as ReadBlock;
 
 describe('the arrangement of a report', () => {
-  it('puts the day’s figures into the timeline, in the first place of the two', () => {
+  it('puts the day’s figures into the timeline, wherever the timeline is', () => {
     expect(arrangedBlocks([opening, tiles, parts, timeline])).toEqual([
       opening,
-      together,
       parts,
+      together,
     ]);
     expect(arrangedBlocks([timeline, parts, tiles])).toEqual([together, parts]);
   });

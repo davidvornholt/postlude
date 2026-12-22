@@ -1,7 +1,6 @@
 /**
  * What a task's row, or all the rows of an area, add up to: the time agents
- * worked, how much of it passed while the user wasn't on the work themselves,
- * and the prompts.
+ * worked, how much of it the user was on the work too, and the prompts.
  *
  * Agent time is the time at least one agent was running, so agents that ran
  * side by side count once, as in the report's own agent time. The user's time
@@ -17,8 +16,8 @@ type Interval = { readonly start: number; readonly end: number };
 
 export type AgentWork = {
   readonly minutes: number;
-  /** The part of `minutes` in which the user had no stretch on the work. */
-  readonly withoutYouMinutes: number;
+  /** The part of `minutes` in which the user had a stretch on the work too. */
+  readonly withYouMinutes: number;
   readonly prompts: number;
   readonly phonePrompts: number;
 };
@@ -82,11 +81,10 @@ export const agentWorkOf = (
   if (runs.length === 0 && prompts.length === 0) {
     return;
   }
-  const ran = lengthOf(runs);
   return {
-    minutes: Math.round(ran / millisecondsPerMinute),
-    withoutYouMinutes: Math.round(
-      (ran - sharedLengthOf(runs, spansOf('screen'))) / millisecondsPerMinute,
+    minutes: Math.round(lengthOf(runs) / millisecondsPerMinute),
+    withYouMinutes: Math.round(
+      sharedLengthOf(runs, spansOf('screen')) / millisecondsPerMinute,
     ),
     prompts: prompts.length,
     phonePrompts: prompts.filter(({ fromPhone }) => fromPhone === true).length,

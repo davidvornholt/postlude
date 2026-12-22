@@ -158,7 +158,7 @@ const watch = async (page: playwright.Page): Promise<void> => {
     page.getByRole('heading', { name: 'Timeline', exact: true }),
     page.getByRole('group', { name: 'The day in numbers' }),
     figureOf(page),
-    page.getByRole('heading', { name: 'The day in parts', exact: true }),
+    page.getByRole('heading', { name: 'How the day went', exact: true }),
   ]) {
     await locator.evaluate((element) => {
       (element as HTMLElement).dataset.watched = '';

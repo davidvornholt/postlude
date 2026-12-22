@@ -1,9 +1,9 @@
 /**
  * The order the day report is drawn in, which is /wrap's but for one thing:
  * the day's figures, its tiles, are drawn inside the timeline, so everything
- * measured about the day is in one place. The timeline takes the first place
- * of the two, since the figures open the report. It happens here rather than
- * in the document, so every stored report is drawn this way.
+ * measured about the day is in one place, and the words before it run on
+ * without a break. It happens here rather than in the document, so every
+ * stored report is drawn this way.
  *
  * Tiles stay where they are when they are inside a section, or when the
  * report has no timeline this Postlude can read.
@@ -27,11 +27,10 @@ export const arrangedBlocks = (
     return blocks;
   }
   const together: TimelineWithFigures = { ...timeline, figures };
-  const first = blocks.find((block) => block === figures || block === timeline);
   return blocks.flatMap((block) => {
-    if (block === first) {
-      return [together];
+    if (block === figures) {
+      return [];
     }
-    return block === figures || block === timeline ? [] : [block];
+    return [block === timeline ? together : block];
   });
 };
