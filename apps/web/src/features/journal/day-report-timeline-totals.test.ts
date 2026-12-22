@@ -137,6 +137,50 @@ describe('the card of a task’s name', () => {
     ]);
   });
 
+  it('leaves out the user’s time where they had none on what agents did, and says so of a glance', () => {
+    const agentsOnly = { ...task, marks: [run('11:00', '11:20')] };
+    expect(rowCardOf(agentsOnly, 0, areas).spoken).toEqual([
+      'Agents 20 min',
+      'Area: Work',
+    ]);
+    expect(rowCardOf(reading, 0, areas).spoken).toEqual([
+      'You under 1 min',
+      'Area: Work',
+    ]);
+  });
+
+  it('lists what the time in no area went to, and says no more than its name where the group is one row', () => {
+    const row: TimelineRow = {
+      label: 'No area',
+      inFront: [
+        { kind: 'window', app: 'Files', seconds: 1200 },
+        { kind: 'window', app: 'Scanner', seconds: 300 },
+      ],
+      marks: [yours('10:00', '10:25', 25)],
+    };
+    const list = {
+      heading: 'On your screen',
+      entries: [
+        { name: 'Files', time: '20 min' },
+        { name: 'Scanner', time: '5 min' },
+      ],
+    };
+    expect(rowCardOf(row, 25, areas)).toEqual({
+      title: 'No area',
+      lines: [],
+      list,
+      spoken: ['You 25 min'],
+    });
+    expect(
+      rowCardOf({ ...row, label: 'Other', rest: true }, 25, areas),
+    ).toEqual({
+      title: 'Other in no area',
+      lines: ["Outside the day's tasks"],
+      list,
+      spoken: ['You 25 min'],
+    });
+  });
+
   it('says that an Other row is outside the day’s tasks', () => {
     const card = rowCardOf(other, 10, areas);
     expect(card.title).toBe('Other in Work');

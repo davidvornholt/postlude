@@ -9,14 +9,16 @@
  * and lets its label run onto a second line beside it, since a task's name
  * says what the row is. Its total stands level with the user's lane and its
  * agent time level with the agents', so tasks compare without pointing at
- * them. A task's label shows a card of its own.
+ * them. A task's label shows a card of its own. A row that stands for a whole
+ * group keeps the color a heading would show.
  */
 
 import { memo, type ReactNode } from 'react';
 
-import { minutesText } from '../day-report-format.ts';
+import { shareText } from '../day-report-format.ts';
 import { lengthText } from '../day-report-timeline-cards.ts';
 import {
+  groupAreaOf,
   legendKindOf,
   type MarkPaint,
   type MarkPlace,
@@ -42,6 +44,7 @@ import type {
   TimelineRow,
 } from '../schemas/day-report-timeline.ts';
 import {
+  areaFillOf,
   markClass,
   nameClass,
   percentText,
@@ -199,10 +202,10 @@ const trackHeightOf = (
   return work === undefined ? undefined : 2 * laneHeightPx;
 };
 
-/** What a row shows beside its label on its first line: its total, or else how many events it holds. */
+/** What a row shows beside its label on its first line: its total, unless that is zero, or, without one, how many events it holds. */
 const figureOf = (row: TimelineRow): string | undefined => {
   if (row.total !== undefined) {
-    return minutesText(row.total.minutes);
+    return shareText(row.total.minutes);
   }
   const count = rowCountOf(row);
   return count === undefined ? undefined : String(count);
@@ -214,19 +217,29 @@ const agentFigureOf = (row: TimelineRow): string | undefined =>
     ? lengthText(agentWorkOf([row])?.minutes ?? 0)
     : undefined;
 
+/** The color of the area a group's heading or a row in its place names. */
+export const AreaSquare = ({ area }: { readonly area: number | undefined }) =>
+  area === undefined ? null : (
+    <span className={`size-2 shrink-0 ${areaFillOf(area)}`} />
+  );
+
 /**
  * A row's label with its figures beside it. In a row of two lanes the user's
  * time is on the first line and the agents' on the second, each level with its
- * lane, and the first stays empty where the area's heading gives the time.
+ * lane, and the first stays empty where the user spent none or the area's
+ * heading gives it.
  */
 const RowLabel = ({
   row,
   index,
+  area,
   lanes,
   tall,
 }: {
   readonly row: TimelineRow;
   readonly index: number;
+  /** The row's area, where it stands for the area's whole group. */
+  readonly area: number | undefined;
   readonly lanes: boolean;
   readonly tall: boolean;
 }) => {
@@ -238,7 +251,12 @@ const RowLabel = ({
       className={`flex min-w-0 items-start justify-between gap-2 text-ink-muted text-xs ${tall ? 'self-start leading-[18px]' : ''} ${named ? nameClass : ''}`}
       {...(named ? { 'data-mark': `${index}:row`, 'data-name': '' } : {})}
     >
-      <span className={lanes ? 'line-clamp-2' : 'truncate'}>{row.label}</span>
+      <span
+        className={`flex min-w-0 gap-1.5 ${lanes ? 'items-baseline' : 'items-center'}`}
+      >
+        <AreaSquare area={area} />
+        <span className={lanes ? 'line-clamp-2' : 'truncate'}>{row.label}</span>
+      </span>
       {figure === undefined && agents === undefined ? null : (
         <span className="shrink-0 text-right text-ink-faint tabular-nums">
           {lanes || figure !== undefined ? (
@@ -258,12 +276,15 @@ export const Row = memo(function TrackRow({
   index,
   axis,
   areas,
+  lone,
   trackPx,
 }: {
   readonly row: TimelineRow;
   readonly index: number;
   readonly axis: TimelineAxis;
   readonly areas: ReadonlyArray<string> | undefined;
+  /** Whether the row is all its group draws, without a heading. */
+  readonly lone: boolean;
   /** The track's width, given only to a row of moments, which lays out their labels by it. */
   readonly trackPx: number | undefined;
 }) {
@@ -289,6 +310,7 @@ export const Row = memo(function TrackRow({
   return (
     <div className={`${rowGridClass} ${work === undefined ? '' : 'mt-1'}`}>
       <RowLabel
+        area={lone ? groupAreaOf(areas, [row]) : undefined}
         index={index}
         lanes={work !== undefined}
         row={row}

@@ -141,24 +141,26 @@ const pullRequestName = ({ repository, number }: PullRequest): string =>
 const pullRequestText = (pr: PullRequest): string =>
   `${pullRequestName(pr)}: ${pr.title}`;
 
-/** A row as its cards name it. An area's last row, Other, says of which area. */
+/** A row as its cards name it. A group's last row, Other, says of which area. */
 export const rowName = (row: TimelineRow): string =>
-  row.rest === true && row.area !== undefined
-    ? `${row.label} in ${row.area}`
-    : row.label;
+  row.rest === true ? `${row.label} in ${row.area ?? 'no area'}` : row.label;
 
 /**
  * The area of a task, for the live region: its row's, or, in a timeline that
- * names its areas, none. The name of an area's last row says it already.
+ * names its areas, none. The name of a group's last row says it already, and
+ * so does that of a group drawn as one row.
  */
 export const spokenAreaOf = (
   row: TimelineRow,
   areas: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<string> => {
+  if (row.rest === true || row.label === (row.area ?? 'No area')) {
+    return [];
+  }
   if (row.area === undefined) {
     return areas === undefined ? [] : ['No area'];
   }
-  return row.rest === true ? [] : [`Area: ${row.area}`];
+  return [`Area: ${row.area}`];
 };
 
 const withoutBreak = `without a break of ${switchGraceMinutes} min or more`;

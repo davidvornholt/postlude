@@ -1,8 +1,8 @@
 /**
  * The timeline of a sample day's report, as /wrap draws one: the day in
  * parts, its moments, its screen time colored by area, the appointments,
- * pull requests and mail, and the day's tasks, grouped by area
- * (`sample-report-tasks.ts`), all made up within the day's first and last
+ * pull requests and mail, the day's tasks, grouped by area, the time in no
+ * area and what agents did on their own (`sample-report-tasks.ts`), all made up within the day's first and last
  * activity.
  * Every name in it is made up too, the moments, mail subjects and window
  * titles among them. The block lists every area of the day's metrics, in
@@ -19,12 +19,17 @@ import type {
 } from '../schemas/day-report-timeline.ts';
 import { type Random, type Span, within } from './sample-random.ts';
 import { type SampleArea, screenRowOf } from './sample-report-screen.ts';
-import { taskGroupsOf } from './sample-report-tasks.ts';
+import {
+  noAreaGroupsOf,
+  taskGroupsOf,
+  upkeepGroupsOf,
+} from './sample-report-tasks.ts';
 
 const minuteMs = 60_000;
 const minutesPerHour = 60;
 const pullRequestNumbers: Span = { low: 100, high: 400 };
 const runMinutes: Span = { low: 25, high: 80 };
+const ownRunMinutes = 35;
 /** The run of the day with a prompt sent from the phone. */
 const phoneRun = 2;
 const mostAppointments = 2;
@@ -188,6 +193,16 @@ const runMarksOf =
     ];
   };
 
+/** A run agents started on their own, until the day ends at the latest. */
+const ownRunMarkOf =
+  (span: SampleSpan) =>
+  (thread: string, start: number): TimelineMark => ({
+    kind: 'run',
+    start: at(span, start),
+    end: at(span, Math.min(start + ownRunMinutes * minuteMs, span.end)),
+    threads: [thread],
+  });
+
 const appointmentTitles = ['Planning call', 'Review', 'Dentist'] as const;
 
 const appointmentMarks = (
@@ -311,7 +326,12 @@ export const sampleTimelineOf = (
       screen,
     ],
   };
-  const byArea = taskGroupsOf(areas, screen, runMarksOf(span, landed));
+  const byArea = taskGroupsOf(
+    areas,
+    screen,
+    runMarksOf(span, landed),
+    ownRunMarkOf(span),
+  );
   const unread = metrics.coverage
     .filter(({ status }) => status !== 'complete')
     .map(
@@ -322,7 +342,13 @@ export const sampleTimelineOf = (
     kind: 'timeline',
     heading: 'Timeline',
     areas: areas.map(({ label }) => label),
-    groups: [day, eventsGroup(span, metrics, landed), ...byArea],
+    groups: [
+      day,
+      eventsGroup(span, metrics, landed),
+      ...byArea,
+      ...noAreaGroupsOf(screen),
+      ...upkeepGroupsOf(screen, ownRunMarkOf(span)),
+    ],
     ...(unread.length === 0 ? {} : { notes: unread }),
   };
 };

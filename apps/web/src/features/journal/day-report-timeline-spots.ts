@@ -1,7 +1,8 @@
 /**
  * The places on the timeline that show a card: each mark by its place in its
  * row, the name of a task's row, and an area's name in its group's heading,
- * which belongs to the group's first row. And how the arrow keys go through
+ * which belongs to the group's first row, unless the group is drawn as that
+ * row alone. And how the arrow keys go through
  * them: a row by time, with its name before its first mark and the area's
  * before that.
  */
@@ -14,12 +15,9 @@ import {
   middleOf,
   walkOrderOf,
 } from './day-report-timeline-layout.ts';
-import { isTaskRow } from './day-report-timeline-rows.ts';
+import { type DrawnGroup, isTaskRow } from './day-report-timeline-rows.ts';
 import { areaCardOf, rowCardOf } from './day-report-timeline-totals.ts';
-import type {
-  TimelineGroup,
-  TimelineRow,
-} from './schemas/day-report-timeline.ts';
+import type { TimelineRow } from './schemas/day-report-timeline.ts';
 
 /** A mark by its place in its row, or the name of the row or of its area. */
 export type Spot = number | 'row' | 'area';
@@ -35,11 +33,11 @@ export type SpotRow = {
 };
 
 export const spotRowsOf = (
-  groups: ReadonlyArray<TimelineGroup>,
+  groups: ReadonlyArray<DrawnGroup>,
   areas: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<SpotRow> =>
-  groups.flatMap(({ rows }) => {
-    const headed = groupAreaOf(areas, rows) !== undefined;
+  groups.flatMap(({ rows, lone }) => {
+    const headed = lone !== true && groupAreaOf(areas, rows) !== undefined;
     return rows.map((row, index) => ({
       row,
       walk: [

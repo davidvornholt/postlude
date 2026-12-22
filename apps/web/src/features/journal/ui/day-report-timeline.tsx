@@ -26,7 +26,7 @@ import {
   readingMeasureClass,
 } from '#/shared/ui/design-classes.ts';
 import type { TimelineWithFigures } from '../day-report-arrangement.ts';
-import { minutesText } from '../day-report-format.ts';
+import { shareText } from '../day-report-format.ts';
 import { compressedScale } from '../day-report-timeline-gaps.ts';
 import {
   type AreaMinutes,
@@ -107,11 +107,9 @@ const Legend = ({
             <li className={legendItemClass} key={label}>
               <Swatch kind="screen" paint={paint} />
               {label}
-              {minutes === undefined ? null : (
-                <span className="text-ink-faint tabular-nums">
-                  {minutesText(minutes)}
-                </span>
-              )}
+              <span className="text-ink-faint tabular-nums">
+                {shareText(minutes)}
+              </span>
             </li>
           ))}
         </ul>

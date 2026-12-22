@@ -143,6 +143,7 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
     'mail',
     'moment',
     'pullRequest',
+    'run',
     'screen',
   ]);
 

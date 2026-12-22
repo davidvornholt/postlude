@@ -82,6 +82,14 @@ describe('the walk of the arrow keys', () => {
     });
   });
 
+  it('reaches a group drawn as one row by that row’s name alone', () => {
+    const [lone] = spotRowsOf(
+      [{ title: 'Work', lone: true, rows: [{ ...task, label: 'Work' }] }],
+      areas,
+    );
+    expect(lone?.walk).toEqual(['row', 1, 0]);
+  });
+
   it('goes from a name to the next name, and from a mark to the nearest mark or, in a row without any, its name', () => {
     expect(walked({ row: 1, spot: 'row' }, 'ArrowDown')).toEqual({
       row: 2,

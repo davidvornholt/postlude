@@ -43,12 +43,17 @@ const elsewhereMinutesOf = (
 ): number =>
   yours === undefined || yours === 0 ? 0 : (agents?.withoutYouMinutes ?? 0);
 
-/** The times the drawing gives beside a name, for the live region. */
+/**
+ * The times the drawing gives beside a name, for the live region. Like the
+ * drawing, it leaves out the user's where they had none on what agents did.
+ */
 const spokenTimesOf = (
   yours: number | undefined,
   agents: AgentWork | undefined,
 ): ReadonlyArray<string> => [
-  ...(yours === undefined ? [] : [`You ${lengthText(yours)}`]),
+  ...(yours === undefined || (yours === 0 && agents !== undefined)
+    ? []
+    : [`You ${lengthText(yours)}`]),
   ...(agents === undefined ? [] : [`Agents ${lengthText(agents.minutes)}`]),
 ];
 

@@ -1,7 +1,8 @@
 /**
  * The tasks of a sample day's report, as /wrap draws them: a group for each
  * area with screen time, with a row for each task in it and a last row,
- * Other, for the area's time no task took. A task's row holds the user's own
+ * Other, for the area's time no task took. After them come a group for the
+ * time in no area and one for Upkeep, whose agents work on their own, each of one row. A task's row holds the user's own
  * time on it, the area's stretches of screen time dealt out to the area's
  * rows in turn, and, for a task agents worked on, a run from a prompt shortly
  * before the end of each stretch, as when the user writes a prompt in T3
@@ -41,6 +42,15 @@ const sampleTasks = [
     threads: ['Axis research'],
   },
 ] as const;
+
+/** A task only agents worked on, so the user's time on it is zero. */
+const agentsTask = {
+  label: 'Speed up the tests',
+  area: 'code',
+  thread: 'Faster tests',
+} as const;
+/** The repositories Upkeep's threads are about, as its row names them. */
+const upkeepThreads = ['postlude', 'garden'] as const;
 
 const otherRow = 'Other';
 /** The entries a list of what was in front names before it gives the rest as one. */
@@ -188,11 +198,67 @@ const agentMarksOf = (
       : [];
   });
 
+/** Makes a run in `thread` that agents started on their own at `start`, without a prompt. */
+export type SampleOwnRunOf = (thread: string, start: number) => TimelineMark;
+
+/** The run agents started on their own at the end of one of the day's stretches. */
+const ownRunsAfter = (
+  stretch: TimelineMark | undefined,
+  thread: string,
+  ownRunOf: SampleOwnRunOf,
+): ReadonlyArray<TimelineMark> =>
+  stretch?.kind === 'screen' ? [ownRunOf(thread, Date.parse(stretch.end))] : [];
+
+/** The time in no area, in a row that lists what it went to, or no group on a day without any. */
+export const noAreaGroupsOf = (
+  screen: TimelineRow,
+): ReadonlyArray<TimelineGroup> => {
+  const marks = screen.marks
+    .filter((mark) => mark.kind === 'screen' && mark.area === undefined)
+    .flatMap(ownTimeOf);
+  return marks.length === 0
+    ? []
+    : [
+        {
+          title: 'No area',
+          rows: [
+            {
+              label: otherRow,
+              rest: true,
+              total: { minutes: minutesOf(marks) },
+              inFront: rowInFrontOf(marks),
+              marks,
+            },
+          ],
+        },
+      ];
+};
+
+/** Upkeep's threads in one row, without the user's time, or no group on a day without a run of theirs. */
+export const upkeepGroupsOf = (
+  screen: TimelineRow,
+  ownRunOf: SampleOwnRunOf,
+): ReadonlyArray<TimelineGroup> => {
+  const every = Math.floor(screen.marks.length / upkeepThreads.length);
+  const marks = upkeepThreads.flatMap((thread, index) =>
+    ownRunsAfter(screen.marks[index * every], thread, ownRunOf),
+  );
+  return marks.length === 0
+    ? []
+    : [
+        {
+          title: 'Upkeep',
+          rows: [{ label: 'Upkeep', note: upkeepThreads.join('; '), marks }],
+        },
+      ];
+};
+
 /** A group for each area with screen time, in the areas' order. */
 export const taskGroupsOf = (
   areas: ReadonlyArray<SampleArea>,
   screen: TimelineRow,
   runOf: SampleRunOf,
+  ownRunOf: SampleOwnRunOf,
 ): ReadonlyArray<TimelineGroup> => {
   let run = 0;
   const nextRun = () => {
@@ -219,6 +285,15 @@ export const taskGroupsOf = (
           marks: [...own, ...agentMarksOf(task.threads, own, runOf, nextRun)],
         };
       }),
+      ...(area.id === agentsTask.area
+        ? [
+            {
+              label: agentsTask.label,
+              note: agentsTask.thread,
+              marks: ownRunsAfter(stretches[0], agentsTask.thread, ownRunOf),
+            },
+          ]
+        : []),
       { label: otherRow, rest: true as const, marks: ownTime(tasks.length) },
     ].filter((row) => row.marks.length > 0);
     const totals = shareOut(
@@ -240,9 +315,7 @@ export const taskGroupsOf = (
                 ...row,
                 area: area.label,
                 ...(inFront.length === 0 ? {} : { inFront }),
-                ...(rows.length > 1 && minutes > 0
-                  ? { total: { minutes } }
-                  : {}),
+                ...(rows.length > 1 ? { total: { minutes } } : {}),
               };
             }),
           },

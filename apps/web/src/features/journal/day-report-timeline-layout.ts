@@ -355,7 +355,8 @@ export type AreaLegendEntry = {
 /**
  * The areas a row or a mark of the block is in that no group's heading
  * names, in the block's order, and time in no area last where the block has
- * some, each with its screen time where the day's metrics give it.
+ * some, each with its screen time where the day's metrics give it. A row of
+ * its own for time in no area names it instead, with the time it lists.
  */
 export const areaLegendOf = (
   block: TimelineBlock,
@@ -378,13 +379,17 @@ export const areaLegendOf = (
       typeof paint === 'object' ? [areas[paint.area] ?? ''] : [],
     ),
   ]);
+  const namedNoArea = drawnGroupsOf(block).some(
+    ({ lone, rows: [row] }) =>
+      lone === true && row?.area === undefined && row?.inFront !== undefined,
+  );
   return [
     ...areas.flatMap((label, area) =>
       present.has(label) && !headed.has(area)
         ? [{ label, paint: { area }, minutes: minutes?.areas.get(label) }]
         : [],
     ),
-    ...(paints.includes('noArea')
+    ...(paints.includes('noArea') && !namedNoArea
       ? [
           {
             label: 'No area',
