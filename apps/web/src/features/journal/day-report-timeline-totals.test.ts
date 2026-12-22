@@ -125,30 +125,6 @@ describe('the card of a task’s name', () => {
     ]);
   });
 
-  it('says the times its row shows aloud only', () => {
-    expect(rowCardOf(reading, 20, areas)).toEqual({
-      title: 'Reading',
-      lines: [],
-      spoken: ['You 20 min', 'Area: Work'],
-    });
-    expect(rowCardOf(task, undefined, areas).spoken).toEqual([
-      'Agents 1 h',
-      'Area: Work',
-    ]);
-  });
-
-  it('leaves out the user’s time where they had none on what agents did, and says so of a glance', () => {
-    const agentsOnly = { ...task, marks: [run('11:00', '11:20')] };
-    expect(rowCardOf(agentsOnly, 0, areas).spoken).toEqual([
-      'Agents 20 min',
-      'Area: Work',
-    ]);
-    expect(rowCardOf(reading, 0, areas).spoken).toEqual([
-      'You under 1 min',
-      'Area: Work',
-    ]);
-  });
-
   it('lists what the time in no area went to, and says no more than its name where the group is one row', () => {
     const row: TimelineRow = {
       label: 'No area',
@@ -187,6 +163,60 @@ describe('the card of a task’s name', () => {
     expect(card.lines).toEqual([
       'Agents worked 30 min while you did something else',
       "Outside the day's tasks",
+    ]);
+  });
+});
+
+describe('the times a card gives only aloud', () => {
+  it('says the times its row shows aloud only', () => {
+    expect(rowCardOf(reading, 20, areas)).toEqual({
+      title: 'Reading',
+      lines: [],
+      spoken: ['You 20 min', 'Area: Work'],
+    });
+    expect(rowCardOf(task, undefined, areas).spoken).toEqual([
+      'Agents 1 h',
+      'Area: Work',
+    ]);
+  });
+
+  it('leaves out the user’s time where they had none on what agents did, and says so of a glance', () => {
+    const agentsOnly = { ...task, marks: [run('11:00', '11:20')] };
+    expect(rowCardOf(agentsOnly, 0, areas).spoken).toEqual([
+      'Agents 20 min',
+      'Area: Work',
+    ]);
+    expect(rowCardOf(reading, 0, areas).spoken).toEqual([
+      'You under 1 min',
+      'Area: Work',
+    ]);
+    const prompted: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      marks: [{ kind: 'prompt', at: at('11:00'), fromPhone: true }],
+    };
+    expect(rowCardOf(prompted, 0, areas).spoken).toEqual(['Area: Work']);
+    expect(areaCardOf('Work', [prompted], 0).spoken).toEqual([]);
+    const { marks: glances, ...undrawn } = reading;
+    const blip = { ...undrawn, marks: [], blips: glances };
+    expect(rowCardOf(blip, 0, areas).spoken).toContain('You under 1 min');
+    expect(areaCardOf('Work', [blip], 0).spoken).toEqual(['You under 1 min']);
+  });
+
+  it('says so where agents ran for less than a minute', () => {
+    const brief: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      marks: [
+        { kind: 'run', start: at('11:00'), end: '2026-10-29T11:00:20+01:00' },
+      ],
+    };
+    expect(rowCardOf(brief, 0, areas).spoken).toEqual([
+      'Agents under 1 min',
+      'Area: Work',
+    ]);
+    expect(areaCardOf('Work', [brief], 0).lines).toEqual([
+      'Agents · under 1 min',
     ]);
   });
 });

@@ -9,6 +9,7 @@
  *
  * A task's card also lists what was in front in the user's time over the
  * whole day, and an area's gives its agents' time and its prompts.
+ * The card of a row that stands for a whole group counts them too.
  */
 
 import { minutesText } from './day-report-format.ts';
@@ -20,17 +21,31 @@ import {
   type TimelineCard,
 } from './day-report-timeline-cards.ts';
 import { type DrawnRow, holdsAgentWork } from './day-report-timeline-rows.ts';
-import { type AgentWork, agentWorkOf } from './day-report-timeline-work.ts';
+import {
+  type AgentWork,
+  agentWorkOf,
+  marksOf,
+} from './day-report-timeline-work.ts';
 
-const promptsText = ({ prompts, phonePrompts }: AgentWork): string =>
-  [
-    prompts === 1 ? '1 prompt' : `${prompts} prompts`,
-    ...(phonePrompts === 0 ? [] : [`${phonePrompts} from the phone`]),
-  ].join(' · ');
+const promptLinesOf = (
+  rows: ReadonlyArray<DrawnRow>,
+): ReadonlyArray<string> => {
+  const { prompts = 0, phonePrompts = 0 } = agentWorkOf(rows) ?? {};
+  return prompts === 0
+    ? []
+    : [
+        [
+          prompts === 1 ? '1 prompt' : `${prompts} prompts`,
+          ...(phonePrompts === 0 ? [] : [`${phonePrompts} from the phone`]),
+        ].join(' · '),
+      ];
+};
 
 /** The agents' work a row or an area holds, or nothing where none ran. */
-const ranIn = (work: AgentWork | undefined): AgentWork | undefined =>
-  work === undefined || work.minutes === 0 ? undefined : work;
+const ranIn = (rows: ReadonlyArray<DrawnRow>): AgentWork | undefined =>
+  marksOf(rows).some((mark) => mark.kind === 'run')
+    ? agentWorkOf(rows)
+    : undefined;
 
 /**
  * How long agents worked while the user did something else, where the user
@@ -43,31 +58,35 @@ const elsewhereMinutesOf = (
   yours === undefined || yours === 0 ? 0 : (agents?.withoutYouMinutes ?? 0);
 
 /**
- * The times the drawing gives beside a name, for the live region. Like the
- * drawing, it leaves out the user's where they had none on what agents did.
+ * The user's time as the live region says it, or nothing where they had none.
+ * A visit too short to count is one, which the drawing leaves out.
  */
-const spokenTimesOf = (
+const spokenYoursOf = (
   yours: number | undefined,
-  agents: AgentWork | undefined,
-): ReadonlyArray<string> => [
-  ...(yours === undefined || (yours === 0 && agents !== undefined)
+  rows: ReadonlyArray<DrawnRow>,
+): ReadonlyArray<string> =>
+  yours === undefined ||
+  (yours === 0 &&
+    !marksOf(rows).some(
+      (mark) => mark.kind === 'screen' || mark.kind === 'focus',
+    ))
     ? []
-    : [`You ${lengthText(yours)}`]),
-  ...(agents === undefined ? [] : [`Agents ${lengthText(agents.minutes)}`]),
-];
+    : [`You ${lengthText(yours)}`];
 
 /**
  * The card of a task's name. `yours` is the user's time on it, which its row
  * leaves out where it is the area's only one. The row's note, which names the
  * threads agents worked in or their project, shows only where what was in
- * front names no thread.
+ * front names no thread. A lone row stands for its whole group, so its card
+ * also counts the prompts.
  */
 export const rowCardOf = (
   row: DrawnRow,
   yours: number | undefined,
   areas: ReadonlyArray<string> | undefined,
+  lone = false,
 ): TimelineCard => {
-  const agents = ranIn(agentWorkOf([row]));
+  const agents = ranIn([row]);
   const elsewhere = elsewhereMinutesOf(yours, agents);
   const namesThreads = (row.inFront ?? []).some(
     ({ kind }) => kind === 'thread',
@@ -80,13 +99,18 @@ export const rowCardOf = (
         : [
             `Agents worked ${minutesText(elsewhere)} while you did something else`,
           ]),
+      ...(lone ? promptLinesOf([row]) : []),
       ...(row.rest === true ? ["Outside the day's tasks"] : []),
       ...(row.note === undefined || namesThreads
         ? []
         : [holdsAgentWork(row) ? `In T3 Code: ${row.note}` : row.note]),
     ],
     ...inFrontListOf(row.inFront, 'On your screen'),
-    spoken: [...spokenTimesOf(yours, agents), ...spokenAreaOf(row, areas)],
+    spoken: [
+      ...spokenYoursOf(yours, [row]),
+      ...(agents === undefined ? [] : [`Agents ${lengthText(agents.minutes)}`]),
+      ...spokenAreaOf(row, areas),
+    ],
   };
 };
 
@@ -96,8 +120,7 @@ export const areaCardOf = (
   rows: ReadonlyArray<DrawnRow>,
   yours: number | undefined,
 ): TimelineCard => {
-  const work = agentWorkOf(rows);
-  const agents = ranIn(work);
+  const agents = ranIn(rows);
   const elsewhere = elsewhereMinutesOf(yours, agents);
   return {
     title: area,
@@ -108,8 +131,8 @@ export const areaCardOf = (
       ...(elsewhere === 0
         ? []
         : [`${minutesText(elsewhere)} of it while you did something else`]),
-      ...(work === undefined || work.prompts === 0 ? [] : [promptsText(work)]),
+      ...promptLinesOf(rows),
     ],
-    spoken: spokenTimesOf(yours, undefined),
+    spoken: spokenYoursOf(yours, rows),
   };
 };

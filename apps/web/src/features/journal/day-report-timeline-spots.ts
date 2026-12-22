@@ -33,6 +33,8 @@ export type SpotRow = {
   readonly walk: ReadonlyArray<Spot>;
   /** The rows of the group the row is in. */
   readonly group: ReadonlyArray<DrawnRow>;
+  /** Whether the group is drawn as the row alone, without a heading. */
+  readonly lone: boolean;
 };
 
 export const spotRowsOf = (
@@ -49,6 +51,7 @@ export const spotRowsOf = (
         ...walkOrderOf(row.marks),
       ],
       group: rows,
+      lone: lone === true,
     }));
   });
 
@@ -63,7 +66,7 @@ export const spotCardOf = (
   if (at === undefined) {
     return;
   }
-  const { row, group } = at;
+  const { row, group, lone } = at;
   const inArea =
     row.area === undefined ? undefined : areaMinutes?.areas.get(row.area);
   if (spot === 'area') {
@@ -74,6 +77,7 @@ export const spotCardOf = (
       row,
       row.total?.minutes ?? (group.length === 1 ? inArea : undefined),
       areas,
+      lone,
     );
   }
   const mark = row.marks[spot];
