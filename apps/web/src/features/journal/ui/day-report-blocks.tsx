@@ -9,7 +9,7 @@
 import { Info, TriangleAlert } from 'lucide-react';
 
 import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
-import { clockOf, clockRange } from '../day-report-format.ts';
+import { clockOf, clockRange, noteLinesOf } from '../day-report-format.ts';
 import type { FallbackBlock } from '../day-report-reader.ts';
 import { tileValueText } from '../day-report-reader.ts';
 import type {
@@ -157,15 +157,25 @@ export const ListView = ({ block }: BlockProps<ListBlock>) => {
 export const TilesView = ({ block }: BlockProps<TilesBlock>) => (
   // biome-ignore lint/a11y/useSemanticElements: a fieldset groups form controls, and these are figures.
   <div aria-label={block.label ?? 'The day in numbers'} role="group">
-    {/* Columns sit a little closer than on Insights, so two figures still fit side by side on a phone. */}
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-6">
+    {/* Columns share the width, so a line of a note rarely wraps, and sit a little closer than on Insights, so two figures still fit side by side on a phone. */}
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-6">
       {block.tiles.map((tile, tileIndex) => (
         <Figure
           // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat, and stored tiles never move.
           key={tileIndex}
           label={tile.label}
           note={
-            tile.note === undefined ? undefined : <RichText text={tile.note} />
+            tile.note === undefined
+              ? undefined
+              : noteLinesOf(tile.note).map((line, lineIndex) => (
+                  <span
+                    className="mt-1 block first-letter:uppercase"
+                    // biome-ignore lint/suspicious/noArrayIndexKey: two lines may read the same, and a stored note never changes.
+                    key={lineIndex}
+                  >
+                    <RichText text={line} />
+                  </span>
+                ))
           }
           value={tileValueText(tile.value)}
         />

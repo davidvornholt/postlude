@@ -5,7 +5,12 @@
  * An instant keeps the offset of the place the day was lived in, so its clock
  * time is read from the instant as written, not converted to the zone of
  * whoever reads the report, and the server and the browser agree on it.
+ *
+ * A figure's note joins what it says with a middle dot, which the page sets
+ * as lines of their own.
  */
+
+import type { RichText, Span } from './schemas/day-report-text.ts';
 
 const minutesPerHour = 60;
 
@@ -85,4 +90,24 @@ export const isoInstantAt = (ms: number, offsetMinutes: number): string => {
     `T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}:00`,
     `${sign}${pad(Math.floor(size / minutesPerHour))}:${pad(size % minutesPerHour)}`,
   ].join('');
+};
+
+const noteSeparator = ' · ';
+
+/** What a figure's note says, each statement on a line of its own. */
+export const noteLinesOf = (note: RichText): ReadonlyArray<RichText> => {
+  const lines: Array<Array<Span>> = [[]];
+  for (const span of note) {
+    const parts: ReadonlyArray<Span> =
+      typeof span === 'string' ? span.split(noteSeparator) : [span];
+    for (const [index, part] of parts.entries()) {
+      if (index > 0) {
+        lines.push([]);
+      }
+      if (part !== '') {
+        lines.at(-1)?.push(part);
+      }
+    }
+  }
+  return lines.filter((line) => line.length > 0);
 };
