@@ -18,6 +18,7 @@ const colorSchemes = ['light', 'dark'] as const;
 /** After August, because in this suite alone the journal starts there. */
 const december = '/calendar?month=2017-12';
 const closedDayRoom = /\/day\/2017-08-19$/u;
+const olderRoom = /\/day\/1990-05-04$/u;
 const septemberFront = /\/calendar\?month=2017-09$/u;
 const wholeYear = /\/calendar\?year=2017$/u;
 const closedDayFront =
@@ -148,6 +149,31 @@ test('a date is picked by its year, month and day, and a year or a month alone g
   ).toBeVisible();
 });
 
+test('a day from before the journal opens and can be written', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openPicker(page);
+  await page.keyboard.type('19900504');
+  await expect(field(page)).toHaveAccessibleDescription(
+    'Friday, May 4, 1990 Before your journal starts',
+  );
+  // Its year joins the others, and its months can be picked.
+  for (const name of ['1990', 'May']) {
+    await expect(
+      panel(page).getByRole('button', { exact: true, name }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  }
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'May 1990' }),
+  ).toBeVisible();
+  await expect(windowOf(page, '1990-05-04')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(olderRoom);
+  await expect(page.getByRole('textbox').first()).toBeEditable();
+});
+
 test('a date that does not exist goes nowhere, and the picker closes on Escape, on a press beside it and when focus leaves it', async ({
   page,
 }) => {
@@ -164,8 +190,10 @@ test('a date that does not exist goes nowhere, and the picker closes on Escape, 
   }
   await page.keyboard.press('Enter');
   await expect(panel(page)).toBeVisible();
-  await field(page).fill('0001-01-01');
-  await expect(panel(page).getByText('Your journal starts in')).toBeVisible();
+  await field(page).fill('0000-01-01');
+  await expect(
+    panel(page).getByText('Write the date like 2025-03-17.'),
+  ).toBeVisible();
   // A pasted date replaces another whole, also with space around it.
   for (const pasted of [' 2017-08-19 ', '20170819', '2017/8/19']) {
     await field(page).fill('2017-09-20');
