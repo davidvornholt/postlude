@@ -148,7 +148,9 @@ const FrontDay = ({
         {...destination}
         aria-current={isCurrent ? 'date' : undefined}
         aria-label={dayName(date, day, today)}
-        className={`group block ${focusRingClass}`}
+        // The foot stays over the lower windows from a tablet up, so a window
+        // that takes focus is scrolled clear of it.
+        className={`group block sm:scroll-mb-40 ${focusRingClass}`}
         onBlur={() => onPoint(undefined)}
         onClick={(event) => {
           if (opensHere(event)) {
@@ -164,7 +166,7 @@ const FrontDay = ({
           className={[
             'w-full outline-offset-4',
             isMarked
-              ? 'outline-2 outline-ink'
+              ? 'outline-2 outline-ink group-focus-visible:outline-none'
               : 'group-hover:outline-2 group-hover:outline-ink-muted',
             inMonth ? '' : 'opacity-50',
             isNamed ? roomTransitionClass : '',
