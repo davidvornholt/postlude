@@ -96,15 +96,19 @@ const readBack = (
 };
 
 /** The date's letters that are still to be typed stand after the text. */
-const Mask = ({ text }: { readonly text: string }) => (
-  <span
-    aria-hidden="true"
-    className="pointer-events-none absolute inset-0 whitespace-pre text-ink-faint"
-  >
-    <span className="invisible">{text}</span>
-    {text.includes('.') ? '' : typedDatePattern.slice(text.length)}
-  </span>
-);
+const Mask = ({ text }: { readonly text: string }) => {
+  const missing = text.includes('.') ? '' : typedDatePattern.slice(text.length);
+  // Without it, a long text pasted by mistake would widen the page here.
+  return missing === '' ? null : (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 whitespace-pre text-ink-faint"
+    >
+      <span className="invisible">{text}</span>
+      {missing}
+    </span>
+  );
+};
 
 const takingBack = /^(?:delete|history)/u;
 

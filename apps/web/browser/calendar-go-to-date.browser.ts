@@ -212,6 +212,11 @@ test('on a phone the picker fits the screen and leaves the keyboard away until t
   // A touch screen's keyboard would cover the choices.
   await expect(isMobile ? panel(page) : field(page)).toBeFocused();
   expect(await scrollsSideways(page)).toBe(false);
+  // Nor does a long text pasted by mistake widen the page.
+  await field(page).fill('1'.repeat(80));
+  await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
+  expect(await scrollsSideways(page)).toBe(false);
+  await field(page).fill('');
   await panel(page).getByRole('button', { name: 'Aug' }).click();
   await panel(page)
     .getByRole('link', { name: `Show ${journalDateLabel(closedDay)}` })
