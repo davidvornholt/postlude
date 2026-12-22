@@ -69,12 +69,18 @@ const spanOf = (metrics: DayMetrics): SampleSpan => {
 const rowsOf = (timeline: TimelineBlock): ReadonlyArray<TimelineRow> =>
   timeline.groups.flatMap((group) => group.rows);
 
-/** Every agent's run, each a thread of its own. */
+/** Every agent's run. */
 const runsOf = (timeline: TimelineBlock) =>
   rowsOf(timeline).flatMap((row) =>
     row.marks.flatMap((mark: TimelineMark) =>
       mark.kind === 'run'
-        ? [{ start: Date.parse(mark.start), end: Date.parse(mark.end) }]
+        ? [
+            {
+              start: Date.parse(mark.start),
+              end: Date.parse(mark.end),
+              threads: mark.threads ?? [],
+            },
+          ]
         : [],
     ),
   );
@@ -110,6 +116,7 @@ const promptsOf = (timeline: TimelineBlock) => {
     .flatMap((mark) => (mark.kind === 'prompt' ? [mark] : []));
   return {
     count: prompts.length,
+    threads: new Set(prompts.map(({ thread }) => thread)).size,
     fromPhone: prompts.filter((prompt) => prompt.fromPhone === true).length,
   };
 };
@@ -120,6 +127,7 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
   const runMinutes = Math.round(
     runs.reduce((sum, { start, end }) => sum + end - start, 0) / minuteMs,
   );
+  const threadCount = new Set(runs.flatMap(({ threads }) => threads)).size;
   const prompts = promptsOf(timeline);
   return {
     kind: 'tiles',
@@ -128,14 +136,14 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
         label: 'Agent time',
         value: { minutes: agents?.minutes ?? 0 },
         note: [
-          `${minutesText(agents?.withoutYouMinutes ?? 0)} without you at the screen · ${minutesText(runMinutes)} across ${runs.length} threads · up to ${peakOf(runs)} at once`,
+          `${minutesText(agents?.withoutYouMinutes ?? 0)} without you at the screen · ${minutesText(runMinutes)} across ${threadCount} threads · up to ${peakOf(runs)} at once`,
         ],
       },
       {
         label: 'Prompts',
         value: { count: prompts.count },
         note: [
-          `In ${runs.length} threads · ${prompts.fromPhone} from the phone`,
+          `In ${prompts.threads} threads · ${prompts.fromPhone} from the phone`,
         ],
       },
       { label: 'Appointments', value: minutes(metrics.appointmentMinutes) },

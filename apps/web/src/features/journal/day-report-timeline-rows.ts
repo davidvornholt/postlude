@@ -69,8 +69,19 @@ const isBlip = (mark: TimelineMark): boolean =>
 const isEmpty = (row: TimelineRow): boolean =>
   row.marks.length === 0 && (row.total?.minutes ?? 0) === 0;
 
+/**
+ * A row as the drawing shows it, with the stretches it leaves out for being
+ * too short, which still count in what the row adds up to.
+ */
+export type DrawnRow = TimelineRow & {
+  readonly blips?: ReadonlyArray<TimelineMark>;
+};
+
 /** A group as the drawing shows it. A lone one is its only row, named by the group's title, without a heading. */
-export type DrawnGroup = TimelineGroup & { readonly lone?: true };
+export type DrawnGroup = Omit<TimelineGroup, 'rows'> & {
+  readonly rows: ReadonlyArray<DrawnRow>;
+  readonly lone?: true;
+};
 
 /**
  * A group drawn as its only row where that row is the time no other row
@@ -78,7 +89,7 @@ export type DrawnGroup = TimelineGroup & { readonly lone?: true };
  * of its own, so it takes the area's time, which no heading gives now.
  */
 const joinedWithTitle = (
-  group: TimelineGroup,
+  group: DrawnGroup,
   areaMinutes: AreaMinutes | undefined,
 ): DrawnGroup => {
   const [row, ...others] = group.rows;
@@ -119,7 +130,11 @@ export const drawnGroupsOf = (
   block.groups.flatMap((group, groupIndex) => {
     const rows = group.rows.flatMap((row) => {
       const drawn = row.marks.some(isBlip)
-        ? { ...row, marks: row.marks.filter((mark) => !isBlip(mark)) }
+        ? {
+            ...row,
+            marks: row.marks.filter((mark) => !isBlip(mark)),
+            blips: row.marks.filter(isBlip),
+          }
         : row;
       return isEmpty(drawn) || isLonePart(drawn) ? [] : [drawn];
     });
@@ -151,6 +166,23 @@ export const holdsAgentWork = (row: TimelineRow): boolean =>
  */
 export const isTaskRow = (row: TimelineRow): boolean =>
   row.area !== undefined || row.inFront !== undefined || holdsAgentWork(row);
+
+/**
+ * The rows that give the day's own totals, such as its screen time: those of
+ * the first group with one. A task's total is only the task's, so a task that
+ * happens to share the name of a figure isn't among them.
+ */
+export const dayTotalsOf = (
+  block: TimelineBlock,
+): ReadonlyArray<{ readonly label: string; readonly minutes: number }> =>
+  (block.groups[0]?.rows ?? []).flatMap((row) =>
+    row.area === undefined &&
+    !holdsAgentWork(row) &&
+    row.total !== undefined &&
+    row.total.minutes > 0
+      ? [{ label: row.label, minutes: row.total.minutes }]
+      : [],
+  );
 
 /** A row's marks by lane: the user's own time and the rest on top, agents' work below. */
 export type WorkLanes = {

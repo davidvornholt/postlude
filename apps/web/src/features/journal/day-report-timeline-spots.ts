@@ -15,9 +15,12 @@ import {
   middleOf,
   walkOrderOf,
 } from './day-report-timeline-layout.ts';
-import { type DrawnGroup, isTaskRow } from './day-report-timeline-rows.ts';
+import {
+  type DrawnGroup,
+  type DrawnRow,
+  isTaskRow,
+} from './day-report-timeline-rows.ts';
 import { areaCardOf, rowCardOf } from './day-report-timeline-totals.ts';
-import type { TimelineRow } from './schemas/day-report-timeline.ts';
 
 /** A mark by its place in its row, or the name of the row or of its area. */
 export type Spot = number | 'row' | 'area';
@@ -26,10 +29,10 @@ export type SpotAt = { readonly row: number; readonly spot: Spot };
 
 /** A drawn row with its spots in the order the arrow keys walk them. */
 export type SpotRow = {
-  readonly row: TimelineRow;
+  readonly row: DrawnRow;
   readonly walk: ReadonlyArray<Spot>;
   /** The rows of the group the row is in. */
-  readonly group: ReadonlyArray<TimelineRow>;
+  readonly group: ReadonlyArray<DrawnRow>;
 };
 
 export const spotRowsOf = (

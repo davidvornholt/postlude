@@ -55,6 +55,22 @@ describe('the arrangement of a report', () => {
     expect(drawnWith(screen)).toEqual([screenTime, agentTime]);
   });
 
+  it('keeps a figure whose name a task shares, or whose total is zero', () => {
+    const named = { label: 'Screen time', total: { minutes: 45 }, marks: [] };
+    for (const groups of [
+      [
+        { title: 'The day', rows: [{ label: 'Moments', marks: [] }] },
+        { title: 'Work', rows: [{ ...named, area: 'Work' }] },
+      ],
+      [{ title: 'Work', rows: [{ ...named, area: 'Work' }] }],
+      [{ title: 'The day', rows: [{ ...named, total: { minutes: 0 } }] }],
+    ]) {
+      expect(arrangedBlocks([tiles, { ...timeline, groups }])).toEqual([
+        { ...timeline, groups, figures: tiles } as ReadBlock,
+      ]);
+    }
+  });
+
   it('leaves out the figures where the rows give all of them', () => {
     const rows: ReadonlyArray<TimelineRow> = tiles.tiles.map(({ label }) => ({
       label,

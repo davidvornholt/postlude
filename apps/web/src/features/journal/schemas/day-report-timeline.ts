@@ -40,7 +40,7 @@ const appsPerMark = 12;
 const projectsPerMark = 8;
 const threadsPerMark = 8;
 const windowsPerMark = 3;
-/** Five entries and one for the rest, which fit in a card beside another list. */
+/** Five entries and one for the rest. */
 const inFrontPerList = 6;
 const pullRequestsPerRun = 40;
 const marksPerRow = 2000;

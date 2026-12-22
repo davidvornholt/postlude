@@ -67,7 +67,7 @@ describe('the rows drawn', () => {
           { title: 'Blips', rows: [{ label: 'Screen', marks: [blip] }] },
         ],
       }),
-    ).toEqual([{ title: 'Day', rows: [screen, code] }]);
+    ).toEqual([{ title: 'Day', rows: [{ ...screen, blips: [blip] }, code] }]);
   });
 
   it('keeps a task whose stretches have no whole minute each but whose total does, so its area’s rows still add up', () => {
@@ -89,7 +89,12 @@ describe('the rows drawn', () => {
         ...withAreas,
         groups: [{ title: 'Work', rows: [glance, task] }],
       }),
-    ).toEqual([{ title: 'Work', rows: [{ ...glance, marks: [] }, task] }]);
+    ).toEqual([
+      {
+        title: 'Work',
+        rows: [{ ...glance, marks: [], blips: glance.marks }, task],
+      },
+    ]);
   });
 
   it('draws a group whose only row says nothing its title doesn’t as one row with the title for a name, except the first', () => {

@@ -6,10 +6,10 @@
  * Agent time is the time at least one agent was running, so agents that ran
  * side by side count once, as in the report's own agent time. The user's time
  * is their stretches as the drawing shows them, which join switches away of
- * under two minutes.
+ * under two minutes, and those too short to draw.
  */
 
-import type { TimelineRow } from './schemas/day-report-timeline.ts';
+import type { DrawnRow } from './day-report-timeline-rows.ts';
 
 const millisecondsPerMinute = 60_000;
 
@@ -64,9 +64,9 @@ const sharedLengthOf = (
 
 /** The agents' work in rows, or nothing where no agent ran and no prompt was sent. */
 export const agentWorkOf = (
-  rows: ReadonlyArray<TimelineRow>,
+  rows: ReadonlyArray<DrawnRow>,
 ): AgentWork | undefined => {
-  const marks = rows.flatMap((row) => row.marks);
+  const marks = rows.flatMap((row) => [...row.marks, ...(row.blips ?? [])]);
   const spansOf = (kind: 'run' | 'screen') =>
     joined(
       marks.flatMap((mark) =>

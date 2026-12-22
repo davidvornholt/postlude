@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-
+import { drawnGroupsOf } from './day-report-timeline-rows.ts';
 import {
   firstSpotOf,
   movedBy,
@@ -116,6 +116,42 @@ describe('the walk of the arrow keys', () => {
 });
 
 describe('the card of a spot', () => {
+  it('counts visits too short to draw as the user’s, so agents that ran only then didn’t run while they did something else', () => {
+    const during = (clock: string) => ({
+      start: at(clock),
+      end: `2026-10-29T${clock}:20+01:00`,
+    });
+    const clocks = ['09:00', '10:00', '11:00'];
+    const visited: TimelineRow = {
+      label: 'Invoice',
+      area: 'Work',
+      total: { minutes: 1 },
+      marks: clocks.flatMap((clock) => [
+        { kind: 'screen' as const, minutes: 0, ...during(clock) },
+        { kind: 'run' as const, ...during(clock) },
+      ]),
+    };
+    const drawn = spotRowsOf(
+      drawnGroupsOf({
+        kind: 'timeline',
+        heading: 'Timeline',
+        areas,
+        groups: [{ title: 'Work', rows: [visited, task] }],
+      }),
+      areas,
+    );
+    const linesAt = (spot: 'row' | 'area') =>
+      spotCardOf(drawn, { row: 0, spot }, areas, {
+        areas: new Map([['Work', 61]]),
+        noArea: 0,
+      })?.lines;
+    expect(linesAt('row')).toEqual([]);
+    expect(linesAt('area')).toEqual([
+      'Agents · 1 h 1 min',
+      '1 h of it while you did something else',
+    ]);
+  });
+
   const minutes = { areas: new Map([['Work', 61]]), noArea: 0 };
 
   it('is that of the mark, of the task, or of its area', () => {

@@ -196,7 +196,7 @@ const blockWords = (block: ReadBlock): ReadonlyArray<string> => {
  * The version of what `reportPlainText` takes from a report. Raise it when
  * that changes, and the journal migration writes the stored text again.
  */
-export const reportTextVersion = 2;
+export const reportTextVersion = 3;
 
 const pullRequestWords = (pullRequest: {
   readonly repository: string;
@@ -237,7 +237,12 @@ const markWords = (mark: TimelineMark): ReadonlyArray<string> => {
         ...inFrontWords(mark.inFront),
       ];
     case 'run':
-      return (mark.pullRequests ?? []).flatMap(pullRequestWords);
+      return [
+        ...(mark.threads ?? []),
+        ...(mark.pullRequests ?? []).flatMap(pullRequestWords),
+      ];
+    case 'prompt':
+      return [mark.thread ?? ''];
     case 'appointment':
       return [mark.title];
     case 'pullRequest':
