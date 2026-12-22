@@ -6,7 +6,7 @@
  * made up.
  */
 
-import { clockOf, minutesText, offsetMinutesOf } from '../day-report-format.ts';
+import { minutesText, offsetMinutesOf } from '../day-report-format.ts';
 import {
   sentMailTable,
   sourcesSection,
@@ -121,22 +121,9 @@ const tilesOf = (metrics: DayMetrics, timeline: TimelineBlock): ReportBlock => {
     runs.reduce((sum, { start, end }) => sum + end - start, 0) / minuteMs,
   );
   const prompts = promptsOf(timeline);
-  const t3Minutes = t3MinutesOf(timeline);
-  const { firstActivityAt, lastActivityAt } = metrics;
   return {
     kind: 'tiles',
     tiles: [
-      {
-        label: 'Screen time',
-        value: minutes(metrics.activeMinutes),
-        ...(firstActivityAt === null || lastActivityAt === null
-          ? {}
-          : {
-              note: [
-                `From ${clockOf(firstActivityAt)} to ${clockOf(lastActivityAt)}${t3Minutes === 0 ? '' : ` · ${minutesText(t3Minutes)} in T3 Code`}`,
-              ],
-            }),
-      },
       {
         label: 'Agent time',
         value: { minutes: agents?.minutes ?? 0 },
@@ -234,35 +221,50 @@ const pullRequestsSection = (
       ];
 
 /** What /wrap counts that has no place on the timeline. */
-const factsSection: ReportBlock = {
-  kind: 'section',
-  heading: 'How the day went',
-  blocks: [
-    {
-      kind: 'facts',
-      items: [
-        {
-          term: 'Output',
-          details: [
-            ['3 tasks marked done in Super Productivity.'],
-            ['4 threads settled in T3 Code.'],
-          ],
-        },
-        {
-          term: 'Direction',
-          details: [['2 of 3 tasks due on the day were done by its end.']],
-        },
-        {
-          term: 'Efficiency',
-          details: [
-            [
-              'From an agent finishing to your next prompt in that thread: a median of 6 min over 9 replies.',
+const factsSection = (timeline: TimelineBlock): ReportBlock => {
+  const t3Minutes = t3MinutesOf(timeline);
+  return {
+    kind: 'section',
+    heading: 'How the day went',
+    blocks: [
+      {
+        kind: 'facts',
+        items: [
+          {
+            term: 'Output',
+            details: [
+              ['3 tasks marked done in Super Productivity.'],
+              ['4 threads settled in T3 Code.'],
             ],
-          ],
-        },
-      ],
-    },
-  ],
+          },
+          ...(t3Minutes === 0
+            ? []
+            : [
+                {
+                  term: 'Steering',
+                  details: [
+                    [
+                      `${minutesText(t3Minutes)} of your screen time was in T3 Code.`,
+                    ],
+                  ],
+                },
+              ]),
+          {
+            term: 'Direction',
+            details: [['2 of 3 tasks due on the day were done by its end.']],
+          },
+          {
+            term: 'Efficiency',
+            details: [
+              [
+                'From an agent finishing to your next prompt in that thread: a median of 6 min over 9 replies.',
+              ],
+            ],
+          },
+        ],
+      },
+    ],
+  };
 };
 
 /** The sample report for a day of sample metrics, the same every time for the same day. */
@@ -301,7 +303,7 @@ export const sampleReportDocument = (metrics: DayMetrics): ReportDocument => {
       },
       tilesOf(metrics, timeline),
       timeline,
-      factsSection,
+      factsSection(timeline),
       ...appointmentsSection(timeline),
       ...pullRequestsSection(landed),
       ...sentMailTable(metrics),

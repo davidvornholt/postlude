@@ -54,7 +54,7 @@ describe('the sample report', () => {
         );
         const screen = timeline?.groups
           .flatMap((group) => group.rows)
-          .find((row) => row.label === 'Screen');
+          .find((row) => row.label === 'Screen time');
         return {
           day: metrics.day,
           active: metrics.activeMinutes,

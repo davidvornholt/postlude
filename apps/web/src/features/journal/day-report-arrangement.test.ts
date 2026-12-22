@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'bun:test';
 
-import { arrangedBlocks } from './day-report-arrangement.ts';
+import {
+  arrangedBlocks,
+  type TimelineWithFigures,
+} from './day-report-arrangement.ts';
 import type { ReadBlock } from './day-report-reader.ts';
+import type { TilesBlock } from './schemas/day-report-blocks.ts';
+import type {
+  TimelineBlock,
+  TimelineRow,
+} from './schemas/day-report-timeline.ts';
 
 const opening: ReadBlock = { kind: 'paragraph', text: ['A quiet day.'] };
-const tiles: ReadBlock = {
+const tiles: TilesBlock = {
   kind: 'tiles',
-  tiles: [{ label: 'Screen time', value: { minutes: 60 } }],
+  tiles: [
+    { label: 'Screen time', value: { minutes: 60 } },
+    { label: 'Agent time', value: { minutes: 90 } },
+  ],
 };
 const parts: ReadBlock = {
   kind: 'section',
   heading: 'The day in parts',
   blocks: [],
 };
-const timeline: ReadBlock = {
+const timeline: TimelineBlock = {
   kind: 'timeline',
   heading: 'Timeline',
   groups: [],
@@ -28,6 +39,30 @@ describe('the arrangement of a report', () => {
       together,
     ]);
     expect(arrangedBlocks([timeline, parts, tiles])).toEqual([together, parts]);
+  });
+
+  it('leaves out a figure that a row of the timeline gives', () => {
+    const screen = { label: 'Screen time', marks: [] };
+    const drawnWith = (row: TimelineRow) =>
+      arrangedBlocks([
+        tiles,
+        { ...timeline, groups: [{ title: 'The day', rows: [row] }] },
+      ]).flatMap((block) => (block as TimelineWithFigures).figures?.tiles);
+    const [screenTime, agentTime] = tiles.tiles;
+    expect(drawnWith({ ...screen, total: { minutes: 60 } })).toEqual([
+      agentTime,
+    ]);
+    expect(drawnWith(screen)).toEqual([screenTime, agentTime]);
+  });
+
+  it('leaves out the figures where the rows give all of them', () => {
+    const rows: ReadonlyArray<TimelineRow> = tiles.tiles.map(({ label }) => ({
+      label,
+      total: { minutes: 60 },
+      marks: [],
+    }));
+    const full = { ...timeline, groups: [{ title: 'The day', rows }] };
+    expect(arrangedBlocks([tiles, full])).toEqual([full]);
   });
 
   it('leaves a report as it is without both of them beside each other', () => {

@@ -222,5 +222,5 @@ export const screenRowOf = (
     cursor = start + minutes * minuteMs;
     return markOf({ ...stretch, minutes }, at(start), at(cursor));
   });
-  return { label: 'Screen', total: { minutes: minutesOf(marks) }, marks };
+  return { label: 'Screen time', total: { minutes: minutesOf(marks) }, marks };
 };
