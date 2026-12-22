@@ -96,18 +96,15 @@ type MarkdownEditorProps = {
 const writingAreaClass = 'cursor-text scroll-mt-24 whitespace-pre-wrap!';
 
 /**
- * The type a size is written in. The evening is the day's own text and is set
- * a step larger, with room between its lines; the morning's notes are a few
- * lines beside it.
+ * The type of the writing. The morning's notes and the evening are set alike,
+ * because a small step between them reads as a mistake, and the evening already
+ * stands out by the room it is given.
  */
-const typeClass = {
-  entry: 'text-xl leading-8',
-  notes: 'text-lg leading-7',
-} as const;
+const typeClass = 'text-xl leading-8';
 
 const sizeClass = {
-  entry: `min-h-96 ${typeClass.entry}`,
-  notes: `min-h-28 ${typeClass.notes}`,
+  entry: 'min-h-96',
+  notes: 'min-h-32',
 } as const;
 
 /** Set over the first line of the area, in the type that line is written in. */
@@ -161,14 +158,12 @@ const WritingPrompt = ({
   id,
   initialMarkdown,
   proseClass,
-  size,
   text,
 }: {
   readonly editor: Editor | null;
   readonly id: string;
   readonly initialMarkdown: string;
   readonly proseClass: string;
-  readonly size: keyof typeof typeClass;
   readonly text: string;
 }) => {
   const blank = useEditorState({
@@ -181,7 +176,7 @@ const WritingPrompt = ({
   return blank ? (
     <p
       aria-hidden="true"
-      className={[proseClass, promptClass, typeClass[size]].join(' ')}
+      className={[proseClass, promptClass, typeClass].join(' ')}
       id={id}
     >
       {text}
@@ -209,7 +204,12 @@ export const MarkdownEditor = ({
   size,
   focusHandle,
 }: MarkdownEditorProps) => {
-  const areaClass = [proseClass, writingAreaClass, sizeClass[size]].join(' ');
+  const areaClass = [
+    proseClass,
+    writingAreaClass,
+    typeClass,
+    sizeClass[size],
+  ].join(' ');
   const promptId = useId();
   const changedRef = useRef(onChange);
   const leftRef = useRef(onLeave);
@@ -292,7 +292,6 @@ export const MarkdownEditor = ({
       id={promptId}
       initialMarkdown={initialMarkdown}
       proseClass={proseClass}
-      size={size}
       text={placeholder}
     />
   );
