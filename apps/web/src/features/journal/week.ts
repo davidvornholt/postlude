@@ -46,27 +46,23 @@ export const weekDatesOf = (date: JournalDate): ReadonlyArray<JournalDate> => {
 
 /**
  * Where a step of one week from `date` lands, or undefined when no week lies
- * there. It lands on the same weekday. No step leads past today: where the
- * same weekday has not begun, the step lands on today instead, and the week
- * that holds today has no next week at all.
+ * there. It lands on the same weekday, except that a step into today's week
+ * lands on today where that weekday has not begun.
  */
 export const weekStepOf = (
   date: JournalDate,
   direction: -1 | 1,
   today: JournalDate,
 ): JournalDate | undefined => {
-  if (direction < 0) {
-    if (daysBetweenJournalDates(earliestJournalDate, date) < daysPerWeek) {
-      return;
-    }
-    const back = shiftJournalDate(date, -daysPerWeek);
-    return back > today ? today : back;
-  }
-  if (date >= today || weekStartOf(date) === weekStartOf(today)) {
+  const daysLeft =
+    direction < 0
+      ? daysBetweenJournalDates(earliestJournalDate, date)
+      : daysBetweenJournalDates(date, latestJournalDate);
+  if (daysLeft < daysPerWeek) {
     return;
   }
-  // Today is in a later week, so it is at most the same weekday a week on.
-  return daysBetweenJournalDates(date, today) < daysPerWeek
+  const step = shiftJournalDate(date, direction * daysPerWeek);
+  return step > today && weekStartOf(step) === weekStartOf(today)
     ? today
-    : shiftJournalDate(date, daysPerWeek);
+    : step;
 };
