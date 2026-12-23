@@ -100,7 +100,7 @@ test('the week’s windows, its steps and Back and Forward keep the app and put 
   page,
 }) => {
   // Last week, from its Tuesday: the steps walk back two weeks and forward to
-  // today's week.
+  // the week after today's.
   const { monday, tuesday } = weekBack(1);
   await openDay(page, tuesday);
   await expect(appShell(page)).not.toBeFocused();
@@ -132,12 +132,14 @@ test('the week’s windows, its steps and Back and Forward keep the app and put 
   await page.keyboard.press('Enter');
   await expectDay(page, monday, stepAhead);
 
-  // The week that holds today has none after it. The step that was pressed
-  // is gone with that, so focus goes to the page.
+  // The steps go on through today's week into the weeks ahead, and back.
   const thisMonday = shiftJournalDate(monday, daysPerWeek);
   await page.keyboard.press('Enter');
-  await expectDay(page, thisMonday);
-  await expect(stepAhead).toHaveAttribute('aria-disabled', 'true');
+  await expectDay(page, thisMonday, stepAhead);
+  await page.keyboard.press('Enter');
+  await expectDay(page, shiftJournalDate(thisMonday, daysPerWeek), stepAhead);
+  await follow(page, stepBack);
+  await expectDay(page, thisMonday, stepBack);
   // Today keeps its plain address.
   const today = journalToday();
   if (today !== thisMonday) {

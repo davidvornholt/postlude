@@ -162,16 +162,14 @@ it('names the days by their dates alone when the week could not be read', async 
 });
 
 /*
- * A step of a week lands on the same weekday and never past today: the week
- * that holds today has no next week, and its step says so instead of leaving.
+ * A step of a week lands on the same weekday, also in the weeks ahead, which
+ * can be written too.
  */
-it('steps a week back from today and offers no week ahead', async () => {
+it('steps a week back and a week on from today', async () => {
   const html = await renderDay(entryOn());
-  const next = weekStep(html, 'Next week');
 
   expect(weekStep(html, 'Previous week')).toContain('href="/day/2026-08-19"');
-  expect(next).toContain('aria-disabled="true"');
-  expect(next).not.toContain('href=');
+  expect(weekStep(html, 'Next week')).toContain('href="/day/2026-09-02"');
 });
 
 it('steps from an earlier week to the same weekday of the next, or to today where that day has not begun', async () => {
@@ -201,7 +199,7 @@ it('labels a future day and keeps its dated address', async () => {
     'href="/"',
   );
   expect(weekStep(floor, 'Previous week')).toContain('href="/day/2026-08-20"');
-  expect(weekStep(floor, 'Next week')).toContain('aria-disabled="true"');
+  expect(weekStep(floor, 'Next week')).toContain('href="/day/2026-09-03"');
 });
 
 it('dims the previous-week step at the start of the journal calendar', async () => {

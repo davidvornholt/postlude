@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test('the week above today names its days, marks today and has no week ahead, in light and dark mode', async ({
+test('the week above today names its days, marks today and steps a week either way, in light and dark mode', async ({
   page,
 }) => {
   const today = journalToday();
@@ -72,13 +72,14 @@ test('the week above today names its days, marks today and has no week ahead, in
       ).toHaveAttribute('href', pathOf(date));
     }
     await expect(week.getByRole('link')).toHaveCount(daysPerWeek + 2);
-    // A week back is one press; today's week has none ahead of it.
+    // A week back is one press, and so is a week on.
     await expect(
       week.getByRole('link', { name: 'Previous week' }),
     ).toHaveAttribute('href', pathOf(shiftJournalDate(today, -daysPerWeek)));
-    const ahead = week.getByRole('link', { name: 'Next week' });
-    await expect(ahead).toHaveAttribute('aria-disabled', 'true');
-    await expect(ahead).not.toHaveAttribute('href');
+    await expect(week.getByRole('link', { name: 'Next week' })).toHaveAttribute(
+      'href',
+      pathOf(shiftJournalDate(today, daysPerWeek)),
+    );
     await scan(page);
   }
 });
@@ -142,16 +143,19 @@ test('on a phone the week keeps to the screen, still names today and opens a day
   expect(await scrollsSideways(page)).toBe(false);
   await scan(page);
 
-  // Next week rather than tomorrow, which is in another week on a Sunday.
-  const monday = shiftJournalDate(mondayFirst(today), daysPerWeek);
-  const tuesday = shiftJournalDate(monday, 1);
-  await openDay(page, monday);
+  // The way to tomorrow on a Sunday: a week on, then a day of that week.
+  const weekOn = shiftJournalDate(today, daysPerWeek);
+  const nextMonday = mondayFirst(weekOn);
+  const dayAhead =
+    weekOn === nextMonday ? shiftJournalDate(nextMonday, 1) : nextMonday;
+  await week.getByRole('link', { name: 'Next week' }).click();
+  await expect(page).toHaveURL(pathOf(weekOn));
   await week
-    .getByRole('link', { name: windowNameOf(tuesday, 'not begun yet') })
+    .getByRole('link', { name: windowNameOf(dayAhead, 'not begun yet') })
     .click();
-  await expect(page).toHaveURL(pathOf(tuesday));
+  await expect(page).toHaveURL(pathOf(dayAhead));
   await expect(
-    page.getByRole('heading', { level: 1, name: headingOf(tuesday) }),
+    page.getByRole('heading', { level: 1, name: headingOf(dayAhead) }),
   ).toBeVisible();
   await scan(page);
 });

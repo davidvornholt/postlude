@@ -1,6 +1,10 @@
 import { expect, it } from 'bun:test';
 
-import { earliestJournalDate, latestJournalDate } from './journal-day.ts';
+import {
+  earliestJournalDate,
+  latestJournalDate,
+  shiftJournalDate,
+} from './journal-day.ts';
 import { weekDatesOf, weekStepOf } from './week.ts';
 
 const today = '2026-08-26';
@@ -51,29 +55,33 @@ it('steps a week on to the same weekday while that day has begun', () => {
 });
 
 /*
- * No step leads past today. From the week before today's, a weekday that has
- * not come yet in today's week lands on today instead, so the next week is
- * still reachable from every day of the week before it.
+ * Today is what one comes back to its week for, so a step into that week never
+ * lands on one of its days ahead, from either side.
  */
-it('lands on today where the same weekday of the next week has not begun', () => {
+it("lands on today where the same weekday of today's week has not begun", () => {
   expect(weekStepOf('2026-08-21', 1, today)).toBe(today);
   expect(weekStepOf('2026-08-23', 1, today)).toBe(today);
+  expect(weekStepOf('2026-09-03', -1, today)).toBe(today);
+  expect(weekStepOf('2026-09-01', -1, today)).toBe('2026-08-25');
 });
 
-it('has no next week from the week that holds today, or from a day ahead of it', () => {
-  expect(weekStepOf(today, 1, today)).toBeUndefined();
-  expect(weekStepOf('2026-08-24', 1, today)).toBeUndefined();
-  expect(weekStepOf('2026-08-27', 1, today)).toBeUndefined();
-  expect(weekStepOf('2026-09-30', 1, today)).toBeUndefined();
-});
-
-/*
- * A day ahead of today is reached by its address or the keyboard. A step back
- * from it never lands on another day that has not begun.
- */
-it('steps back from a day ahead to the same weekday, or to today where that is ahead too', () => {
+it("steps on from today's week and through the weeks ahead to the same weekday", () => {
+  expect(weekStepOf(today, 1, today)).toBe('2026-09-02');
+  expect(weekStepOf('2026-08-24', 1, today)).toBe('2026-08-31');
+  expect(weekStepOf('2026-08-27', 1, today)).toBe('2026-09-03');
+  expect(weekStepOf('2026-09-30', 1, today)).toBe('2026-10-07');
+  expect(weekStepOf('2026-09-30', -1, today)).toBe('2026-09-23');
   expect(weekStepOf('2026-08-27', -1, today)).toBe('2026-08-20');
-  expect(weekStepOf('2026-09-30', -1, today)).toBe(today);
+});
+
+it('has no next week within the last seven days of the journal calendar', () => {
+  const lastWithNext = shiftJournalDate(latestJournalDate, -7);
+
+  expect(weekStepOf(latestJournalDate, 1, today)).toBeUndefined();
+  expect(
+    weekStepOf(shiftJournalDate(lastWithNext, 1), 1, today),
+  ).toBeUndefined();
+  expect(weekStepOf(lastWithNext, 1, today)).toBe(latestJournalDate);
 });
 
 it('has no previous week within the first seven days of the journal calendar', () => {
