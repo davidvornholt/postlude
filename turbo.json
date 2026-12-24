@@ -8,7 +8,7 @@
       "outputs": ["dist/**"]
     },
     "check-types": {
-      "dependsOn": ["build", "^build"],
+      "dependsOn": ["build", "^build", "transit"],
       "outputs": []
     },
     "dev": {
@@ -23,10 +23,17 @@
       "outputs": []
     },
     "test": {
+      "dependsOn": ["transit"],
       // Turbo's strict env mode hides undeclared variables, and the database
       // tests need CI's DATABASE_URL.
       "env": ["DATABASE_URL"],
       "outputs": []
+    },
+    // No package defines a transit script. Depending on it makes a task's hash
+    // cover the files of every workspace package its package depends on, so a
+    // change there reruns the task in its dependents instead of replaying it.
+    "transit": {
+      "dependsOn": ["^transit"]
     },
     "test:browser": {
       "dependsOn": ["build"],
