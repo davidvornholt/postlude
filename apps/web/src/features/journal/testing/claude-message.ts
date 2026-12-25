@@ -21,7 +21,7 @@ export const text = (value: string): Block => ({
 export const reply = ({
   content,
   stopReason = 'end_turn',
-  model = 'claude-opus-5-5',
+  model = 'claude-opus-5-6',
 }: {
   readonly content: ReadonlyArray<Block>;
   readonly stopReason?: Anthropic.Beta.BetaStopReason;

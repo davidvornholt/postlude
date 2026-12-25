@@ -1,5 +1,5 @@
 /**
- * Writes the agent note and the day in brief with Claude Opus 5.5 through the
+ * Writes the agent note and the day in brief with Claude Opus 5.6 through the
  * Claude API, both in one answer.
  *
  * The endpoint is fixed here rather than taken from the environment, so a
@@ -30,17 +30,18 @@ import {
   type AgentNoteInput,
 } from './agent-note-generator.ts';
 
-const requestedModel = 'claude-opus-5-5';
+const requestedModel = 'claude-opus-5-6';
 
 /**
- * Lets the API retry a policy decline on the fallback model it picks for
- * Opus 5.5, so the note doesn't fail on a false refusal.
+ * Lets the API retry a policy decline on the fallback model it picks for the
+ * kind of decline, so the note doesn't fail on a false refusal.
  */
 const serverSideFallbackBeta = 'server-side-fallback-2026-07-01';
 
-/** Display names for the requested model and its default fallbacks. */
+/** Display names for the requested model and the fallbacks the API allows it. */
 const modelNames = new Map([
-  [requestedModel, 'Claude Opus 5.5'],
+  [requestedModel, 'Claude Opus 5.6'],
+  ['claude-opus-5-5', 'Claude Opus 5.5'],
   ['claude-opus-5', 'Claude Opus 5'],
   ['claude-opus-4-8', 'Claude Opus 4.8'],
 ]);

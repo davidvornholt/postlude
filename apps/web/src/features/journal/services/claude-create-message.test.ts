@@ -121,7 +121,7 @@ describe('the API client', () => {
         Exit.succeed({
           note: 'Ein ruhiger Tag.',
           brief: quietBrief,
-          model: 'Claude Opus 5.5',
+          model: 'Claude Opus 5.6',
         }),
       );
       expect(debug).not.toHaveBeenCalled();
@@ -141,7 +141,7 @@ describe('the API client', () => {
       'server-side-fallback-2026-07-01',
     );
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       max_tokens: 32_000,
       fallbacks: 'default',
     });
@@ -157,7 +157,7 @@ describe('the API client', () => {
       http.fetch,
     );
     const request: MessageRequest = {
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       max_tokens: 16,
       messages: [{ role: 'user', content: 'Hallo' }],
     };
@@ -184,7 +184,7 @@ describe('the API client', () => {
         Exit.succeed({
           note: 'Ein ruhiger Tag.',
           brief: quietBrief,
-          model: 'Claude Opus 5.5',
+          model: 'Claude Opus 5.6',
         }),
       );
       expect(server.connections()).toBe(2);
