@@ -79,12 +79,12 @@ const failureOf = <A, E>(exit: Exit.Exit<A, E>) => {
 };
 
 describe('the request', () => {
-  it('asks Opus 5.5 for high effort under a token cap, with the default fallback', async () => {
+  it('asks Opus 5.6 for high effort under a token cap, with the default fallback', async () => {
     const model = fakeModel(answer('Ein ruhiger Tag.'));
     await generateWith(model.createMessage);
     const [request] = model.requests;
     expect(request).toMatchObject({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       max_tokens: 32_000,
       thinking: { type: 'adaptive' },
       output_config: { effort: 'high' },
@@ -145,12 +145,13 @@ describe('a finished answer', () => {
       Exit.succeed({
         note: 'Energie war niedrig, Fokus hoch.\n\nMorgen früher anfangen.',
         brief: 'Ein langer Tag am Code. Abends ein Spaziergang am Kanal.',
-        model: 'Claude Opus 5.5',
+        model: 'Claude Opus 5.6',
       }),
     );
   });
 
   it.each([
+    ['claude-opus-5-5', 'Claude Opus 5.5'],
     ['claude-opus-5', 'Claude Opus 5'],
     ['claude-opus-4-8', 'Claude Opus 4.8'],
   ])(
@@ -158,7 +159,7 @@ describe('a finished answer', () => {
     async (answering, name) => {
       const fallback = {
         type: 'fallback',
-        from: { model: 'claude-opus-5-5' },
+        from: { model: 'claude-opus-5-6' },
         to: { model: answering },
       };
       const model = fakeModel(
@@ -196,7 +197,7 @@ describe('a finished answer', () => {
       Exit.succeed({
         note: 'Ein ruhiger Tag.',
         brief: quietBrief,
-        model: 'Claude Opus 5.5',
+        model: 'Claude Opus 5.6',
       }),
     );
   });
