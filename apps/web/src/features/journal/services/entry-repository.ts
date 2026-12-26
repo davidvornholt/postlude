@@ -243,8 +243,8 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
        * locked for the rest of the transaction, so the line of what was studied
        * can be compared with what it holds now.
        *
-       * `updated_at` is set from the database clock, matching what Drizzle
-       * writes elsewhere, so the two write paths stamp the row the same way.
+       * `updated_at` is set from the database clock, as `created_at` is by its
+       * column default.
        */
       const save = (
         draft: EntryDraft,

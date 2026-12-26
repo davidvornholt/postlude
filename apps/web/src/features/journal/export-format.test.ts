@@ -2,19 +2,16 @@ import { describe, expect, it } from 'bun:test';
 
 import {
   type ExportEntry,
-  entriesDocument,
   entriesPath,
+  entryRecordLine,
   exportEntriesMediaType,
   exportFormatVersion,
   exportManifestMediaType,
   manifestDocument,
-  parseEntriesDocument,
-  parseManifestDocument,
 } from './export-format.ts';
 
 const createdAt = '2026-03-29T00:59:59.123456Z';
 const updatedAt = '2026-10-25T01:00:00.654321Z';
-const twoRecordsAndTerminalLine = 3;
 
 const entry = (parts: Partial<ExportEntry> = {}): ExportEntry => ({
   date: '2026-03-29',
@@ -31,7 +28,7 @@ const entry = (parts: Partial<ExportEntry> = {}): ExportEntry => ({
 
 describe('manifestDocument', () => {
   it('pins media, version, IANA zone, 04:00 rule, and six-digit UTC time', () => {
-    const manifest = parseManifestDocument(
+    const manifest = JSON.parse(
       manifestDocument({
         exportedAt: '2026-08-26T20:21:22.123456Z',
         journalDate: '2026-08-26',
@@ -66,7 +63,7 @@ describe('manifestDocument', () => {
   });
 });
 
-describe('entriesDocument', () => {
+describe('entryRecordLine', () => {
   it('round-trips exact Unicode, newlines, references, and provenance', () => {
     const original = entry({
       journalMarkdown: '  e\u0301 👨‍👩‍👧‍👦\r\n\r\nlast  \n',
@@ -81,33 +78,15 @@ describe('entriesDocument', () => {
       scriptureFirstUsedAt: '2026-03-28T23:59:59.999999Z',
     });
 
-    const document = entriesDocument([original]);
-    expect(document.endsWith('\n')).toBe(true);
-    expect(document).toContain('\\r\\n');
-    expect(parseEntriesDocument(document)).toEqual([original]);
-  });
-
-  it('keeps one compact record on each line', () => {
-    const document = entriesDocument([entry(), entry({ date: '2026-03-30' })]);
-
-    expect(document.split('\n')).toHaveLength(twoRecordsAndTerminalLine);
-    expect(parseEntriesDocument(document)).toHaveLength(2);
-  });
-
-  it('requires the terminal line feed and refuses blank records', () => {
-    const line = entriesDocument([entry()]);
-    expect(() => parseEntriesDocument(line.trimEnd())).toThrow();
-    expect(() => parseEntriesDocument(`${line}\n`)).toThrow();
-  });
-
-  it('rejects fields outside the versioned entry schema', () => {
-    const record = { ...entry(), unversioned: true };
-
-    expect(() => parseEntriesDocument(`${JSON.stringify(record)}\n`)).toThrow();
+    const line = entryRecordLine(original);
+    // One compact record: its only line feed is the one that ends it.
+    expect(line.indexOf('\n')).toBe(line.length - 1);
+    expect(line).toContain('\\r\\n');
+    expect(JSON.parse(line)).toEqual(original);
   });
 
   it('rejects calendar dates disguised as UTC instants', () => {
     const invalid = entry({ createdAt: '2026-02-30T12:00:00.000000Z' });
-    expect(() => entriesDocument([invalid])).toThrow();
+    expect(() => entryRecordLine(invalid)).toThrow();
   });
 });

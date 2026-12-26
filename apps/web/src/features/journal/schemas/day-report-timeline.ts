@@ -304,7 +304,6 @@ export const TimelineMarkSchema = Schema.Union([
 ]);
 
 export type TimelineMark = Schema.Schema.Type<typeof TimelineMarkSchema>;
-export type TimelineMarkKind = TimelineMark['kind'];
 
 const TimelineRowSchema = Schema.Struct({
   label: ReportLabelSchema,

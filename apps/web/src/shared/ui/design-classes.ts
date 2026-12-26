@@ -18,14 +18,6 @@ export const pageTitleClass =
   'font-light text-4xl leading-none tracking-tight sm:text-5xl';
 
 /**
- * The name of a part of a page, such as the morning or the end of the day: a
- * small label in the muted ink. A part is told from its neighbours by the
- * room above it and by this label standing in the same place each time, so
- * the label itself can stay quiet beside the writing it names.
- */
-export const sectionHeadingClass = 'font-medium text-sm';
-
-/**
  * A small label: a field's name, a note's source, a quiet action. It keeps the
  * sentence case it is written in, because a page where every label is set in
  * capitals makes each one shout at the same volume as the writing it frames.

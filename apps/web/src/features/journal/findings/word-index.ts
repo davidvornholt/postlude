@@ -106,5 +106,3 @@ export const wordIndexOf = (texts: ReadonlyArray<EveningText>): WordIndex => {
     },
   };
 };
-
-export const emptyWordIndex: WordIndex = wordIndexOf([]);

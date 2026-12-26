@@ -11,7 +11,7 @@ import { dayWords } from '../activity.ts';
 import { comparableDays } from '../day-measures.ts';
 import type { InsightsDay } from '../insights-view.ts';
 import { journalCountLabel } from '../journal-labels.ts';
-import { streakOf } from '../streaks.ts';
+import { currentStreakOf } from '../streaks.ts';
 import {
   closedDays,
   type FindingContext,
@@ -236,10 +236,10 @@ export const runs = (context: FindingContext): Finding | undefined => {
   const run = longestStretch(context.days, writtenOnTheDay);
   const gap = longestGap(context.days);
   const current = context.days.some((day) => day.date === context.today)
-    ? streakOf(
+    ? currentStreakOf(
         context.journal.filter(writtenOnTheDay).map((day) => day.date),
         context.today,
-      ).current
+      )
     : 0;
   const held = recordsOf(context);
   const hasRun = run !== undefined && run.days.length >= shortestRun;

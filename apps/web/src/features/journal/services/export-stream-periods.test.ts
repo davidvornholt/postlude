@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Stream } from 'effect';
 import { unzipSync } from 'fflate';
-import { parseEntriesDocument } from '../export-format.ts';
 import type { ExportGrouping } from '../export-period.ts';
 import { shiftJournalDate } from '../journal-day.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
+import { exportedEntriesOf } from '../testing/exported-entries.ts';
 import { exportPageSize } from './entry-export.ts';
 import { exportArchiveStream } from './export-stream.ts';
 import { JournalImages } from './journal-images.ts';
@@ -91,7 +91,7 @@ describe('production projection streams', () => {
         ...expectedProjectionPaths[grouping],
       ]);
       expect(
-        parseEntriesDocument(decoder.decode(files['entries.ndjson'])).map(
+        exportedEntriesOf(decoder.decode(files['entries.ndjson'])).map(
           ({ date }) => date,
         ),
       ).toEqual([...dates]);
@@ -144,7 +144,7 @@ describe('production projection streams', () => {
 
     expect(document).toContain(`days: ${pagedDates.length}`);
     expect(
-      parseEntriesDocument(decoder.decode(files['entries.ndjson'])),
+      exportedEntriesOf(decoder.decode(files['entries.ndjson'])),
     ).toHaveLength(pagedDates.length);
     expect(document.indexOf('## 2024-01-01')).toBeLessThan(
       document.indexOf(`## ${pagedDates.at(-1)}`),

@@ -12,7 +12,6 @@
  * shorter, and a day begun with scripture is closed a little sooner.
  */
 
-import type { ActivityDay } from '../activity.ts';
 import { parseJournalDate, shiftJournalDate } from '../journal-day.ts';
 import {
   at,
@@ -28,6 +27,7 @@ import {
 } from './sample-day.ts';
 import { sampleEvening } from './sample-evening.ts';
 import { inSeason, summer, winter } from './sample-evening-topics.ts';
+import type { ActivityDay } from './sample-journal.ts';
 import type { SampleMood } from './sample-mood.ts';
 import { sampleMorningNotes, sampleReference } from './sample-morning.ts';
 import { between, chance, type Span, within } from './sample-random.ts';

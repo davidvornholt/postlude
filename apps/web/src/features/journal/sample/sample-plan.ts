@@ -8,7 +8,6 @@
  * beside this file, and the same day and seed draw the same journal again.
  */
 
-import type { ActivityDay } from '../activity.ts';
 import {
   formatJournalDate,
   isJournalDate,
@@ -19,7 +18,7 @@ import {
 } from '../journal-day.ts';
 import { isStored, type SampleDay } from './sample-day.ts';
 import { sampleHistoryDay } from './sample-history.ts';
-import { sampleJournal } from './sample-journal.ts';
+import { type ActivityDay, sampleJournal } from './sample-journal.ts';
 import { sampleMoods } from './sample-mood.ts';
 import { seededRandom } from './sample-random.ts';
 import { recentDayCount, sampleRecentDays } from './sample-recent-days.ts';
@@ -57,8 +56,6 @@ const writtenAnniversary = (date: JournalDate): ActivityDay => ({
   journalWords: anniversaryWords,
   scriptureWords: anniversaryScriptureWords,
   hasScripture: true,
-  journalWrittenOnTheDay: true,
-  scriptureUsedOnTheDay: true,
 });
 
 /** Which history days were written, with today's date in earlier years among them. */

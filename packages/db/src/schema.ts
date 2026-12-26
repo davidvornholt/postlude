@@ -50,9 +50,9 @@ const tsvector = customType<{ data: string; driverData: string }>({
  * every locale, so that half of the rule stays in the app.
  *
  * Both timestamps carry the database clock's `now()`: `created_at` from its
- * column default, `updated_at` from the `now()` that Drizzle writes into every
- * update it issues. Neither reads an app process's clock, so the pair cannot
- * invert because a process disagrees with the database about the time.
+ * column default, `updated_at` from the `now()` the journal's save writes.
+ * Neither reads an app process's clock, so the pair cannot invert because a
+ * process disagrees with the database about the time.
  * `revision` starts at one and the journal upsert increments it with the row,
  * so browser ordering does not depend on those timestamps' JavaScript precision.
  */
@@ -89,8 +89,7 @@ export const entry = pgTable(
       .defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
-      .defaultNow()
-      .$onUpdate(() => sql`now()`),
+      .defaultNow(),
     /**
      * What the search reads, kept by the database from the application-owned
      * token stream. `array_to_tsvector` accepts those tokens as lexemes instead
