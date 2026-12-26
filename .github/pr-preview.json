@@ -9,7 +9,7 @@
   "deployKey": {
     "file": "secrets/pr-preview.yaml",
     "path": "ci.ssh_private_key",
-    "fingerprint": "SHA256:cbgm7CZtz/z2y3o6nXXLj0E7bIxW7h/TerNGCUrdOA0"
+    "fingerprint": "SHA256:mYGi2knPuiFFE58JcGS1mNhQ3+JydI9D8M7Z3zXJfDM"
   },
   "platform": "linux/amd64",
   "label": "io.personal-infra.postlude-preview",
