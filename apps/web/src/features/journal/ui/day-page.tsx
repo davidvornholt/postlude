@@ -37,6 +37,7 @@ import { CloseBlind } from './close-blind.tsx';
 import { DayBriefLead } from './day-brief.tsx';
 import { DayHeader } from './day-header.tsx';
 import { dayInkClass } from './day-ink.ts';
+import { FoldedWords } from './day-row.tsx';
 import { EntryCounts } from './entry-counts.tsx';
 import { EveningClosing, EveningRatings } from './evening-flow.tsx';
 import { type EditorFocus, MarkdownEditor } from './markdown-editor.tsx';
@@ -91,28 +92,35 @@ const draftOf = (entry: JournalEntry): EntryDraft => ({
   baseRevision: entry.revision,
 });
 
-/** A folded evening's line: its opening words in the day's ink, and how much was written. */
+/** The evening's line: its opening words in the day's ink while it is folded, and how much was written. */
 const EveningSummary = ({
   markdown,
   words,
   light,
+  open,
 }: {
   readonly markdown: string;
   readonly words: number;
   readonly light: WindowLight;
+  readonly open: boolean;
 }) => {
   const opening = useMemo(() => journalSnippet(markdown), [markdown]);
   if (opening === '') {
-    return <p className="text-ink-muted">Nothing written.</p>;
+    return (
+      <FoldedWords className="text-ink-muted" open={open}>
+        Nothing written.
+      </FoldedWords>
+    );
   }
   return (
     <>
-      <p
-        className={`min-w-0 flex-1 truncate font-serif text-xl ${dayInkClass[light]}`}
+      <FoldedWords
+        className={`font-serif text-xl ${dayInkClass[light]}`}
         lang={journalLanguage}
+        open={open}
       >
         {opening}
-      </p>
+      </FoldedWords>
       <p className="shrink-0 text-ink-muted text-sm">
         {journalCountLabel(words, 'word')}
       </p>
@@ -185,6 +193,7 @@ const EveningWriting = ({
                 <EveningSummary
                   light={light}
                   markdown={journalMarkdown}
+                  open={fold.open}
                   words={words}
                 />
               ),

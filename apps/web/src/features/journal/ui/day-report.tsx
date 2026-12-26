@@ -37,6 +37,7 @@ import type { WrapTime } from './day-report-timeline.tsx';
 import { DayReportView } from './day-report-view.tsx';
 import {
   DayRow,
+  FoldedWords,
   PanelRow,
   RowFoldLine,
   RowFoldToggle,
@@ -91,7 +92,7 @@ type ReportLineProps = {
   readonly onToggle: () => void;
 };
 
-/** A closed day's row: the report's first words and who wrote it, on one line. */
+/** A closed day's row: the report's first words while it is folded, and who wrote it, on one line. */
 const FoldedReportLine = ({
   wrap,
   regionId,
@@ -110,7 +111,9 @@ const FoldedReportLine = ({
       />
     }
   >
-    <p className="min-w-0 flex-1 truncate text-ink">{opening}</p>
+    <FoldedWords className="text-ink" open={shown}>
+      {opening}
+    </FoldedWords>
     {wrap.reportModel === null ? null : (
       <p className="max-w-[40%] shrink-0 truncate text-ink-muted text-sm">
         {wrap.reportModel}

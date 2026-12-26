@@ -175,6 +175,10 @@ test('the same date in earlier years waits folded below the day, and opens from 
       .locator('.journal-prose')
       .getByText('A long walk by the river after the rain.'),
   ).toBeVisible();
+  // The line gives up its first words to the year that now shows them.
+  await expect(
+    oneYear.getByText('A long walk by the river').filter({ visible: true }),
+  ).toHaveCount(1);
 
   // The keyboard opens a year the same way, and a topic is read as one.
   await threeYears.getByRole('button').focus();

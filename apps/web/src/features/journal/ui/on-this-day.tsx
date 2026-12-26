@@ -36,7 +36,7 @@ import { journalSnippet } from '../snippet.ts';
 import { litSlats, windowSlats } from '../window-light.ts';
 import { CompactDayBrief } from './day-brief.tsx';
 import { DayLink } from './day-link.tsx';
-import { DayRow, RowFoldLine, RowFoldToggle } from './day-row.tsx';
+import { DayRow, FoldedWords, RowFoldLine, RowFoldToggle } from './day-row.tsx';
 import { MiniWindow } from './day-window.tsx';
 import { ReadOnlyMarkdown } from './read-only-markdown.tsx';
 
@@ -138,28 +138,32 @@ const EveningPart = ({
 );
 
 /**
- * The words on a year's line. The writer's own are set in the serif they
+ * The words on a folded year's line. The writer's own are set in the serif they
  * were written in; a brief is an agent's and keeps the sans.
  */
 const OpeningWords = ({
   anniversary,
+  open,
 }: {
   readonly anniversary: Anniversary;
+  readonly open: boolean;
 }) =>
   anniversary.brief === undefined ? (
-    <p
-      className="min-w-0 flex-1 truncate font-serif text-ink-muted text-lg"
+    <FoldedWords
+      className="font-serif text-ink-muted text-lg"
       lang={journalLanguage}
+      open={open}
     >
       {openingOf(anniversary)}
-    </p>
+    </FoldedWords>
   ) : (
-    <p
-      className="min-w-0 flex-1 truncate text-ink-muted"
+    <FoldedWords
+      className="text-ink-muted"
       lang={anniversary.brief.lang}
+      open={open}
     >
       {anniversary.brief.text}
-    </p>
+    </FoldedWords>
   );
 
 const Memory = ({
@@ -202,7 +206,7 @@ const Memory = ({
         {anniversary.leapDayOnFebruary28 ? (
           <p className="-ml-2 shrink-0 text-ink-muted text-sm">Feb 29</p>
         ) : null}
-        <OpeningWords anniversary={anniversary} />
+        <OpeningWords anniversary={anniversary} open={open} />
         {/* The line is the chevron's target, so the link stands above it. */}
         <DayLink
           className="z-10 shrink-0"

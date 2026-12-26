@@ -34,7 +34,7 @@ import { useRecedeWhileTyping } from './typing-recede.ts';
 export type RowFold = {
   readonly open: boolean;
   readonly onToggle: () => void;
-  /** What the line says of the part while it is folded and while it is open. */
+  /** What the line says of the part. Words the open part shows itself go in `FoldedWords`. */
   readonly summary: ReactNode;
   /** Such as "Show the evening" and "Hide the evening". */
   readonly show: string;
