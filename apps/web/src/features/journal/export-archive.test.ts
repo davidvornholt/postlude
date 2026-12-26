@@ -3,7 +3,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { entryPath, exportFileName } from './export-archive.ts';
 import type { ExportEntry } from './export-format.ts';
-import { entryDocument } from './export-markdown.ts';
+import { entryDocumentChunks } from './export-markdown.ts';
 
 const timestamp = '2026-03-01T20:00:00.000000Z';
 const frontMatterMarkerLength = 4;
@@ -21,12 +21,15 @@ const entry = (parts: Partial<ExportEntry> = {}): ExportEntry => ({
   ...parts,
 });
 
+const entryDocument = (day: ExportEntry): string =>
+  entryDocumentChunks(day).join('');
+
 const yamlOf = (document: string): string => {
   const closing = document.indexOf('\n---', frontMatterMarkerLength);
   return document.slice(frontMatterMarkerLength, closing);
 };
 
-describe('entryDocument', () => {
+describe('entryDocumentChunks', () => {
   it('quotes boundary dates under the core and YAML 1.1 schemas', () => {
     const yaml = yamlOf(entryDocument(entry({ date: '2001-01-01' })));
     expect(yaml).toContain('date: "2001-01-01"');

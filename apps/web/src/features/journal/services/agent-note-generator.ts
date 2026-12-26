@@ -21,10 +21,9 @@
  * it, and a newer request for the same day supersedes it.
  */
 
-import { Context, Duration, Effect, Layer } from 'effect';
+import { Context, Duration, type Effect } from 'effect';
 
-import { AgentNoteGenerationError } from '../errors/journal-errors.ts';
-import { notConfiguredMessage } from '../evening-messages.ts';
+import type { AgentNoteGenerationError } from '../errors/journal-errors.ts';
 import {
   agentNoteTimeoutMinutes,
   type WrapArea,
@@ -75,14 +74,4 @@ export class AgentNoteGenerator extends Context.Service<
       input: AgentNoteInput,
     ) => Effect.Effect<AgentNoteDraft, AgentNoteGenerationError>;
   }
->()('journal/AgentNoteGenerator') {
-  static readonly notConfigured = Layer.succeed(
-    AgentNoteGenerator,
-    AgentNoteGenerator.of({
-      generate: () =>
-        Effect.fail(
-          new AgentNoteGenerationError({ message: notConfiguredMessage }),
-        ),
-    }),
-  );
-}
+>()('journal/AgentNoteGenerator') {}

@@ -81,10 +81,3 @@ export const searchTokenText = (text: string): string =>
 export const searchTerms = (query: string): ReadonlyArray<string> => [
   ...new Set(searchTokens(query)),
 ];
-
-/**
- * The terms as one `tsquery`: every term has to appear, each as a prefix. A day
- * that holds only some of the words is not what was asked for.
- */
-export const searchTsQuery = (terms: ReadonlyArray<string>): string =>
-  terms.map((term) => `${term}:*`).join(' & ');

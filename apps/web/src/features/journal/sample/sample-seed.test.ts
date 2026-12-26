@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
 import type { SqlClient } from 'effect/sql';
 
-import { activityDayOf } from '../activity.ts';
 import { anniversaryLimit, anniversaryMonthDays } from '../anniversary.ts';
 import { journalDateAt, shiftJournalDate } from '../journal-day.ts';
 import {
@@ -12,7 +11,6 @@ import {
 import { searchDocumentOf } from '../search-document.ts';
 import { searchTerms } from '../search-query.ts';
 import { storedSearchEvidence } from '../search-stored-evidence.ts';
-import { journalStreak, scriptureStreak } from '../streaks.ts';
 import { journalDatabase } from '../testing/database-harness.ts';
 import { samplePlan } from './sample-plan.ts';
 import { seedSampleJournal } from './sample-seed.ts';
@@ -155,12 +153,8 @@ describe('a seeded journal', () => {
     expect(read.found.length).toBeGreaterThan(0);
   });
 
-  it('has streaks, a calendar and earlier years on this day', () => {
-    const history = read.history.summaries.map(activityDayOf(berlin));
+  it('has a calendar and earlier years on this day', () => {
     expect(read.history.earliest).toBe(plan.days.at(-1)?.date ?? '');
-    expect(journalStreak(history, today).current).toBe(5);
-    expect(scriptureStreak(history, today).current).toBe(4);
-    expect(journalStreak(history, today).longest).toBeGreaterThan(5);
     expect(read.calendar.entries.length).toBeGreaterThan(10);
     expect(read.anniversaries.map(({ date }) => date)).toEqual([
       '2025-11-07',

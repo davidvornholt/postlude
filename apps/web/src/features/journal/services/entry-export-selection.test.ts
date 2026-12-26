@@ -1,11 +1,8 @@
 import { expect, it } from 'bun:test';
 import { Effect, Stream } from 'effect';
 import { unzipSync } from 'fflate';
-import {
-  parseEntriesDocument,
-  parseManifestDocument,
-} from '../export-format.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
+import { exportedEntriesOf } from '../testing/exported-entries.ts';
 import { exportArchiveStream } from './export-stream.ts';
 import { JournalImages } from './journal-images.ts';
 
@@ -56,10 +53,8 @@ it('exports every non-empty stored source exactly, even when it has no prose', a
   );
   const files = unzipSync(bytesOf(result));
   const decoder = new TextDecoder();
-  const manifest = parseManifestDocument(
-    decoder.decode(files['manifest.json']),
-  );
-  const records = parseEntriesDocument(decoder.decode(files['entries.ndjson']));
+  const manifest = JSON.parse(decoder.decode(files['manifest.json']));
+  const records = exportedEntriesOf(decoder.decode(files['entries.ndjson']));
 
   expect(manifest.entries.count).toBe(exportedSourceCount);
   expect(

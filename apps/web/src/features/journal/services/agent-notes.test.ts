@@ -17,7 +17,9 @@ import {
 } from './agent-note-generator.ts';
 import { AgentNotes, unexpectedFailureMessage } from './agent-notes.ts';
 import {
+  agentNoteGeneratorFor,
   claudeAgentNoteGenerator,
+  claudeCreateMessage,
   requestFailedMessage,
 } from './claude-agent-note-generator.ts';
 
@@ -51,12 +53,8 @@ const notesWith = (
     ),
   );
 
-const notConfiguredNotes = AgentNotes.pipe(
-  Effect.provide(
-    AgentNotes.layerAwaited.pipe(
-      Layer.provide(AgentNoteGenerator.notConfigured),
-    ),
-  ),
+const notConfiguredNotes = notesWith(
+  agentNoteGeneratorFor(undefined, claudeCreateMessage).generate,
 );
 
 const writing = (note: string) => () =>

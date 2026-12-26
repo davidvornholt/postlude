@@ -5,7 +5,6 @@ import { expect } from '@playwright/test';
 import {
   type JournalDate,
   journalDateAt,
-  shiftJournalDate,
 } from '../src/features/journal/journal-day.ts';
 import { journalTimeZone } from './addresses.ts';
 
@@ -17,7 +16,3 @@ export const scan = async (page: playwright.Page): Promise<void> => {
 /** The journal day it is now, as the server reads it. */
 export const journalToday = (): JournalDate =>
   journalDateAt(new Date(), journalTimeZone);
-
-/** A day a number of days from today, before it where negative. */
-export const daysFromToday = (days: number): JournalDate =>
-  shiftJournalDate(journalToday(), days);

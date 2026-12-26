@@ -90,7 +90,6 @@ export const ExportEntrySchema = Schema.Struct({
   updatedAt: UtcTimestampSchema,
 });
 
-export type ExportManifest = Schema.Schema.Type<typeof ExportManifestSchema>;
 export type ExportEntry = Schema.Schema.Type<typeof ExportEntrySchema>;
 
 export type ExportMetadata = {
@@ -100,18 +99,8 @@ export type ExportMetadata = {
   readonly entryCount: number;
 };
 
-const exactParseOptions = { onExcessProperty: 'error' } as const;
-const decodeManifest = Schema.decodeUnknownSync(
-  ExportManifestSchema,
-  exactParseOptions,
-);
+const decodeManifest = Schema.decodeUnknownSync(ExportManifestSchema);
 const decodeEntry = Schema.decodeUnknownSync(ExportEntrySchema);
-const decodeExactEntry = Schema.decodeUnknownSync(
-  ExportEntrySchema,
-  exactParseOptions,
-);
-
-const parseJson = (text: string): unknown => JSON.parse(text);
 
 export const manifestDocument = (metadata: ExportMetadata): string => {
   const manifest = decodeManifest({
@@ -135,30 +124,3 @@ export const manifestDocument = (metadata: ExportMetadata): string => {
 /** One compact JSON record and its NDJSON line feed. */
 export const entryRecordLine = (entry: ExportEntry): string =>
   `${JSON.stringify(decodeEntry(entry))}\n`;
-
-export const entriesDocument = (entries: ReadonlyArray<ExportEntry>): string =>
-  entries.map(entryRecordLine).join('');
-
-export const parseManifestDocument = (text: string): ExportManifest =>
-  decodeManifest(parseJson(text));
-
-export const parseEntryRecord = (text: string): ExportEntry =>
-  decodeExactEntry(parseJson(text));
-
-export const parseEntriesDocument = (
-  text: string,
-): ReadonlyArray<ExportEntry> => {
-  if (text === '') {
-    return [];
-  }
-  if (!text.endsWith('\n')) {
-    throw new TypeError(
-      'entries.ndjson must end every record with a line feed.',
-    );
-  }
-  const lines = text.slice(0, -1).split('\n');
-  if (lines.some((line) => line === '')) {
-    throw new TypeError('entries.ndjson cannot contain blank record lines.');
-  }
-  return lines.map(parseEntryRecord);
-};

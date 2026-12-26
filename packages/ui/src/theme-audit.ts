@@ -22,24 +22,14 @@ const darkQuery = 'prefers-color-scheme: dark';
 const declarationPattern = /^(?<token>--pl-[a-z\d-]+)\s*:\s*(?<value>.+)$/su;
 
 /**
- * The `--pl-*` declarations a selector carries in one color scheme.
+ * The `--pl-*` declarations `:root` carries in one color scheme.
  *
  * `theme.css` nests: the dark `:root` sits inside a top-level media query, so
  * slicing on the first `}` would read that block's close as the end of the
  * query around it. Tracking the open preludes instead is what keeps a nested
  * block from being mistaken for its parent's end.
- *
- * Every caller passes `:root`, because that is where the palette is declared.
- * The selector stays a parameter deliberately rather than by requirement: it
- * costs one argument, and it is what would let a palette scoped somewhere else
- * — a subtree redefining tokens, a scheme under test — be read by this code
- * rather than by a second copy of it.
  */
-export const schemeDeclarations = (
-  css: string,
-  selector: string,
-  scheme: Scheme,
-): Palette => {
+export const schemeDeclarations = (css: string, scheme: Scheme): Palette => {
   const source = css.replace(/\/\*.*?\*\//gsu, '');
   const preludes: Array<string> = [];
   const palette: Palette = {};
@@ -54,7 +44,7 @@ export const schemeDeclarations = (
       pending = '';
     } else if (character === ';') {
       const groups = declarationPattern.exec(pending.trim())?.groups;
-      const scoped = preludes.some((prelude) => prelude.includes(selector));
+      const scoped = preludes.some((prelude) => prelude.includes(':root'));
       const dark = preludes.some((prelude) => prelude.includes(darkQuery));
       if (groups !== undefined && scoped && dark === (scheme === 'dark')) {
         palette[groups.token ?? ''] = (groups.value ?? '').trim();

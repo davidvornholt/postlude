@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Stream } from 'effect';
 import { unzipSync } from 'fflate';
-import { parseEntriesDocument } from '../export-format.ts';
 import { shiftJournalDate } from '../journal-day.ts';
+import { exportedEntriesOf } from '../testing/exported-entries.ts';
 import { EntryExport, type ExportEntry } from './entry-export.ts';
 import { exportArchiveStream, exportContextAt } from './export-stream.ts';
 import { JournalImageError } from './journal-image-error.ts';
@@ -94,9 +94,9 @@ it('streams a million separated backtick runs without losing source or joining s
   const files = unzipSync(bytesOf(chunks));
   const decoder = new TextDecoder();
 
-  expect(parseEntriesDocument(decoder.decode(files['entries.ndjson']))).toEqual(
-    [entry],
-  );
+  expect(exportedEntriesOf(decoder.decode(files['entries.ndjson']))).toEqual([
+    entry,
+  ]);
   expect(decoder.decode(files['days/2026/2026-03-01.md'])).toBe(
     `---\ndate: "2026-03-01"\n---\n\n## Morning\n\n\`\`\`markdown\n${morning}\n\`\`\`\n\n## Evening\n\n\`\`\`\`markdown\n${evening}\n\`\`\`\`\n`,
   );
@@ -237,7 +237,7 @@ it('includes each referenced private image once and fails an incomplete backup',
   expect(files[`images/${key}`]).toEqual(bytes);
   expect(reads).toBe(1);
   expect(
-    parseEntriesDocument(new TextDecoder().decode(files['entries.ndjson'])),
+    exportedEntriesOf(new TextDecoder().decode(files['entries.ndjson'])),
   ).toEqual([entry]);
   const missing = JournalImages.of({
     ...images,

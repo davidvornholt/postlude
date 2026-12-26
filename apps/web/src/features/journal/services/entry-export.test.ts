@@ -2,11 +2,8 @@ import { expect, it } from 'bun:test';
 import { Effect, Stream } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { unzipSync } from 'fflate';
-import {
-  parseEntriesDocument,
-  parseManifestDocument,
-} from '../export-format.ts';
 import { draft, journalDatabase } from '../testing/database-harness.ts';
+import { exportedEntriesOf } from '../testing/exported-entries.ts';
 import type { EntryExport, ExportEntry } from './entry-export.ts';
 import { exportArchiveStream } from './export-stream.ts';
 import { JournalImages } from './journal-images.ts';
@@ -151,10 +148,8 @@ it('streams one exact snapshot instant into every ZIP document', async () => {
   );
   const files = unzipSync(bytesOf(result.chunks));
   const decoder = new TextDecoder();
-  const manifest = parseManifestDocument(
-    decoder.decode(files['manifest.json']),
-  );
-  const exportedEntries = parseEntriesDocument(
+  const manifest = JSON.parse(decoder.decode(files['manifest.json']));
+  const exportedEntries = exportedEntriesOf(
     decoder.decode(files['entries.ndjson']),
   );
   const readme = decoder.decode(files['README.md']);

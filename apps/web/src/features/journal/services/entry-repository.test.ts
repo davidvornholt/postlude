@@ -140,20 +140,6 @@ it('advances the search projection with the same CAS revision', async () => {
     searchTokenText: 'second searchable thought',
   });
 });
-it('keeps the creation stamp of the day it is rewriting', async () => {
-  const [first, second] = await withRepository((entries) =>
-    Effect.gen(function* () {
-      const created = yield* entries.save(draft('2026-08-25', 'First.'));
-      const rewritten = yield* entries.save(
-        draft('2026-08-25', 'Second.', '', created.revision),
-      );
-      return [created, rewritten] as const;
-    }),
-  );
-  expect(second.createdAt.getTime()).toBe(first.createdAt.getTime());
-  expect(second.updatedAt.getTime()).toBe(first.updatedAt.getTime());
-  expect([first.revision, second.revision]).toEqual([1, 2]);
-});
 
 it('sets each first-use stamp independently and never rewrites it', async () => {
   const entries = await withRepository((repository) =>

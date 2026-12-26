@@ -112,10 +112,6 @@ export const entryDocumentChunks = (
   ];
 };
 
-/** Complete daily text for format-level compatibility assertions. */
-export const entryDocument = (entry: ExportEntry): string =>
-  entryDocumentChunks(entry).join('');
-
 /** The small prefix known before an aggregated ZIP member starts. */
 export const periodHeaderChunks = (
   grouping: ExportGrouping,

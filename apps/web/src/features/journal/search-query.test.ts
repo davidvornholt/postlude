@@ -9,7 +9,7 @@
 
 import { expect, it } from 'bun:test';
 
-import { searchTerms, searchTokenText, searchTsQuery } from './search-query.ts';
+import { searchTerms, searchTokenText } from './search-query.ts';
 
 it('reads a typed line as the words it holds, lowercased', () => {
   expect(searchTerms('Rain   fell ALL night')).toEqual([
@@ -66,12 +66,4 @@ it('cuts an overlong token at a whole character within the index limit', () => {
   const [token] = searchTerms(`a${'ü'.repeat(1100)}`);
   expect(new TextEncoder().encode(token).length).toBe(2045);
   expect(token).toBe(`a${'ü'.repeat(1022)}`);
-});
-
-it('asks for every term, each as a prefix', () => {
-  expect(searchTsQuery(['rain', 'fell'])).toBe('rain:* & fell:*');
-});
-
-it('has nothing to ask when no word was typed', () => {
-  expect(searchTsQuery([])).toBe('');
 });

@@ -3,9 +3,7 @@
 import { clockLabel } from '../insights-clock.ts';
 import { durationLabel } from '../insights-labels.ts';
 import { journalNumberLabel } from '../journal-labels.ts';
-import { fractionOf, type Share } from './stats.ts';
-
-const percent = 100;
+import type { Share } from './stats.ts';
 
 /** "a, b and c". */
 export const listOf = (items: ReadonlyArray<string>): string => {
@@ -21,9 +19,6 @@ export const listOf = (items: ReadonlyArray<string>): string => {
 /** "5 of 13": the count a share is always said with. */
 export const countOf = ({ hits, total }: Share): string =>
   `${journalNumberLabel(hits)} of ${journalNumberLabel(total)}`;
-
-export const percentOf = (share: Share): string =>
-  `${Math.round(fractionOf(share) * percent)}%`;
 
 /** "2 h 31 min" for a difference in either direction. */
 export const minutesLabel = (minutes: number): string =>

@@ -9,7 +9,7 @@
  * history along it.
  */
 
-import type { ActivityDay } from '../activity.ts';
+import type { WordCounts } from '../activity.ts';
 import {
   type JournalDate,
   journalDateWeekday,
@@ -27,6 +27,13 @@ const scriptureWords = 40;
 const friday = 5;
 /** Most Friday evenings are spent out, so Fridays are written least. */
 const fridayOutChance = 0.6;
+
+/** One written day of the made-up journal, without its prose. */
+export type ActivityDay = WordCounts & {
+  readonly date: JournalDate;
+  /** The morning section was used: a passage noted, notes written, or both. */
+  readonly hasScripture: boolean;
+};
 
 /** `dayCount` days ending on `today`, walked backwards from it. */
 export const sampleJournal = (
@@ -48,8 +55,6 @@ export const sampleJournal = (
         journalWords: minimumWords + Math.floor(random() * wordSpread),
         scriptureWords: random() < scriptureChance ? scriptureWords : 0,
         hasScripture: random() < scriptureChance,
-        journalWrittenOnTheDay: true,
-        scriptureUsedOnTheDay: true,
       });
     }
   }

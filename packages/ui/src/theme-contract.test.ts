@@ -17,8 +17,8 @@ const squareElementDefault =
 const themeUrl = new URL('./theme.css', import.meta.url);
 const theme = await Bun.file(themeUrl).text();
 
-const light = schemeDeclarations(theme, ':root', 'light');
-const dark = schemeDeclarations(theme, ':root', 'dark');
+const light = schemeDeclarations(theme, 'light');
+const dark = schemeDeclarations(theme, 'dark');
 
 it('every semantic color is defined in both light and dark mode', () => {
   // Sorted whole-list equality, not one-way containment: a token dropped from
