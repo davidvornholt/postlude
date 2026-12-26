@@ -9,7 +9,8 @@
  * near the middle of the room. On a phone the name stands above its part.
  *
  * On a closed day a part folds to one line: what it holds in a few words, and
- * a chevron that opens it in place (`RowFoldLine`).
+ * a chevron that opens it in place (`RowFoldLine`). Words on the line that the
+ * part itself begins with give way once it is open (`FoldedWords`).
  *
  * One part, the day report, is not the writer's own and is set apart from the
  * room: its row sinks into a panel that reaches a little past both columns
@@ -197,6 +198,32 @@ export const RowFoldToggle = ({
       className={`size-4 transition-transform duration-300 ease-standard motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
     />
   </button>
+);
+
+/**
+ * The words that stand for a part on its line while it is folded. The open
+ * part shows them itself, so they fade out as it opens rather than being read
+ * twice. They keep their place, so what stands beside them on the line, such
+ * as a word count, does not move.
+ */
+export const FoldedWords = ({
+  open,
+  className = '',
+  lang,
+  children,
+}: {
+  /** Whether the part is open. */
+  readonly open: boolean;
+  readonly className?: string;
+  readonly lang?: string;
+  readonly children: ReactNode;
+}) => (
+  <p
+    className={`min-w-0 flex-1 truncate transition-[opacity,visibility] duration-300 ease-standard motion-reduce:transition-none ${open ? 'invisible opacity-0' : ''} ${className}`}
+    lang={lang}
+  >
+    {children}
+  </p>
 );
 
 /**

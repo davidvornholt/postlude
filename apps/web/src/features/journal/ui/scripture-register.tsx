@@ -24,6 +24,7 @@ import {
   scriptureTopicOf,
 } from '../scripture-reference.ts';
 import { journalSnippet } from '../snippet.ts';
+import { FoldedWords } from './day-row.tsx';
 import { MarkdownEditor } from './markdown-editor.tsx';
 import { type RowFold, WritingSection } from './writing-section.tsx';
 
@@ -45,9 +46,11 @@ type ScriptureRegisterProps = {
 const MorningSummary = ({
   reference,
   markdown,
+  open,
 }: {
   readonly reference: string;
   readonly markdown: string;
+  readonly open: boolean;
 }) => {
   const parsed = parseScriptureReference(reference);
   const studied =
@@ -55,10 +58,18 @@ const MorningSummary = ({
       ? scriptureTopicOf(reference)
       : formatScriptureReference(parsed);
   if (studied !== undefined) {
-    return <p className="truncate font-medium text-ink">{studied}</p>;
+    return (
+      <FoldedWords className="font-medium text-ink" open={open}>
+        {studied}
+      </FoldedWords>
+    );
   }
   const notes = journalSnippet(markdown) || 'Nothing noted.';
-  return <p className="truncate text-ink-muted">{notes}</p>;
+  return (
+    <FoldedWords className="text-ink-muted" open={open}>
+      {notes}
+    </FoldedWords>
+  );
 };
 
 /**
@@ -112,6 +123,7 @@ export const ScriptureRegister = ({
               summary: (
                 <MorningSummary
                   markdown={initialMarkdown}
+                  open={fold.open}
                   reference={reference}
                 />
               ),

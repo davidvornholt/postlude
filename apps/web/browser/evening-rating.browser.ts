@@ -171,6 +171,20 @@ test("a closed day's note reads as written, as outrun by the writing, or as not 
     page.getByText(`In brief, written by an agent, ${noteModel}`),
   ).toBeVisible();
   await expect(page.getByText(briefText)).toHaveAttribute('lang', noteLanguage);
+  // The evening's first words are on the page once, in the open writing or on
+  // the folded line.
+  const evening = page.getByRole('region', { name: 'Evening' });
+  const firstWords = evening
+    .getByText('A made-up evening.')
+    .filter({ visible: true });
+  const editor = evening.getByRole('textbox', { name: 'Evening journal' });
+  await expect(editor).toBeVisible();
+  await expect(firstWords).toHaveCount(1);
+  await evening.getByRole('button', { name: 'Hide the evening' }).click();
+  await expect(editor).toBeHidden();
+  await expect(firstWords).toHaveCount(1);
+  await evening.getByRole('button', { name: 'Show the evening' }).click();
+  await expect(editor).toBeVisible();
   await scan(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   await scan(page);
