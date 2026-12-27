@@ -127,4 +127,31 @@ describe('journal numbered lists', () => {
     expect(saves).toEqual(saves.map(() => markdown));
     expect(journalMarkdownText(markdown)).toContain('omega');
   });
+
+  it('keeps a numbered list inside a bullet of a numbered item', () => {
+    const markdown = '1. day\n   - walk\n     1. lake\n   \n   2. home';
+
+    expect(journalMarkdownText(markdown)).toBe('day\nwalk\nlake\nhome');
+    expect(serializeJournalMarkdown(parseJournalMarkdown(markdown))).toBe(
+      markdown,
+    );
+  });
+
+  it('reads items pasted with a wider indent as neighbours', () => {
+    const nested = numbered(
+      undefined,
+      item(paragraph('b')),
+      item(paragraph('c')),
+    );
+
+    expect(parseJournalMarkdown('1. a\n    1. b\n    2. c')).toEqual(
+      doc(numbered(undefined, item(paragraph('a'), nested))),
+    );
+  });
+
+  it('gives an item with no text yet a paragraph to write in', () => {
+    expect(parseJournalMarkdown('1. a\n2. ')).toEqual(
+      doc(numbered(undefined, item(paragraph('a')), item(paragraph('')))),
+    );
+  });
 });

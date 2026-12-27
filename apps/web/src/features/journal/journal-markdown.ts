@@ -2,6 +2,7 @@ import type {
   AnyExtension,
   JSONContent,
   MarkdownParseHelpers,
+  MarkdownRendererHelpers,
   MarkdownToken,
   NodeConfig,
   RenderContext,
@@ -11,6 +12,11 @@ import { Markdown, MarkdownManager } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 
 import { JournalImage } from './journal-image-extension.ts';
+import {
+  withBlankLinesBetweenBlocks,
+  withLeadingParagraph,
+  withParagraphBlocks,
+} from './journal-list-item.ts';
 import { journalOrderedListTokenizer } from './journal-ordered-list.ts';
 import { JournalTableKit } from './journal-table-extension.ts';
 import { retickConvertedItems } from './journal-task-list-conversion.ts';
@@ -110,10 +116,7 @@ const parseTaskItem = (
   return {
     type: 'taskItem',
     attrs: { checked },
-    content:
-      content[0]?.type === 'paragraph'
-        ? content
-        : [{ type: 'paragraph' }, ...content],
+    content: withLeadingParagraph(content),
   };
 };
 
@@ -150,6 +153,34 @@ const parseBulletList = (
           ),
         },
   );
+};
+
+const parseOrderedItem = (
+  item: MarkdownToken,
+  helpers: MarkdownParseHelpers,
+): JSONContent => ({
+  type: 'listItem',
+  content: withLeadingParagraph(
+    helpers.parseChildren(withParagraphBlocks(item).tokens ?? []),
+  ),
+});
+
+const parseOrderedList = (
+  token: MarkdownToken,
+  helpers: MarkdownParseHelpers,
+): JSONContent | Array<JSONContent> => {
+  if (token.type !== 'list' || token.ordered !== true) {
+    return [];
+  }
+  const attrs = {
+    ...((token.start ?? 1) === 1 ? {} : { start: token.start }),
+    ...(token.typeMarker === undefined ? {} : { type: token.typeMarker }),
+  };
+  return {
+    type: 'orderedList',
+    ...(Object.keys(attrs).length === 0 ? {} : { attrs }),
+    content: (token.items ?? []).map((item) => parseOrderedItem(item, helpers)),
+  };
 };
 
 // Inside a list item blocks sit on consecutive lines, where `---` under a
@@ -197,9 +228,26 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
       return extension.extend({ parseMarkdown: parseBulletList });
     case 'hardBreak':
       return extension.extend(readHtmlLineBreaks);
+    case 'listItem':
+      return extension.extend({
+        parseMarkdown(item: MarkdownToken, helpers: MarkdownParseHelpers) {
+          // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking parseMarkdown.
+          return this.parent?.(withParagraphBlocks(item), helpers) ?? [];
+        },
+        renderMarkdown(
+          node: JSONContent,
+          helpers: MarkdownRendererHelpers,
+          context: RenderContext,
+        ) {
+          const separated = withBlankLinesBetweenBlocks(helpers);
+          // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
+          return this.parent?.(node, separated, context) ?? '';
+        },
+      });
     case 'orderedList':
       return extension.extend({
         markdownTokenizer: journalOrderedListTokenizer,
+        parseMarkdown: parseOrderedList,
       });
     case 'horizontalRule':
       return extension.extend({
@@ -232,7 +280,13 @@ export const journalMarkdownExtensions = () => [
   // `- [ ]` and `- [x]` items. Without these the parser reads them as plain
   // bullets and the next save drops whether each item was done.
   JournalTaskList,
-  TaskItem.configure({
+  TaskItem.extend({
+    renderMarkdown(node, helpers, context) {
+      const separated = withBlankLinesBetweenBlocks(helpers);
+      // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
+      return this.parent?.(node, separated, context) ?? '';
+    },
+  }).configure({
     a11y: {
       checkboxLabel: (node) => checklistItemLabel(node.firstChild?.textContent),
     },

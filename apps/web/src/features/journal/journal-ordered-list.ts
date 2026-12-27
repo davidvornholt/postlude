@@ -10,10 +10,12 @@ import {
 } from '@tiptap/extension-list';
 
 // Reads numbered lists the way the tokenizer in @tiptap/extension-list 3.34
-// does, except that a continuation line of an item loses the whole width of
-// the item's marker, where Tiptap leaves out the `.` or `)`. Go back to
-// Tiptap's tokenizer once it counts the separator and
-// `journal-ordered-list.test.ts` passes without this file.
+// does, with two differences. A continuation line of an item loses the whole
+// width of the item's marker, where Tiptap leaves out the `.` or `)`. And a
+// numbered line as deep as the item's text stays in the block it was written
+// in, where Tiptap takes it out of a bullet or drops it. Go back to Tiptap's
+// tokenizer once `journal-ordered-list.test.ts` and
+// `journal-markdown-round-trip.test.ts` pass without this file.
 
 const orderedItemLine = new RegExp(
   `^(\\s*)(${ORDERED_LIST_MARKER_PATTERN})([.)])(\\s+)(.*)$`,
@@ -93,6 +95,12 @@ const contentIndentOf = (
   separatorWidth +
   (content === '' || spaces.length > maxSpacesAfterMarker ? 1 : spaces.length);
 
+const indentOf = (line: string): number =>
+  line.length - line.trimStart().length;
+
+const withoutIndent = (line: string, width: number): string =>
+  line.slice(Math.min(indentOf(line), width));
+
 // The text a continuation line adds to its item, or undefined where the item
 // ends.
 const continuationOf = (
@@ -100,15 +108,15 @@ const continuationOf = (
   contentIndent: number,
   sawBlankLine: boolean,
 ): string | undefined => {
-  if (orderedItemLine.test(line)) {
+  // A numbered line as deep as the item's text belongs to the blocks in it.
+  if (orderedItemLine.test(line) && indentOf(line) < contentIndent) {
     return undefined;
   }
   if (line.trim() === '') {
     return '';
   }
   if (indentedLine.test(line)) {
-    const leading = line.length - line.trimStart().length;
-    return line.slice(Math.min(leading, contentIndent));
+    return withoutIndent(line, contentIndent);
   }
   return sawBlankLine || interruptsLazyContinuation(line) ? undefined : line;
 };
@@ -213,7 +221,13 @@ const itemTokens = (
 ): Array<MarkdownToken> => {
   const { paragraphLines, blockLines } = splitItemContent(item.contentLines);
   const mainText = paragraphLines.join('\n').trim();
-  const blocks = blockLines.join('\n').trim();
+  const blockIndent = indentOf(
+    blockLines.find((line) => line.trim() !== '') ?? '',
+  );
+  const blocks = blockLines
+    .map((line) => withoutIndent(line, blockIndent))
+    .join('\n')
+    .trim();
   return [
     ...(mainText === ''
       ? []
