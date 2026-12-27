@@ -13,6 +13,7 @@ import { Schema, SchemaGetter } from 'effect';
 
 import { isJournalDate } from '../journal-day.ts';
 import type { ScriptureReference } from '../scripture-reference.ts';
+import { StorableTextSchema } from '../storable-text.ts';
 import {
   hasCoherentScriptureReference,
   ScriptureReferenceSchema,
@@ -203,9 +204,9 @@ export const emptyJournalEntry = (date: string): JournalEntry => ({
  */
 export const EntryDraftSchema = Schema.Struct({
   date: JournalDateSchema,
-  journalMarkdown: Schema.String,
-  scriptureMarkdown: Schema.String,
-  scriptureReference: Schema.String,
+  journalMarkdown: StorableTextSchema,
+  scriptureMarkdown: StorableTextSchema,
+  scriptureReference: StorableTextSchema,
   baseRevision: RevisionSchema,
 });
 
