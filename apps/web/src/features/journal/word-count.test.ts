@@ -215,5 +215,7 @@ it('counts the cells of a table and not its rules', () => {
 
 it('does not count a list item with no text yet', () => {
   expect(countJournalWords('- day\n  - &nbsp;\n\n10. &nbsp;')).toBe(1);
-  expect(countJournalWords('Use `&nbsp;`')).toBe(2);
+  for (const written of ['Use `&nbsp;`', 'Example. &nbsp;']) {
+    expect(countJournalWords(written)).toBe(2);
+  }
 });

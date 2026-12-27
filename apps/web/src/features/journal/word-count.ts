@@ -16,7 +16,7 @@ const htmlComment = /<!--[\s\S]*?-->/gu;
 const htmlLineBreak = /<br\s*\/?>/giu;
 // The editor writes a list item with no text as this space.
 const emptyItemSpace =
-  /^(?<marker>.*(?:[-*+]|\w+[.)]|\[[ xX]\])[ \t]+)&nbsp;$/gmu;
+  /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)]|[a-z]{1,4}[.)]|\[[ x]\])[ \t]+)+)&nbsp;$/gimu;
 const referenceLink = /\[(?<label>[^\]]*)\]\[[^\]]*\]/gu;
 const autolink = /<(?<target>https?:\/\/[^>\s]+)>/gu;
 const linkDefinition = /^[ \t]*\[[^\]]+\]:[ \t]*\S+.*$/gmu;

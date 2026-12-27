@@ -12,7 +12,8 @@ import {
 // it back, so a block that reads differently from how it was written loses its
 // place, its formatting or its words for good. Each past loss needed a
 // combination of blocks that no hand-picked document held. Text is only ever
-// "alpha" here, so text that looks like Markdown is not covered.
+// "alpha" here, so text that looks like Markdown is not covered,
+// and neither is an empty paragraph between two blocks.
 
 const alpha = { type: 'text', text: 'alpha' };
 const paragraph = { type: 'paragraph', content: [alpha] };
