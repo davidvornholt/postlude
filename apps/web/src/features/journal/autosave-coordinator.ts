@@ -13,6 +13,7 @@ import {
   type AutosaveState,
   advanceAutosave,
   type ConfirmedDraft,
+  hasStaleBase,
   hasUnconfirmedWrite,
   openAutosave,
   openRecovered,
@@ -78,12 +79,16 @@ const reconcileServerState = (
   if (nextStored.revision <= state.stored.revision) {
     return undefined;
   }
-  // After a conflict or a possibly committed write the old confirmed copy says
-  // nothing about the server. A fresh copy matching the screen settles it,
+  // After a conflict or a possibly committed write, or on a stale base, the old
+  // confirmed copy says nothing about the server. A fresh copy matching the screen settles it,
   // and one that is this tab's own lost write becomes the base for it.
   // Any other copy keeps the old base, so the next send is refused rather
   // than overwriting a write this tab never saw.
-  if (state.failure?.kind === 'conflict' || hasUnconfirmedWrite(state)) {
+  if (
+    state.failure?.kind === 'conflict' ||
+    hasUnconfirmedWrite(state) ||
+    hasStaleBase(state)
+  ) {
     if (sameDraft(state.draft, nextStored.draft)) {
       return openAutosave(nextStored);
     }

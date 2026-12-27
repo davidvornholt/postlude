@@ -18,6 +18,7 @@ const StepSchema = Schema.Literals([
   'type A',
   'type B',
   'undo',
+  'type the text last read',
   'flush',
   'lose the next answer',
   'delay the next answer',
@@ -37,11 +38,20 @@ const StepsSchema = Schema.Array(StepSchema).check(
 );
 type Day = ReturnType<typeof openDay>;
 
-const typedWords = new Map<Step, string>([
-  ['type A', 'A'],
-  ['type B', 'B'],
-  ['undo', original.journalMarkdown],
-]);
+const typedText = (step: Step, { coordinator }: Day): string | undefined => {
+  switch (step) {
+    case 'type A':
+      return 'A';
+    case 'type B':
+      return 'B';
+    case 'undo':
+      return original.journalMarkdown;
+    case 'type the text last read':
+      return coordinator.snapshot().stored.draft.journalMarkdown;
+    default:
+      return;
+  }
+};
 const fromOtherTab = 'Other tab';
 const signInExpired = 401;
 
@@ -52,14 +62,15 @@ const inPage =
     return day;
   };
 const typing = (step: Step) =>
-  inPage(({ coordinator }) =>
-    coordinator.edit({ journalMarkdown: typedWords.get(step) }),
+  inPage((day) =>
+    day.coordinator.edit({ journalMarkdown: typedText(step, day) }),
   );
 
 const take: Record<Step, (day: Day) => Day> = {
   'type A': typing('type A'),
   'type B': typing('type B'),
   undo: typing('undo'),
+  'type the text last read': typing('type the text last read'),
   flush: inPage(({ coordinator }) => coordinator.flush()),
   'lose the next answer': inPage(({ server }) => server.loseNextResponse()),
   'delay the next answer': inPage(({ server }) => server.delayNextResponse()),
@@ -105,11 +116,14 @@ const problemAt = ({ day, step, meant, shown }: Moment): string | undefined => {
   const { displayed, recovery, status } = observe(day);
   const history = day.server.history();
   const held = history.at(-1);
-  const lastFromHere = history.filter((text) => !isFromOtherTab(text)).at(-1);
-  // Another tab's text may replace what this one wrote only if it was stored.
+  const lastStored = history
+    .filter((text) => text === meant || !isFromOtherTab(text))
+    .at(-1);
+  // Another tab's text may replace what the writer means only if that was
+  // stored, and not something else from here after it.
   if (
     displayed !== meant &&
-    !(isFromOtherTab(displayed) && lastFromHere === meant)
+    !(isFromOtherTab(displayed) && lastStored === meant)
   ) {
     return `"${meant}" gave way to "${displayed}".`;
   }
@@ -155,10 +169,10 @@ const problemIn = async (
   let meant = original.journalMarkdown;
   const shown = [meant];
   for (const step of [...steps, ...recovering]) {
+    meant = typedText(step, day) ?? meant;
     day = take[step](day);
     // biome-ignore lint/performance/noAwaitInLoops: Each step acts on what the one before it left.
     await settleEffects();
-    meant = typedWords.get(step) ?? meant;
     shown.push(observe(day).displayed);
     const problem = problemAt({ day, step, meant, shown });
     if (problem !== undefined) {

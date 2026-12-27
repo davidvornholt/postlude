@@ -102,6 +102,10 @@ const rememberUnconfirmedWrite = (
     : [remembered[0], ...remembered.slice(1 - rememberedUnconfirmedWrites)];
 };
 
+/** The page has read a newer server copy than the one the draft builds on. */
+export const hasStaleBase = ({ draft, stored }: AutosaveState): boolean =>
+  stored.revision > draft.baseRevision;
+
 export const saveStatus = (state: AutosaveState): SaveStatus => {
   if (state.inFlight !== undefined) {
     return 'saving';
@@ -117,10 +121,10 @@ export const saveStatus = (state: AutosaveState): SaveStatus => {
 
 /**
  * The text on screen is what a server copy newer than its base holds, so there
- * is nothing left to save and the refusal of the old base no longer matters.
+ * is nothing left to save, and no save sent on the old base can commit anymore.
  */
-const matchesNewerCopy = ({ draft, stored }: AutosaveState): boolean =>
-  stored.revision > draft.baseRevision && sameDraft(draft, stored.draft);
+const matchesNewerCopy = (state: AutosaveState): boolean =>
+  hasStaleBase(state) && sameDraft(state.draft, state.stored.draft);
 
 const beginSave = (state: AutosaveState): Step => {
   if (state.inFlight !== undefined) {
@@ -173,10 +177,10 @@ const settleFailed = (state: AutosaveState, failure: AutosaveFailure): Step => {
   if (state.inFlight === undefined) {
     return [state, []];
   }
+  if (matchesNewerCopy(state)) {
+    return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+  }
   if (failure.kind === 'conflict') {
-    if (matchesNewerCopy(state)) {
-      return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
-    }
     // The draft stays as the writer left it, also after an undo: the text on
     // screen is the only copy of what they want, and an undo can be what
     // brought back a deleted paragraph.
