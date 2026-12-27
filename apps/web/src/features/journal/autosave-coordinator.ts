@@ -73,25 +73,23 @@ const isOwnLostWrite = (
 const reconcileServerState = (
   state: AutosaveState,
   nextStored: ConfirmedDraft,
-  writerDraft: EntryDraft,
 ): AutosaveState | undefined => {
   if (nextStored.revision <= state.stored.revision) {
     return undefined;
   }
   // After a conflict or a possibly committed write the old confirmed copy says
-  // nothing about the server. A fresh copy matching what the writer meant
-  // settles it, and one that is this tab's own lost write becomes the base
-  // for it.
+  // nothing about the server. A fresh copy matching the screen settles it,
+  // and one that is this tab's own lost write becomes the base for it.
   // Any other copy keeps the old base, so the next send is refused rather
   // than overwriting a write this tab never saw.
   if (state.failure?.kind === 'conflict' || hasUnconfirmedWrite(state)) {
-    if (sameDraft(writerDraft, nextStored.draft)) {
+    if (sameDraft(state.draft, nextStored.draft)) {
       return openAutosave(nextStored);
     }
     if (isOwnLostWrite(state, nextStored)) {
       return {
         ...openAutosave(nextStored),
-        draft: { ...writerDraft, baseRevision: nextStored.revision },
+        draft: { ...state.draft, baseRevision: nextStored.revision },
       };
     }
     return { ...state, stored: nextStored };
@@ -121,17 +119,6 @@ const keepRecoveryInStep = (
   }
   recovery.retain(state.draft);
 };
-
-/**
- * What the writer meant once `event` settled a save. A refused save can swap
- * the writer's undo for the words it could not write; if a deferred copy then
- * proves the save was this tab's own, the undo goes on the new base.
- */
-const writerDraftAfter = (
-  before: AutosaveState,
-  event: AutosaveEvent,
-  after: AutosaveState,
-): EntryDraft => (event._tag === 'failed' ? before.draft : after.draft);
 
 const sendSave = (
   saving: SaveDraft,
@@ -185,15 +172,12 @@ export const createAutosaveCoordinator = ({
     }
   };
 
-  const acceptServerState = (
-    nextStored: ConfirmedDraft,
-    writerDraft: EntryDraft = state.draft,
-  ): boolean => {
+  const acceptServerState = (nextStored: ConfirmedDraft): boolean => {
     if (state.inFlight !== undefined) {
       deferredServerState = newerServerState(deferredServerState, nextStored);
       return false;
     }
-    const reconciled = reconcileServerState(state, nextStored, writerDraft);
+    const reconciled = reconcileServerState(state, nextStored);
     if (reconciled === undefined) {
       return false;
     }
@@ -204,13 +188,13 @@ export const createAutosaveCoordinator = ({
   };
 
   /** Weigh a deferred server copy, then save on whatever base it left. */
-  const acceptDeferredServerState = (writerDraft: EntryDraft): void => {
+  const acceptDeferredServerState = (): void => {
     const deferred = deferredServerState;
     if (deferred === undefined || state.inFlight !== undefined) {
       return;
     }
     deferredServerState = undefined;
-    if (acceptServerState(deferred, writerDraft)) {
+    if (acceptServerState(deferred)) {
       dispatch({ _tag: 'flush' });
     }
   };
@@ -258,7 +242,7 @@ export const createAutosaveCoordinator = ({
     for (const command of commands) {
       runCommand(command);
     }
-    acceptDeferredServerState(writerDraftAfter(before, event, state));
+    acceptDeferredServerState();
     reportIdle();
   };
 

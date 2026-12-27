@@ -9,6 +9,13 @@ import {
   saveStatus,
 } from './autosave.ts';
 import { createAutosaveCoordinator } from './autosave-coordinator.ts';
+import {
+  conflictKeeping,
+  observe,
+  openDay,
+  saveFromAnotherTab,
+  settleEffects,
+} from './autosave-lost-response.test-support.ts';
 import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
 import { decodeSaveConfirmation } from './save-confirmation.ts';
@@ -27,11 +34,6 @@ const conflictFailure = {
   kind: 'conflict',
   message: journalWriteConflictMessage,
 } as const;
-
-const settleEffects = async (): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-};
 
 const rejectConflict = (): Promise<unknown> =>
   decodeSaveConfirmation(
@@ -55,10 +57,9 @@ const run = (
   return { state, commands };
 };
 
-it('keeps a conflict and its failed prose after an in-flight undo', () => {
-  const changed = { ...draft, journalMarkdown: 'Do not lose this.' };
+it('keeps a conflict and the text on screen after an in-flight undo', () => {
   const { state, commands } = run([
-    { _tag: 'edited', draft: changed },
+    { _tag: 'edited', draft: { ...draft, journalMarkdown: 'Undone prose.' } },
     { _tag: 'quiet' },
     { _tag: 'edited', draft },
     { _tag: 'failed', failure: conflictFailure },
@@ -66,13 +67,27 @@ it('keeps a conflict and its failed prose after an in-flight undo', () => {
 
   expect(commands.at(-1)).toEqual({ _tag: 'cancel' });
   expect(state.failure).toBe(conflictFailure);
-  expect(state.draft).toEqual(changed);
-  expect(state.stored.draft).toEqual(draft);
+  expect(state.draft).toEqual(draft);
   expect(saveStatus(state)).toBe('failed');
 
   const undoneAgain = run([{ _tag: 'edited', draft }], state).state;
   expect(undoneAgain.failure).toBe(conflictFailure);
   expect(saveStatus(undoneAgain)).toBe('failed');
+});
+
+it("keeps a paragraph put back while another tab's save refused its deletion", async () => {
+  const day = openDay();
+  day.coordinator.edit({ journalMarkdown: 'Two paragraphs' });
+  await settleEffects();
+  day.server.holdNextResponse();
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  await settleEffects();
+  await saveFromAnotherTab(day.server, 'Words from another tab');
+  day.coordinator.edit({ journalMarkdown: 'Two paragraphs' });
+  day.server.releaseResponses();
+  await settleEffects();
+
+  expect(observe(day)).toEqual(conflictKeeping('Two paragraphs'));
 });
 
 it('does not resubmit newer prose against the same conflicted revision', () => {
@@ -119,8 +134,8 @@ it('does not overwrite newer server prose after a stale-base conflict', async ()
     message: journalWriteConflictMessage,
   });
   expect(coordinator.snapshot().stored).toEqual(stored);
-  expect(coordinator.snapshot().draft.journalMarkdown).toBe('Stale tab prose.');
-  expect(recovered?.journalMarkdown).toBe('Stale tab prose.');
+  expect(coordinator.snapshot().draft.journalMarkdown).toBe('');
+  expect(recovered?.journalMarkdown).toBe('');
 
   const current = {
     draft: {
@@ -142,10 +157,7 @@ it('does not overwrite newer server prose after a stale-base conflict', async ()
     message: journalWriteConflictMessage,
   });
   expect(coordinator.snapshot().stored).toEqual(current);
-  expect(coordinator.snapshot().draft).toEqual({
-    ...draft,
-    journalMarkdown: 'Stale tab prose.',
-  });
+  expect(coordinator.snapshot().draft).toEqual(draft);
   expect(recovered).toEqual(coordinator.snapshot().draft);
 
   coordinator.flush();
@@ -155,7 +167,7 @@ it('does not overwrite newer server prose after a stale-base conflict', async ()
   expect(server).toEqual(current);
   expect(coordinator.snapshot().stored).toEqual(current);
   expect(saveStatus(coordinator.snapshot())).toBe('failed');
-  expect(recovered?.journalMarkdown).toBe('Stale tab prose.');
+  expect(recovered?.journalMarkdown).toBe('');
 });
 
 it('settles a conflict when current server prose matches the recovery', async () => {

@@ -136,6 +136,26 @@ describe('building on the own lost save keeps what the writer meant', () => {
     expect(observe(day)).toEqual(savedAs(original.journalMarkdown));
   });
 
+  it('saves an undo made before the retry was refused', async () => {
+    const day = openDay();
+    await loseSave(day);
+    day.server.holdNextResponse();
+    day.coordinator.edit({ journalMarkdown: 'AB' });
+    await settleEffects();
+    day.coordinator.edit({ journalMarkdown: original.journalMarkdown });
+    day.server.releaseResponses();
+    await settleEffects();
+    expect(observe(day)).toEqual(conflictKeeping(original.journalMarkdown));
+
+    reloadRoute(day);
+    await settleEffects();
+
+    expect(day.server.held().draft.journalMarkdown).toBe(
+      original.journalMarkdown,
+    );
+    expect(observe(day)).toEqual(savedAs(original.journalMarkdown));
+  });
+
   it.each(['John 3:16-16', 'Johannes 3:16', 'joh 3,16'])(
     'rebases while the stored passage line %p stays as it was',
     async (line) => {

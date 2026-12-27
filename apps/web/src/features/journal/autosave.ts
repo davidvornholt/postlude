@@ -145,18 +145,10 @@ const settleFailed = (state: AutosaveState, failure: AutosaveFailure): Step => {
     return [state, []];
   }
   if (failure.kind === 'conflict') {
-    const recoverableDraft = sameDraft(state.draft, state.stored.draft)
-      ? state.inFlight
-      : state.draft;
-    return [
-      {
-        ...state,
-        draft: recoverableDraft,
-        inFlight: undefined,
-        failure,
-      },
-      [{ _tag: 'cancel' }],
-    ];
+    // The draft stays as the writer left it, also after an undo: the text on
+    // screen is the only copy of what they want, and an undo can be what
+    // brought back a deleted paragraph.
+    return [{ ...state, inFlight: undefined, failure }, [{ _tag: 'cancel' }]];
   }
   if (
     failure.kind === 'authentication' &&
