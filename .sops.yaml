@@ -14,6 +14,7 @@ keys:
   # Dedicated PR preview environment recipient. Its private identity can
   # decrypt only the restricted preview deploy key.
   - &github_actions_pr_preview age1vd3q5a9sftvhzpjppnvrl66n5n8da0s7wq8z7nfvrez7lgujy90s2sekut
+  - &github_actions_test_results age1qqm496n0388x26pahv58y3u8ec0f54gpung0hz9rp0m6kffajs9s8c5kzt
 
 creation_rules:
   - path_regex: secrets/dev\.yaml$
@@ -45,3 +46,11 @@ creation_rules:
           - *david-x1-nixos
           - *david-debian
           - *github_actions_pr_preview
+  # The key of the bucket in which pull requests share their test results.
+  - path_regex: secrets/test-results-ci\.yaml$
+    key_groups:
+      - age:
+          - *david-z890-nixos
+          - *david-x1-nixos
+          - *david-debian
+          - *github_actions_test_results
