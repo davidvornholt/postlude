@@ -29,7 +29,7 @@ const needBlankLineBelowText = new Set(['image', 'table']);
 // Tiptap puts the blocks of an item on consecutive lines, where the next save
 // reads a block as part of the list, quote or paragraph above it. Most need no
 // blank line right below the item's text.
-export const withBlankLinesBetweenBlocks = (
+const withBlankLinesBetweenBlocks = (
   helpers: MarkdownRendererHelpers,
 ): MarkdownRendererHelpers => {
   const { renderChild } = helpers;
@@ -45,4 +45,38 @@ export const withBlankLinesBetweenBlocks = (
             : markdown;
         },
       };
+};
+
+const emptyItemText = '&nbsp;';
+
+/**
+ * What to render for an item, and with which helpers. An item with no text yet
+ * holds a space that is read back as none, because without it a bullet at the
+ * end, or one above a photo, is read as text.
+ */
+export const withReadableText = (
+  item: JSONContent,
+  helpers: MarkdownRendererHelpers,
+  parentType: string | null | undefined,
+): [JSONContent, MarkdownRendererHelpers] => {
+  const separated = withBlankLinesBetweenBlocks(helpers);
+  const [text, ...blocks] = item.content ?? [];
+  if (
+    text?.type !== 'paragraph' ||
+    (text.content ?? []).length > 0 ||
+    (blocks.length === 0 && parentType !== 'bulletList')
+  ) {
+    return [item, separated];
+  }
+  const filled = { ...text, content: [{ type: 'text', text: emptyItemText }] };
+  return [
+    { ...item, content: [filled, ...blocks] },
+    {
+      ...separated,
+      renderChildren: (nodes, separator) =>
+        Array.isArray(nodes) && nodes[0] === filled
+          ? emptyItemText
+          : separated.renderChildren(nodes, separator),
+    },
+  ];
 };

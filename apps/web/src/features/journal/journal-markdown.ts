@@ -13,9 +13,9 @@ import StarterKit from '@tiptap/starter-kit';
 
 import { JournalImage } from './journal-image-extension.ts';
 import {
-  withBlankLinesBetweenBlocks,
   withLeadingParagraph,
   withParagraphBlocks,
+  withReadableText,
 } from './journal-list-item.ts';
 import { journalOrderedListTokenizer } from './journal-ordered-list.ts';
 import { JournalTableKit } from './journal-table-extension.ts';
@@ -239,9 +239,13 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
           helpers: MarkdownRendererHelpers,
           context: RenderContext,
         ) {
-          const separated = withBlankLinesBetweenBlocks(helpers);
+          const [item, readable] = withReadableText(
+            node,
+            helpers,
+            context.parentType,
+          );
           // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
-          return this.parent?.(node, separated, context) ?? '';
+          return this.parent?.(item, readable, context) ?? '';
         },
       });
     case 'orderedList':
@@ -282,9 +286,13 @@ export const journalMarkdownExtensions = () => [
   JournalTaskList,
   TaskItem.extend({
     renderMarkdown(node, helpers, context) {
-      const separated = withBlankLinesBetweenBlocks(helpers);
+      const [item, readable] = withReadableText(
+        node,
+        helpers,
+        context.parentType,
+      );
       // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
-      return this.parent?.(node, separated, context) ?? '';
+      return this.parent?.(item, readable, context) ?? '';
     },
   }).configure({
     a11y: {

@@ -10,9 +10,9 @@ import {
 
 // Every save writes the editor's document as Markdown and the next visit reads
 // it back, so a block that reads differently from how it was written loses its
-// place, its formatting or its words for good. This builds nested documents
-// from every block the editor has, because each past loss needed a combination
-// that no hand-picked document held.
+// place, its formatting or its words for good. Each past loss needed a
+// combination of blocks that no hand-picked document held. Text is only ever
+// "alpha" here, so text that looks like Markdown is not covered.
 
 const alpha = { type: 'text', text: 'alpha' };
 const paragraph = { type: 'paragraph', content: [alpha] };
@@ -55,6 +55,7 @@ const Container = Schema.Literals([
   'blockquote',
   'bulletList',
   'orderedList',
+  'lateOrderedList',
   'openTaskList',
   'doneTaskList',
 ]);
@@ -63,15 +64,25 @@ type Outline =
   | typeof Leaf.Type
   | {
       readonly type: typeof Container.Type;
-      readonly parts: ReadonlyArray<ReadonlyArray<Outline>>;
+      readonly parts: ReadonlyArray<Part>;
     };
+/** A list item or a quote: its text, or none yet, and the blocks below. */
+type Part = {
+  readonly text: 'alpha' | 'none';
+  readonly blocks: ReadonlyArray<Outline>;
+};
 
 const Outline: Schema.Codec<Outline> = Schema.Union([
   Leaf,
   Schema.Struct({
     type: Container,
     parts: Schema.Array(
-      Schema.Array(Schema.suspend(() => Outline)).check(Schema.isMaxLength(3)),
+      Schema.Struct({
+        text: Schema.Literals(['alpha', 'none']),
+        blocks: Schema.Array(Schema.suspend(() => Outline)).check(
+          Schema.isMaxLength(3),
+        ),
+      }),
     ).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
   }),
 ]);
@@ -79,12 +90,15 @@ const Outline: Schema.Codec<Outline> = Schema.Union([
 const listOf = (
   type: string,
   item: JSONContent,
-  parts: ReadonlyArray<ReadonlyArray<Outline>>,
+  parts: ReadonlyArray<Part>,
 ): JSONContent => ({
   type,
-  content: parts.map((blocks) => ({
+  content: parts.map(({ text, blocks }) => ({
     ...item,
-    content: [paragraph, ...blocksOf(blocks)],
+    content: [
+      text === 'none' ? { type: 'paragraph' } : paragraph,
+      ...blocksOf(blocks),
+    ],
   })),
 });
 
@@ -95,7 +109,13 @@ const blockOf = (outline: Outline): JSONContent => {
   const { parts, type } = outline;
   switch (type) {
     case 'blockquote':
-      return { type, content: [paragraph, ...blocksOf(parts.flat())] };
+      return {
+        type,
+        content: [
+          paragraph,
+          ...blocksOf(parts.flatMap(({ blocks }) => blocks)),
+        ],
+      };
     case 'openTaskList':
     case 'doneTaskList':
       return listOf(
@@ -103,6 +123,11 @@ const blockOf = (outline: Outline): JSONContent => {
         { type: 'taskItem', attrs: { checked: type === 'doneTaskList' } },
         parts,
       );
+    case 'lateOrderedList':
+      return {
+        ...listOf('orderedList', { type: 'listItem' }, parts),
+        attrs: { start: 9 },
+      };
     default:
       return listOf(type, { type: 'listItem' }, parts);
   }

@@ -155,3 +155,73 @@ describe('journal numbered lists', () => {
     );
   });
 });
+
+describe('numbered lists that were pasted or saved before', () => {
+  it('keeps a list saved without a blank line above it out of the block above', () => {
+    const blocksAbove: ReadonlyArray<[string, JSONContent]> = [
+      ['> walk', { type: 'blockquote', content: [paragraph('walk')] }],
+      ['- walk', { type: 'bulletList', content: [item(paragraph('walk'))] }],
+    ];
+    for (const [above, block] of blocksAbove) {
+      expect(
+        parseJournalMarkdown(`1. day\n   ${above}\n   1. home\n   2. sleep`),
+      ).toEqual(
+        doc(
+          numbered(
+            undefined,
+            item(
+              paragraph('day'),
+              block,
+              numbered(
+                undefined,
+                item(paragraph('home')),
+                item(paragraph('sleep')),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+  });
+
+  it('keeps numbered lines and their indentation in a code block of an item', () => {
+    const code = '  1. alpha\n2. omega';
+    const document = doc(
+      numbered(
+        undefined,
+        item(paragraph('day'), {
+          type: 'codeBlock',
+          attrs: { language: null },
+          content: [{ type: 'text', text: code }],
+        }),
+      ),
+    );
+
+    expect(
+      parseJournalMarkdown(
+        '1. day\n   ```\n     1. alpha\n   2. omega\n   ```',
+      ),
+    ).toEqual(document);
+    expect(saveSixTimes(document).at(-1)).toEqual(document);
+  });
+
+  it('keeps the indentation of code below a more deeply indented list', () => {
+    expect(
+      journalMarkdownText('1. day\n     - walk\n\n   ```\n     alpha\n   ```'),
+    ).toBe('day\nwalk\n  alpha');
+  });
+
+  it('keeps an empty last item of a nested list', () => {
+    expect(parseJournalMarkdown('1. day\n   1. lake\n   2. ')).toEqual(
+      doc(
+        numbered(
+          undefined,
+          item(
+            paragraph('day'),
+            numbered(undefined, item(paragraph('lake')), item(paragraph(''))),
+          ),
+        ),
+      ),
+    );
+  });
+});

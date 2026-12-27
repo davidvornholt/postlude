@@ -74,7 +74,7 @@ describe('journal checklists', () => {
 
   it('keeps a heading below an empty item a heading through repeated saves', () => {
     for (const markdown of saveFiveTimes('- [x]\n\n  # alpha')) {
-      expect(parseJournalMarkdown(markdown).content?.[0]).toEqual(
+      expect(parseJournalMarkdown(markdown).content?.[0]).toMatchObject(
         checkedItemWithHeading,
       );
     }

@@ -22,6 +22,7 @@ const orderedItemLine = new RegExp(
   'u',
 );
 const indentedLine = /^\s/u;
+const surroundingLineBreaks = /^\n+|\n+$/gu;
 const separatorWidth = 1;
 // CommonMark: after five or more spaces the item's text starts after the first
 // one and the rest indents a code block, and an item that is only a marker
@@ -43,6 +44,7 @@ const paragraphInterrupters = [
   thematicBreak,
 ];
 const blockQuote = /^>\s?/u;
+const fenceMarks = /^(?:`{3,}|~{3,})/u;
 
 type OrderedItem = {
   readonly indent: number;
@@ -121,6 +123,26 @@ const continuationOf = (
   return sawBlankLine || interruptsLazyContinuation(line) ? undefined : line;
 };
 
+/** The marks of the code block that is open after `line`, if any is. */
+const openFenceAfter = (
+  line: string,
+  open: string | undefined,
+): string | undefined => {
+  const trimmed = line.trim();
+  const [marks] = fenceMarks.exec(trimmed) ?? [];
+  if (open === undefined) {
+    return marks;
+  }
+  return marks === trimmed && marks.startsWith(open) ? undefined : open;
+};
+
+// A numbered line that is no deeper than the line above it starts a list of its
+// own, which the quote or bullet above it would take in without a blank line.
+const startsOwnList = (line: string, above: string): boolean =>
+  orderedItemLine.test(line) &&
+  above.trim() !== '' &&
+  indentOf(line) <= indentOf(above);
+
 /** Reads the item starting at `start`, returning it and the line after it. */
 const collectItem = (
   lines: ReadonlyArray<string>,
@@ -136,6 +158,7 @@ const collectItem = (
   const contentLines = [content];
   const itemLines = [line];
   let sawBlankLine = false;
+  let openFence = openFenceAfter(content, undefined);
   let index = start + 1;
   while (index < lines.length) {
     const next = lines[index] ?? '';
@@ -144,6 +167,13 @@ const collectItem = (
       break;
     }
     sawBlankLine ||= text === '';
+    if (
+      openFence === undefined &&
+      startsOwnList(next, itemLines.at(-1) ?? '')
+    ) {
+      contentLines.push('');
+    }
+    openFence = openFenceAfter(text, openFence);
     contentLines.push(text);
     itemLines.push(next);
     index += 1;
@@ -159,7 +189,10 @@ const collectItem = (
   return [item, index];
 };
 
-/** Reads consecutive items into a flat list; nesting comes from their indent. */
+/**
+ * Reads consecutive items into a flat list. An item less deep than the text of
+ * the one before it still nests by its indent.
+ */
 const collectItems = (
   lines: ReadonlyArray<string>,
 ): [Array<OrderedItem>, number] => {
@@ -221,13 +254,13 @@ const itemTokens = (
 ): Array<MarkdownToken> => {
   const { paragraphLines, blockLines } = splitItemContent(item.contentLines);
   const mainText = paragraphLines.join('\n').trim();
-  const blockIndent = indentOf(
-    blockLines.find((line) => line.trim() !== '') ?? '',
-  );
+  const writtenLines = blockLines.filter((line) => line.trim() !== '');
+  const blockIndent = Math.min(...writtenLines.map(indentOf));
+  // The space after the marker of an empty last item has to stay.
   const blocks = blockLines
     .map((line) => withoutIndent(line, blockIndent))
     .join('\n')
-    .trim();
+    .replace(surroundingLineBreaks, '');
   return [
     ...(mainText === ''
       ? []
