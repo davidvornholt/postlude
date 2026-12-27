@@ -24,7 +24,7 @@ const checkedItemWithHeading = {
       type: 'taskItem',
       attrs: { checked: true },
       content: [
-        { type: 'paragraph' },
+        { type: 'paragraph', content: [] },
         {
           type: 'heading',
           attrs: { level: 1 },
@@ -74,7 +74,7 @@ describe('journal checklists', () => {
 
   it('keeps a heading below an empty item a heading through repeated saves', () => {
     for (const markdown of saveFiveTimes('- [x]\n\n  # alpha')) {
-      expect(parseJournalMarkdown(markdown).content?.[0]).toMatchObject(
+      expect(parseJournalMarkdown(markdown).content?.[0]).toEqual(
         checkedItemWithHeading,
       );
     }

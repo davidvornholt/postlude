@@ -213,6 +213,7 @@ it('counts the cells of a table and not its rules', () => {
   }
 });
 
-it('does not count an empty list item', () => {
-  expect(countJournalWords('- day\n  - &nbsp;\n- &nbsp;')).toBe(1);
+it('does not count a list item with no text yet', () => {
+  expect(countJournalWords('- day\n  - &nbsp;\n\n10. &nbsp;')).toBe(1);
+  expect(countJournalWords('Use `&nbsp;`')).toBe(2);
 });

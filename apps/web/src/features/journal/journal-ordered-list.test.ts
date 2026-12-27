@@ -224,4 +224,14 @@ describe('numbered lists that were pasted or saved before', () => {
       ),
     );
   });
+
+  it('keeps every item of a list pasted with uneven indentation', () => {
+    for (const markdown of [
+      '1. day\n    1. lake\n   2. home\n   3. sleep',
+      '1. day\n  1. lake\n 2. home\n3. sleep',
+      ' 1. day\n1. lake\n   2. home\n  3. sleep',
+    ]) {
+      expect(journalMarkdownText(markdown)).toBe('day\nlake\nhome\nsleep');
+    }
+  });
 });

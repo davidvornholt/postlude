@@ -275,18 +275,18 @@ const itemTokens = (
   ];
 };
 
-// Items indented deeper than the one before them form its nested list.
-const nestedListItems = (
+// Items indented deeper than the one before them form its nested list. One that
+// is less deep than the first item still belongs to the list.
+const listItemsOf = (
   items: ReadonlyArray<OrderedItem>,
-  baseIndent: number,
   lexer: MarkdownLexerConfiguration,
-): Array<MarkdownToken> =>
-  items.flatMap((item, index) => {
-    if (item.indent !== baseIndent) {
-      return [];
-    }
+): Array<MarkdownToken> => {
+  const tokens: Array<MarkdownToken> = [];
+  let index = 0;
+  let item = items[index];
+  while (item !== undefined) {
     let end = index + 1;
-    while ((items[end]?.indent ?? baseIndent) > baseIndent) {
+    while ((items[end]?.indent ?? 0) > item.indent) {
       end += 1;
     }
     const nested = items.slice(index + 1, end);
@@ -300,22 +300,20 @@ const nestedListItems = (
               ordered: true,
               start: firstNested.number,
               typeMarker: firstNested.type,
-              items: nestedListItems(
-                nested,
-                Math.min(...nested.map(({ indent }) => indent)),
-                lexer,
-              ),
+              items: listItemsOf(nested, lexer),
               raw: nested.map(({ raw }) => raw).join('\n'),
             },
           ];
-    return [
-      {
-        type: 'list_item',
-        raw: item.raw,
-        tokens: [...itemTokens(item, lexer), ...nestedList],
-      },
-    ];
-  });
+    tokens.push({
+      type: 'list_item',
+      raw: item.raw,
+      tokens: [...itemTokens(item, lexer), ...nestedList],
+    });
+    index = end;
+    item = items[index];
+  }
+  return tokens;
+};
 
 export const journalOrderedListTokenizer: MarkdownTokenizer = {
   name: 'orderedList',
@@ -327,16 +325,12 @@ export const journalOrderedListTokenizer: MarkdownTokenizer = {
     if (first === undefined) {
       return;
     }
-    const listItems = nestedListItems(items, first.indent, lexer);
-    if (listItems.length === 0) {
-      return;
-    }
     return {
       type: 'list',
       ordered: true,
       start: first.number || 1,
       typeMarker: first.type,
-      items: listItems,
+      items: listItemsOf(items, lexer),
       raw: lines.slice(0, consumed).join('\n'),
     };
   },
