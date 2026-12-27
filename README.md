@@ -27,3 +27,5 @@ Uploaded images are private and stored in EU-jurisdiction R2 buckets. Removing a
 ZIP exports include referenced originals under `images/` and fail if an original cannot be read. When restoring a database, restore these files to the private bucket using their filenames as object keys; `entries.ndjson` retains the original private URLs. Exports omit unreferenced uploads.
 
 Label a same-repository, non-draft PR `pr-preview` for a preview at `https://<number>.pr.postlude.vornholt.online`, configured in `.github/pr-preview.json`. Previews receive no R2 credentials, so image uploads are unavailable. After migrating, the preview host runs `db:seed:preview` in `apps/web`, which fills an empty database with an invented journal of about three years, counted back from the current journal day, and leaves a database that already holds a journal unchanged.
+
+<!-- Trial. -->
