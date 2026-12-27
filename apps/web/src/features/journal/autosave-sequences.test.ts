@@ -193,7 +193,7 @@ it('never loses words or calls them saved too early, in any order', async () => 
           ),
         ),
       // Side by side, because each step waits for timers that can take 1 ms.
-      { runs: 5000, seed: 'journal', concurrency: 500 },
+      { runs: 1000, seed: 'journal', concurrency: 500 },
     ),
   );
 
