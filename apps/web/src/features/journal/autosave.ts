@@ -1,4 +1,5 @@
 import type { EntryDraft } from './schemas/entry.ts';
+import { storableText } from './storable-text.ts';
 
 export type SaveStatus = 'saving' | 'failed' | 'unsaved' | 'saved';
 
@@ -46,11 +47,15 @@ export type AutosaveEvent =
 
 type Step = readonly [AutosaveState, ReadonlyArray<AutosaveCommand>];
 
+const storedAlike = (a: string, b: string): boolean =>
+  a === b || storableText(a) === storableText(b);
+
+/** Whether the table would hold the same texts for both. */
 export const sameDraft = (a: EntryDraft, b: EntryDraft): boolean =>
   a.date === b.date &&
-  a.journalMarkdown === b.journalMarkdown &&
-  a.scriptureMarkdown === b.scriptureMarkdown &&
-  a.scriptureReference === b.scriptureReference;
+  storedAlike(a.journalMarkdown, b.journalMarkdown) &&
+  storedAlike(a.scriptureMarkdown, b.scriptureMarkdown) &&
+  storedAlike(a.scriptureReference, b.scriptureReference);
 
 /** A page that has just opened: what is on screen is what the table holds. */
 export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({

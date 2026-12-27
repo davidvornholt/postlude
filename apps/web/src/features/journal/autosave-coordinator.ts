@@ -23,6 +23,7 @@ import type { DraftRecovery } from './recoverable-draft.ts';
 import { decodeSaveConfirmation } from './save-confirmation.ts';
 import type { EntryDraft } from './schemas/entry.ts';
 import { storedScriptureLineOf } from './scripture-reference.ts';
+import { storableText } from './storable-text.ts';
 
 export type SaveDraft = (draft: EntryDraft) => Promise<unknown>;
 
@@ -59,16 +60,15 @@ const isOwnLostWrite = (
   state: AutosaveState,
   nextStored: ConfirmedDraft,
 ): boolean =>
-  state.unconfirmedWrites.some(
-    (sent) =>
+  state.unconfirmedWrites.some((sent) => {
+    const line = storableText(sent.scriptureReference);
+    return (
       nextStored.revision === sent.baseRevision + 1 &&
-      [
-        sent.scriptureReference.trim(),
-        storedScriptureLineOf(sent.scriptureReference),
-      ].some((scriptureReference) =>
+      [line.trim(), storedScriptureLineOf(line)].some((scriptureReference) =>
         sameDraft({ ...sent, scriptureReference }, nextStored.draft),
-      ),
-  );
+      )
+    );
+  });
 
 const reconcileServerState = (
   state: AutosaveState,

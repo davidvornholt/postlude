@@ -33,6 +33,7 @@ import { metricsDayMismatchMessage } from '../services/agent-area-wrap.ts';
 import { DayRatingRepository } from '../services/day-rating-repository.ts';
 import { EntryRepository } from '../services/entry-repository.ts';
 import { EntrySearch } from '../services/entry-search.ts';
+import { storableJson } from '../storable-text.ts';
 import { type CliCommand, UsageError, usage } from './command-line.ts';
 
 /**
@@ -100,7 +101,7 @@ const inputError = (message: string) => new CliInputError({ message });
 
 const jsonOf = (stdin: string) =>
   Effect.try({
-    try: (): unknown => JSON.parse(stdin),
+    try: (): unknown => JSON.parse(stdin, storableJson),
     catch: () => inputError('stdin is not a JSON document.'),
   });
 
