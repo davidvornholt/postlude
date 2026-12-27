@@ -39,7 +39,7 @@ const sourcesHeading = /^Sources/u;
 const firstPartHeading = /^Part 1: A slow start/u;
 const landedPullRequest = /Landed postlude #\d+: /u;
 const drawingHint =
-  /^Screen time: (?:\d+ h(?: \d+ min)?|\d+ min)\. The day in parts describes the day in words\. Use the arrow keys to read the timeline's marks one at a time\. Left of a task's first mark is what the task adds up to over the day\.$/u;
+  /^Screen time: (?:\d+ h(?: \d+ min)?|\d+ min)\. The report's text describes the day in words\. Use the arrow keys to read the timeline's marks one at a time\. Left of a task's first mark is what the task adds up to over the day\.$/u;
 /** The sample day as recorded: from its first mark, after 07:00, until the report was written. */
 const recordedDay = /^07:\d\d–23:00$/u;
 /** The time under a pointer a pixel before the axis's end at 23:00. */
