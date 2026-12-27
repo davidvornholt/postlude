@@ -212,3 +212,7 @@ it('counts the cells of a table and not its rules', () => {
     expect(countJournalWords(table)).toBe(cellWords);
   }
 });
+
+it('does not count an empty list item', () => {
+  expect(countJournalWords('- day\n  - &nbsp;\n- &nbsp;')).toBe(1);
+});
