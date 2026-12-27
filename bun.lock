@@ -6,7 +6,6 @@
       "name": "app",
       "devDependencies": {
         "@biomejs/biome": "2.5.15",
-        "@davidvornholt/standards": "0.53.1",
         "turbo": "^2.11.17",
         "typescript": "7.0.2",
       },
@@ -228,8 +227,6 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.5.15", "", { "os": "win32", "cpu": "x64" }, "sha512-yAzh4UqEImV6Hcy0zjUqNfJAsUhoD64FBQCdTG8Md/Z2wQeVP/ZmJ3XRYAs1g8J9fjTFyl2fCtc5FB5til47+g=="],
 
     "@davidvornholt/browser-testing": ["@davidvornholt/browser-testing@workspace:packages/browser-testing"],
-
-    "@davidvornholt/standards": ["@davidvornholt/standards@0.53.1", "", { "dependencies": { "yaml": "^2.9.1" }, "bin": { "standards": "src/cli.ts" } }, "sha512-gsrFuFHaX2aqsjLDvUzYHDMU24dpLa+XDkKDKZzbcplUQ0eJfLXLvx3KpT6GeyxMhNtkxSh/lzwRumOZ0qyOuA=="],
 
     "@davidvornholt/typescript-config": ["@davidvornholt/typescript-config@workspace:packages/typescript-config"],
 
