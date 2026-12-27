@@ -150,6 +150,26 @@ describe('closing a day', () => {
     expect(closed.agentNote.error).toBe(notConfiguredMessage);
   });
 
+  it('leaves the day open when its note could not be asked for', async () => {
+    const outcome = await withEvening(({ ratings, sql }) =>
+      Effect.gen(function* () {
+        const notes = yield* notesWith(writing('A steady day.'));
+        yield* ratings.save(rated);
+        yield* sql`create function pg_temp.refuse() returns trigger language plpgsql
+          as $$ begin raise exception 'refused'; end $$`;
+        yield* sql`create trigger refuse before insert on agent_area
+          execute function pg_temp.refuse()`;
+        const error = yield* Effect.flip(notes.closeDay(day));
+        const rating = yield* ratings.read(day);
+        yield* sql`drop trigger refuse on agent_area`;
+        return { error, rating, retried: yield* notes.closeDay(day) };
+      }),
+    );
+    expect(outcome.error._tag).toBe('JournalWriteError');
+    expect(outcome.rating.closedAt).toBeNull();
+    expect(outcome.retried.agentNote.note).toBe('A steady day.');
+  });
+
   it('does not ask again for a day closed already', async () => {
     let calls = 0;
     await withEvening(({ ratings }) =>

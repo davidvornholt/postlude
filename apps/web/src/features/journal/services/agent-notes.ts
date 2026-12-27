@@ -21,6 +21,7 @@ import { dayReportForNote } from '../day-report-for-note.ts';
 import {
   AgentNoteGenerationError,
   JournalValidationError,
+  journalWriteError,
 } from '../errors/journal-errors.ts';
 import { closedDayNeededMessage } from '../evening-messages.ts';
 import { shiftJournalDate } from '../journal-day.ts';
@@ -72,6 +73,30 @@ const inBackground: Launch = (write) =>
  */
 const awaited: Launch = (write) => write;
 
+/**
+ * Closes the day and stores the request for its note in one transaction. A day
+ * that closed without its request would count as closed already when the writer
+ * tries again, and never get its note.
+ */
+const closeWithRequest = (
+  sql: SqlClient.SqlClient,
+  ratings: DayRatingRepository['Service'],
+  areas: AgentAreaRepository['Service'],
+) =>
+  Effect.fnUntraced(
+    function* (date: string) {
+      const { rating, closedNow } = yield* ratings.close(date);
+      const request = closedNow
+        ? yield* areas.markNotePending(date)
+        : undefined;
+      return { rating, request };
+    },
+    sql.withTransaction,
+    Effect.catchTag('SqlError', (error) =>
+      Effect.fail(journalWriteError(error)),
+    ),
+  );
+
 const makeAgentNotes = (launch: Launch) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -79,6 +104,7 @@ const makeAgentNotes = (launch: Launch) =>
     const ratings = yield* DayRatingRepository;
     const entries = yield* EntryRepository;
     const generator = yield* AgentNoteGenerator;
+    const close = closeWithRequest(sql, ratings, areas);
 
     const inputFor = (date: string) => {
       const from = shiftJournalDate(date, -agentNoteHistoryDays);
@@ -159,22 +185,18 @@ const makeAgentNotes = (launch: Launch) =>
         Effect.map(([stored, now]) => agentNoteViewOf(stored, new Date(now))),
       );
 
-    const requestNote = (date: string) =>
-      areas
-        .markNotePending(date)
-        .pipe(Effect.flatMap((request) => launch(write(date, request))));
-
     /**
-     * Closes the day and asks for its note. A day that was closed already
-     * keeps the note it has; asking again is `regenerate`.
+     * Closes the day and asks for its note, both or neither. A day that was
+     * closed already keeps the note it has; asking again is `regenerate`.
      */
     const closeDay = (date: string) =>
       Effect.gen(function* () {
-        const closing = yield* ratings.close(date);
-        if (closing.closedNow) {
-          yield* requestNote(date);
+        const { rating, request } = yield* close(date);
+        // The note is written from what is committed, so only after that.
+        if (request !== undefined) {
+          yield* launch(write(date, request));
         }
-        return { rating: closing.rating, agentNote: yield* read(date) };
+        return { rating, agentNote: yield* read(date) };
       });
 
     /** Asks for a new note for a closed day, superseding any in progress. */
@@ -186,7 +208,8 @@ const makeAgentNotes = (launch: Launch) =>
             message: closedDayNeededMessage,
           });
         }
-        yield* requestNote(date);
+        const request = yield* areas.markNotePending(date);
+        yield* launch(write(date, request));
         return yield* read(date);
       });
 
