@@ -12,7 +12,7 @@
  * resting pointer, by `day-report-timeline-axis.tsx`.
  *
  * To assistive technology the drawing is one focusable group whose marks are
- * read out one at a time as the arrow keys reach them; the day in parts says
+ * read out one at a time as the arrow keys reach them; the report's text says
  * the same in words. A ring and a card (`day-report-timeline-card.tsx`) show
  * the mark a reader has reached, or the name of a task or an area, by pointer,
  * touch or keyboard (`use-timeline-marks.ts`).
@@ -249,7 +249,7 @@ const Description = ({
     {dayTotalsOf(block).map(
       ({ label, minutes }) => `${label}: ${minutesText(minutes)}. `,
     )}
-    The day in parts describes the day in words. Use the arrow keys to read the
+    The report's text describes the day in words. Use the arrow keys to read the
     timeline's marks one at a time. Left of a task's first mark is what the task
     adds up to over the day.
   </p>
