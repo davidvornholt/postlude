@@ -14,6 +14,9 @@ const unclosedFence = /^ {0,3}(?:`{3,}[^`\r\n]*|~{3,}[^\r\n]*)\r?$[\s\S]*/mu;
 const htmlComment = /<!--[\s\S]*?-->/gu;
 // The editor reads `<br>` as a line break, which is how a table cell spells one.
 const htmlLineBreak = /<br\s*\/?>/giu;
+// The editor writes a list item with no text as this space.
+const emptyItemSpace =
+  /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)]|[a-z]{1,4}[.)]|\[[ x]\])[ \t]+)+)&nbsp;$/gimu;
 const referenceLink = /\[(?<label>[^\]]*)\]\[[^\]]*\]/gu;
 const autolink = /<(?<target>https?:\/\/[^>\s]+)>/gu;
 const linkDefinition = /^[ \t]*\[[^\]]+\]:[ \t]*\S+.*$/gmu;
@@ -73,6 +76,7 @@ export const journalPlainText = (markdown: string): string => {
     .replace(unclosedFence, ' ')
     .replace(htmlComment, ' ')
     .replace(htmlLineBreak, ' ')
+    .replace(emptyItemSpace, '$<marker>')
     .replace(linkDefinition, ' ');
   return inlineProse(Lexer.lexInline(prose))
     .replace(referenceLink, ' $<label> ')

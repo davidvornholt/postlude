@@ -24,7 +24,7 @@ const checkedItemWithHeading = {
       type: 'taskItem',
       attrs: { checked: true },
       content: [
-        { type: 'paragraph' },
+        { type: 'paragraph', content: [] },
         {
           type: 'heading',
           attrs: { level: 1 },

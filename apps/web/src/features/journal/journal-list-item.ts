@@ -1,0 +1,82 @@
+import type {
+  JSONContent,
+  MarkdownRendererHelpers,
+  MarkdownToken,
+} from '@tiptap/core';
+
+// A list written without blank lines gives a paragraph below its first block as
+// bare text, which Tiptap would put into the item without a paragraph around
+// it.
+export const withParagraphBlocks = (item: MarkdownToken): MarkdownToken =>
+  item.tokens === undefined
+    ? item
+    : {
+        ...item,
+        tokens: item.tokens.map((block) =>
+          block.type === 'text' ? { ...block, type: 'paragraph' } : block,
+        ),
+      };
+
+/** The editor's items start with a paragraph, also one with no text yet. */
+export const withLeadingParagraph = (
+  blocks: Array<JSONContent>,
+): Array<JSONContent> =>
+  blocks[0]?.type === 'paragraph' ? blocks : [{ type: 'paragraph' }, ...blocks];
+
+// A line of these is read as more of the paragraph above it.
+const needBlankLineBelowText = new Set(['image', 'table']);
+
+// Tiptap puts the blocks of an item on consecutive lines, where the next save
+// reads a block as part of the list, quote or paragraph above it. Most need no
+// blank line right below the item's text.
+const withBlankLinesBetweenBlocks = (
+  helpers: MarkdownRendererHelpers,
+): MarkdownRendererHelpers => {
+  const { renderChild } = helpers;
+  return renderChild === undefined
+    ? helpers
+    : {
+        ...helpers,
+        renderChild: (child: JSONContent, index: number) => {
+          const markdown = renderChild(child, index);
+          return child.type !== 'paragraph' &&
+            (index > 1 || needBlankLineBelowText.has(child.type ?? ''))
+            ? `\n${markdown}`
+            : markdown;
+        },
+      };
+};
+
+const emptyItemText = '&nbsp;';
+
+/**
+ * What to render for an item, and with which helpers. An item with no text yet
+ * holds a space that is read back as none, because without it a bullet at the
+ * end, or one above a photo, is read as text.
+ */
+export const withReadableText = (
+  item: JSONContent,
+  helpers: MarkdownRendererHelpers,
+  parentType: string | null | undefined,
+): [JSONContent, MarkdownRendererHelpers] => {
+  const separated = withBlankLinesBetweenBlocks(helpers);
+  const [text, ...blocks] = item.content ?? [];
+  if (
+    text?.type !== 'paragraph' ||
+    (text.content ?? []).length > 0 ||
+    (blocks.length === 0 && parentType !== 'bulletList')
+  ) {
+    return [item, separated];
+  }
+  const filled = { ...text, content: [{ type: 'text', text: emptyItemText }] };
+  return [
+    { ...item, content: [filled, ...blocks] },
+    {
+      ...separated,
+      renderChildren: (nodes, separator) =>
+        Array.isArray(nodes) && nodes[0] === filled
+          ? emptyItemText
+          : separated.renderChildren(nodes, separator),
+    },
+  ];
+};

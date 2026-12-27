@@ -10,16 +10,19 @@ import {
 } from '@tiptap/extension-list';
 
 // Reads numbered lists the way the tokenizer in @tiptap/extension-list 3.34
-// does, except that a continuation line of an item loses the whole width of
-// the item's marker, where Tiptap leaves out the `.` or `)`. Go back to
-// Tiptap's tokenizer once it counts the separator and
-// `journal-ordered-list.test.ts` passes without this file.
+// does, with two differences. A continuation line of an item loses the whole
+// width of the item's marker, where Tiptap leaves out the `.` or `)`. And a
+// numbered line as deep as the item's text stays in the block it was written
+// in, where Tiptap takes it out of a bullet or drops it. Go back to Tiptap's
+// tokenizer once `journal-ordered-list.test.ts` and
+// `journal-markdown-round-trip.test.ts` pass without this file.
 
 const orderedItemLine = new RegExp(
   `^(\\s*)(${ORDERED_LIST_MARKER_PATTERN})([.)])(\\s+)(.*)$`,
   'u',
 );
 const indentedLine = /^\s/u;
+const surroundingLineBreaks = /^\n+|\n+$/gu;
 const separatorWidth = 1;
 // CommonMark: after five or more spaces the item's text starts after the first
 // one and the rest indents a code block, and an item that is only a marker
@@ -41,6 +44,7 @@ const paragraphInterrupters = [
   thematicBreak,
 ];
 const blockQuote = /^>\s?/u;
+const fenceMarks = /^(?:`{3,}|~{3,})/u;
 
 type OrderedItem = {
   readonly indent: number;
@@ -93,6 +97,12 @@ const contentIndentOf = (
   separatorWidth +
   (content === '' || spaces.length > maxSpacesAfterMarker ? 1 : spaces.length);
 
+const indentOf = (line: string): number =>
+  line.length - line.trimStart().length;
+
+const withoutIndent = (line: string, width: number): string =>
+  line.slice(Math.min(indentOf(line), width));
+
 // The text a continuation line adds to its item, or undefined where the item
 // ends.
 const continuationOf = (
@@ -100,18 +110,38 @@ const continuationOf = (
   contentIndent: number,
   sawBlankLine: boolean,
 ): string | undefined => {
-  if (orderedItemLine.test(line)) {
+  // A numbered line as deep as the item's text belongs to the blocks in it.
+  if (orderedItemLine.test(line) && indentOf(line) < contentIndent) {
     return undefined;
   }
   if (line.trim() === '') {
     return '';
   }
   if (indentedLine.test(line)) {
-    const leading = line.length - line.trimStart().length;
-    return line.slice(Math.min(leading, contentIndent));
+    return withoutIndent(line, contentIndent);
   }
   return sawBlankLine || interruptsLazyContinuation(line) ? undefined : line;
 };
+
+/** The marks of the code block that is open after `line`, if any is. */
+const openFenceAfter = (
+  line: string,
+  open: string | undefined,
+): string | undefined => {
+  const trimmed = line.trim();
+  const [marks] = fenceMarks.exec(trimmed) ?? [];
+  if (open === undefined) {
+    return marks;
+  }
+  return marks === trimmed && marks.startsWith(open) ? undefined : open;
+};
+
+// A numbered line that is no deeper than the line above it starts a list of its
+// own, which the quote or bullet above it would take in without a blank line.
+const startsOwnList = (line: string, above: string): boolean =>
+  orderedItemLine.test(line) &&
+  above.trim() !== '' &&
+  indentOf(line) <= indentOf(above);
 
 /** Reads the item starting at `start`, returning it and the line after it. */
 const collectItem = (
@@ -128,6 +158,7 @@ const collectItem = (
   const contentLines = [content];
   const itemLines = [line];
   let sawBlankLine = false;
+  let openFence = openFenceAfter(content, undefined);
   let index = start + 1;
   while (index < lines.length) {
     const next = lines[index] ?? '';
@@ -136,6 +167,13 @@ const collectItem = (
       break;
     }
     sawBlankLine ||= text === '';
+    if (
+      openFence === undefined &&
+      startsOwnList(next, itemLines.at(-1) ?? '')
+    ) {
+      contentLines.push('');
+    }
+    openFence = openFenceAfter(text, openFence);
     contentLines.push(text);
     itemLines.push(next);
     index += 1;
@@ -151,7 +189,10 @@ const collectItem = (
   return [item, index];
 };
 
-/** Reads consecutive items into a flat list; nesting comes from their indent. */
+/**
+ * Reads consecutive items into a flat list. An item less deep than the text of
+ * the one before it still nests by its indent.
+ */
 const collectItems = (
   lines: ReadonlyArray<string>,
 ): [Array<OrderedItem>, number] => {
@@ -213,7 +254,13 @@ const itemTokens = (
 ): Array<MarkdownToken> => {
   const { paragraphLines, blockLines } = splitItemContent(item.contentLines);
   const mainText = paragraphLines.join('\n').trim();
-  const blocks = blockLines.join('\n').trim();
+  const writtenLines = blockLines.filter((line) => line.trim() !== '');
+  const blockIndent = Math.min(...writtenLines.map(indentOf));
+  // The space after the marker of an empty last item has to stay.
+  const blocks = blockLines
+    .map((line) => withoutIndent(line, blockIndent))
+    .join('\n')
+    .replace(surroundingLineBreaks, '');
   return [
     ...(mainText === ''
       ? []
@@ -228,18 +275,18 @@ const itemTokens = (
   ];
 };
 
-// Items indented deeper than the one before them form its nested list.
-const nestedListItems = (
+// Items indented deeper than the one before them form its nested list. One that
+// is less deep than the first item still belongs to the list.
+const listItemsOf = (
   items: ReadonlyArray<OrderedItem>,
-  baseIndent: number,
   lexer: MarkdownLexerConfiguration,
-): Array<MarkdownToken> =>
-  items.flatMap((item, index) => {
-    if (item.indent !== baseIndent) {
-      return [];
-    }
+): Array<MarkdownToken> => {
+  const tokens: Array<MarkdownToken> = [];
+  let index = 0;
+  let item = items[index];
+  while (item !== undefined) {
     let end = index + 1;
-    while ((items[end]?.indent ?? baseIndent) > baseIndent) {
+    while ((items[end]?.indent ?? 0) > item.indent) {
       end += 1;
     }
     const nested = items.slice(index + 1, end);
@@ -253,22 +300,20 @@ const nestedListItems = (
               ordered: true,
               start: firstNested.number,
               typeMarker: firstNested.type,
-              items: nestedListItems(
-                nested,
-                Math.min(...nested.map(({ indent }) => indent)),
-                lexer,
-              ),
+              items: listItemsOf(nested, lexer),
               raw: nested.map(({ raw }) => raw).join('\n'),
             },
           ];
-    return [
-      {
-        type: 'list_item',
-        raw: item.raw,
-        tokens: [...itemTokens(item, lexer), ...nestedList],
-      },
-    ];
-  });
+    tokens.push({
+      type: 'list_item',
+      raw: item.raw,
+      tokens: [...itemTokens(item, lexer), ...nestedList],
+    });
+    index = end;
+    item = items[index];
+  }
+  return tokens;
+};
 
 export const journalOrderedListTokenizer: MarkdownTokenizer = {
   name: 'orderedList',
@@ -280,16 +325,12 @@ export const journalOrderedListTokenizer: MarkdownTokenizer = {
     if (first === undefined) {
       return;
     }
-    const listItems = nestedListItems(items, first.indent, lexer);
-    if (listItems.length === 0) {
-      return;
-    }
     return {
       type: 'list',
       ordered: true,
       start: first.number || 1,
       typeMarker: first.type,
-      items: listItems,
+      items: listItemsOf(items, lexer),
       raw: lines.slice(0, consumed).join('\n'),
     };
   },
