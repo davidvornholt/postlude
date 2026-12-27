@@ -66,6 +66,25 @@ export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({
   unconfirmedWrites: [],
 });
 
+/**
+ * A page that opens with the tab's recovery copy. A save from before the
+ * reload can still be on its way and commit while the revision both build on
+ * is the current one. So whatever the writer wants next, an undo included, is
+ * sent once more, and whichever commits second is refused.
+ */
+export const openRecovered = (
+  stored: ConfirmedDraft,
+  recovered: EntryDraft,
+): AutosaveState => {
+  const opened = openAutosave(stored);
+  if (recovered.baseRevision === stored.revision) {
+    return { ...opened, draft: recovered, unconfirmedWrites: [recovered] };
+  }
+  return sameDraft(recovered, stored.draft)
+    ? opened
+    : { ...opened, draft: recovered };
+};
+
 export const hasUnconfirmedWrite = (state: AutosaveState): boolean =>
   state.unconfirmedWrites.length > 0;
 
@@ -88,6 +107,10 @@ const rememberUnconfirmedWrite = (
     : [remembered[0], ...remembered.slice(1 - rememberedUnconfirmedWrites)];
 };
 
+/** The page has read a newer server copy than the one the draft builds on. */
+export const hasStaleBase = ({ draft, stored }: AutosaveState): boolean =>
+  stored.revision > draft.baseRevision;
+
 export const saveStatus = (state: AutosaveState): SaveStatus => {
   if (state.inFlight !== undefined) {
     return 'saving';
@@ -95,8 +118,18 @@ export const saveStatus = (state: AutosaveState): SaveStatus => {
   if (state.failure !== undefined) {
     return 'failed';
   }
-  return sameDraft(state.draft, state.stored.draft) ? 'saved' : 'unsaved';
+  return !hasUnconfirmedWrite(state) &&
+    sameDraft(state.draft, state.stored.draft)
+    ? 'saved'
+    : 'unsaved';
 };
+
+/**
+ * The text on screen is what a server copy newer than its base holds, so there
+ * is nothing left to save, and no save sent on the old base can commit anymore.
+ */
+const matchesNewerCopy = (state: AutosaveState): boolean =>
+  hasStaleBase(state) && sameDraft(state.draft, state.stored.draft);
 
 const beginSave = (state: AutosaveState): Step => {
   if (state.inFlight !== undefined) {
@@ -149,19 +182,14 @@ const settleFailed = (state: AutosaveState, failure: AutosaveFailure): Step => {
   if (state.inFlight === undefined) {
     return [state, []];
   }
+  if (matchesNewerCopy(state)) {
+    return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+  }
   if (failure.kind === 'conflict') {
-    const recoverableDraft = sameDraft(state.draft, state.stored.draft)
-      ? state.inFlight
-      : state.draft;
-    return [
-      {
-        ...state,
-        draft: recoverableDraft,
-        inFlight: undefined,
-        failure,
-      },
-      [{ _tag: 'cancel' }],
-    ];
+    // The draft stays as the writer left it, also after an undo: the text on
+    // screen is the only copy of what they want, and an undo can be what
+    // brought back a deleted paragraph.
+    return [{ ...state, inFlight: undefined, failure }, [{ _tag: 'cancel' }]];
   }
   if (
     failure.kind === 'authentication' &&
@@ -205,6 +233,9 @@ const settling: Record<
 const editDraft = (state: AutosaveState, draft: EntryDraft): Step => {
   const edited: AutosaveState = { ...state, draft };
 
+  if (state.inFlight === undefined && matchesNewerCopy(edited)) {
+    return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+  }
   if (
     state.inFlight === undefined &&
     !hasUnconfirmedWrite(state) &&
