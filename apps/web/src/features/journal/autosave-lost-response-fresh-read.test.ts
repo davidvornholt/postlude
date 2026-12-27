@@ -244,4 +244,31 @@ describe("a fresh read showing another tab's save", () => {
     });
     expect(observe(day)).toEqual(conflictKeeping('AB'));
   });
+
+  it('recognises a lost write whose text the server cleaned', async () => {
+    for (const [stored, sent] of [
+      ['', 'psalm\0s 23'],
+      ['Johannes 3:16', '\0 Johannes 3:16'],
+    ] as const) {
+      const day = openDay(undefined, {
+        ...original,
+        scriptureReference: stored,
+      });
+      day.server.loseNextResponse();
+      day.coordinator.edit({
+        journalMarkdown: 'A\0',
+        scriptureReference: sent,
+      });
+      day.coordinator.flush();
+      day.server.dropResponses();
+      // biome-ignore lint/performance/noAwaitInLoops: Each day is its own story.
+      await settleEffects();
+      day.coordinator.edit({ journalMarkdown: 'A\0 and B' });
+      reloadRoute(day);
+      await settleEffects();
+
+      expect(day.server.held().draft.journalMarkdown).toBe('A and B');
+      expect(saveStatus(day.coordinator.snapshot())).toBe('saved');
+    }
+  });
 });
