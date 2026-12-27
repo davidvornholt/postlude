@@ -23,6 +23,7 @@ import type { DraftRecovery } from './recoverable-draft.ts';
 import { decodeSaveConfirmation } from './save-confirmation.ts';
 import type { EntryDraft } from './schemas/entry.ts';
 import { storedScriptureLineOf } from './scripture-reference.ts';
+import { storableText } from './storable-text.ts';
 
 export type SaveDraft = (draft: EntryDraft) => Promise<unknown>;
 
@@ -64,7 +65,7 @@ const isOwnLostWrite = (
       nextStored.revision === sent.baseRevision + 1 &&
       [
         sent.scriptureReference.trim(),
-        storedScriptureLineOf(sent.scriptureReference),
+        storedScriptureLineOf(storableText(sent.scriptureReference)),
       ].some((scriptureReference) =>
         sameDraft({ ...sent, scriptureReference }, nextStored.draft),
       ),

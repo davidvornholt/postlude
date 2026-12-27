@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'bun:test';
+import { Schema } from 'effect';
 
 import { saveStatus } from './autosave.ts';
 import {
@@ -16,6 +17,9 @@ import {
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
+import { EntryDraftSchema } from './schemas/entry.ts';
+
+const decodeDraft = Schema.decodeUnknownSync(EntryDraftSchema);
 
 const loseSave = async (day: ReturnType<typeof openDay>): Promise<void> => {
   day.server.loseNextResponse();
@@ -223,5 +227,23 @@ describe("a fresh read showing another tab's save", () => {
       revision: 4,
     });
     expect(observe(day)).toEqual(conflictKeeping('AB'));
+  });
+
+  it('recognises a lost write whose text the server cleaned', async () => {
+    const day = openDay((server) => (draft) => server.save(decodeDraft(draft)));
+    day.server.loseNextResponse();
+    day.coordinator.edit({
+      journalMarkdown: 'One\0',
+      scriptureReference: 'psalm\0s 23',
+    });
+    day.coordinator.flush();
+    day.server.dropResponses();
+    await settleEffects();
+    day.coordinator.edit({ journalMarkdown: 'One\0, two' });
+    reloadRoute(day);
+    await settleEffects();
+
+    expect(day.server.held().draft.journalMarkdown).toBe('One, two');
+    expect(saveStatus(day.coordinator.snapshot())).toBe('saved');
   });
 });

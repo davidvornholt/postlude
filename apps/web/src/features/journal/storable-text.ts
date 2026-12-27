@@ -8,7 +8,7 @@ const loneSurrogates = /\p{Surrogate}/gu;
  * the refusal fails the whole day's save.
  */
 export const storableText = (text: string): string =>
-  text.replaceAll('\0', '').replace(loneSurrogates, '');
+  text.replace(loneSurrogates, '').replaceAll('\0', '');
 
 export const StorableTextSchema = Schema.String.pipe(
   Schema.decodeTo(Schema.String, {
@@ -17,7 +17,7 @@ export const StorableTextSchema = Schema.String.pipe(
   }),
 );
 
-/** A `JSON.parse` reviver that makes every text and key storable. */
+/** A `JSON.parse` reviver that makes the whole document storable. */
 export const storableJson = (_key: string, value: unknown): unknown => {
   if (typeof value === 'string') {
     return storableText(value);
