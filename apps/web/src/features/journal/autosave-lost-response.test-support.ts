@@ -77,15 +77,16 @@ export const fakeServer = (start: EntryDraft = original) => {
             deliver(value);
           }
         };
-      answer(() => commit(draft)).then(whileOpen(resolve), whileOpen(reject));
+      // A save sent before the sign-in expired still commits after it.
+      const refused = expiredSessionStatus;
+      answer(() =>
+        refused === undefined ? commit(draft) : signInAgain(refused),
+      ).then(whileOpen(resolve), whileOpen(reject));
     });
   };
+  const signInAgain = (status: number): Promise<SaveConfirmation> =>
+    decodeSaveConfirmation(new Response('Sign in again', { status }));
   const commit = (draft: EntryDraft): Promise<SaveConfirmation> => {
-    if (expiredSessionStatus !== undefined) {
-      return decodeSaveConfirmation(
-        new Response('Sign in again', { status: expiredSessionStatus }),
-      );
-    }
     if (draft.baseRevision !== held.revision) {
       return decodeSaveConfirmation(
         new Response(journalWriteConflictMessage, {
@@ -147,6 +148,9 @@ export const fakeServer = (start: EntryDraft = original) => {
     },
     expireSession: (status: number) => {
       expiredSessionStatus = status;
+    },
+    signIn: () => {
+      expiredSessionStatus = undefined;
     },
     dropResponses: () => {
       for (const drop of lost.splice(0)) {

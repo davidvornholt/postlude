@@ -62,22 +62,22 @@ export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({
 });
 
 /**
- * A page that opens with the tab's recovery copy. A copy that matches the
- * server's text is an undo whose earlier save may still be on its way, and
- * that save can commit while the revision both build on is the current one. So
- * the undo is sent once more, and whichever commits second is refused.
+ * A page that opens with the tab's recovery copy. A save from before the
+ * reload can still be on its way and commit while the revision both build on
+ * is the current one. So whatever the writer wants next, an undo included, is
+ * sent once more, and whichever commits second is refused.
  */
 export const openRecovered = (
   stored: ConfirmedDraft,
   recovered: EntryDraft,
 ): AutosaveState => {
   const opened = openAutosave(stored);
-  if (!sameDraft(recovered, stored.draft)) {
-    return { ...opened, draft: recovered };
+  if (recovered.baseRevision === stored.revision) {
+    return { ...opened, draft: recovered, unconfirmedWrites: [recovered] };
   }
-  return recovered.baseRevision === stored.revision
-    ? { ...opened, unconfirmedWrites: [recovered] }
-    : opened;
+  return sameDraft(recovered, stored.draft)
+    ? opened
+    : { ...opened, draft: recovered };
 };
 
 export const hasUnconfirmedWrite = (state: AutosaveState): boolean =>

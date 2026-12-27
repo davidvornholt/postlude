@@ -251,6 +251,25 @@ it('keeps an undo when a save sent before a reload commits after it', async () =
   expect(observe(reopened)).toEqual(savedAs(original.journalMarkdown));
 });
 
+it('sends an undo made after a reload and an expired sign-in', async () => {
+  const day = openDay();
+  day.server.holdNextResponse();
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  await settleEffects();
+  day.server.expireSession(401);
+  const reopened = reopenDay(day);
+  await settleEffects();
+  reopened.coordinator.edit({ journalMarkdown: original.journalMarkdown });
+  expect(observe(reopened).status).not.toBe('saved');
+
+  await settleEffects();
+  day.server.signIn();
+  day.server.releaseResponses();
+  reopened.coordinator.flush();
+  await settleEffects();
+  expect(observe(reopened)).toEqual(conflictKeeping(original.journalMarkdown));
+});
+
 it('settles a refused save once the text matches the newer server text', async () => {
   const day = openDay();
   day.server.loseNextResponse();

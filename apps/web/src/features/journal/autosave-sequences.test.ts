@@ -12,7 +12,7 @@ import {
 } from './autosave-lost-response.test-support.ts';
 
 // Tries many orders of edits, answers, reads and reloads on the journal text.
-// It leaves out expired sign-ins and the other two fields.
+// It leaves out the two Scripture fields.
 
 const StepSchema = Schema.Literals([
   'type A',
@@ -26,6 +26,8 @@ const StepSchema = Schema.Literals([
   'report lost answers',
   'load the day again',
   'reload the tab',
+  'let the sign-in expire',
+  'sign in again',
   'save in another tab',
 ]);
 type Step = typeof StepSchema.Type;
@@ -41,6 +43,7 @@ const typedWords = new Map<Step, string>([
   ['undo', original.journalMarkdown],
 ]);
 const fromOtherTab = 'Other tab';
+const signInExpired = 401;
 
 const inPage =
   (act: (day: Day) => void) =>
@@ -65,6 +68,10 @@ const take: Record<Step, (day: Day) => Day> = {
   'report lost answers': inPage(({ server }) => server.dropResponses()),
   'load the day again': inPage(reloadRoute),
   'reload the tab': reopenDay,
+  'let the sign-in expire': inPage(({ server }) =>
+    server.expireSession(signInExpired),
+  ),
+  'sign in again': inPage(({ server }) => server.signIn()),
   'save in another tab': inPage(({ server }) => {
     // Its own answer can be lost or refused too, which this tab never sees.
     saveFromAnotherTab(
@@ -76,6 +83,7 @@ const take: Record<Step, (day: Day) => Day> = {
 
 const recovering = Array.from({ length: 3 }).flatMap(
   (): ReadonlyArray<Step> => [
+    'sign in again',
     'let answers arrive',
     'report lost answers',
     'load the day again',
@@ -97,10 +105,11 @@ const problemAt = ({ day, step, meant, shown }: Moment): string | undefined => {
   const { displayed, recovery, status } = observe(day);
   const history = day.server.history();
   const held = history.at(-1);
-  // Another tab's text was written by someone who had seen what it replaced.
+  const lastFromHere = history.filter((text) => !isFromOtherTab(text)).at(-1);
+  // Another tab's text may replace what this one wrote only if it was stored.
   if (
     displayed !== meant &&
-    !(isFromOtherTab(displayed) && history.includes(meant))
+    !(isFromOtherTab(displayed) && lastFromHere === meant)
   ) {
     return `"${meant}" gave way to "${displayed}".`;
   }
@@ -133,7 +142,7 @@ const problemAtEnd = (day: Day, reloaded: boolean): string | undefined => {
   const history = day.server.history();
   const conflictPossible = reloaded || history.some(isFromOtherTab);
   return status === 'saved' ||
-    (conflictPossible && displayed !== history.at(-1))
+    (status === 'failed' && conflictPossible && displayed !== history.at(-1))
     ? undefined
     : `the page ends on "${displayed}", ${status}.`;
 };
