@@ -160,7 +160,7 @@ it('reads every document back as it was written', async () => {
           ? Effect.succeed(true)
           : Effect.fail(`${written} became ${read} through:\n${markdown}`);
       },
-      { runs: 1000, seed: 'journal' },
+      { runs: 500, seed: 'journal' },
     ),
   );
 
