@@ -192,7 +192,8 @@ it('never loses words or calls them saved too early, in any order', async () => 
             problem === undefined ? Effect.succeed(true) : Effect.fail(problem),
           ),
         ),
-      { runs: 5000, seed: 'journal' },
+      // Side by side, because each step waits for timers that can take 1 ms.
+      { runs: 5000, seed: 'journal', concurrency: 500 },
     ),
   );
 
