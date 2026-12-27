@@ -58,6 +58,7 @@
     "@axe-core/playwright": "^4.14.0",
     "@babel/parser": "^8.1.8",
     "@davidvornholt/browser-testing": "workspace:*",
+    "@davidvornholt/failing-writes": "workspace:*",
     "@davidvornholt/typescript-config": "workspace:*",
     "@playwright/test": "1.65.0",
     "@types/bun": "^1.4.2",
