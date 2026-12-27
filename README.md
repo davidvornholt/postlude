@@ -29,3 +29,5 @@ ZIP exports include referenced originals under `images/` and fail if an original
 Label a same-repository, non-draft PR `pr-preview` for a preview at `https://<number>.pr.postlude.vornholt.online`, configured in `.github/pr-preview.json`. Previews receive no R2 credentials, so image uploads are unavailable. After migrating, the preview host runs `db:seed:preview` in `apps/web`, which fills an empty database with an invented journal of about three years, counted back from the current journal day, and leaves a database that already holds a journal unchanged.
 
 <!-- Trial. -->
+
+<!-- Trial 2. -->
