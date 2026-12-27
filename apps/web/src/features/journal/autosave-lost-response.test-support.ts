@@ -4,6 +4,8 @@
  * stores the passage line the way the entry repository does.
  */
 
+import { Schema } from 'effect';
+
 import { saveStatus } from './autosave.ts';
 import {
   createAutosaveCoordinator,
@@ -13,7 +15,11 @@ import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 import { createLeaveGuard } from './leave-guard.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
 import { decodeSaveConfirmation } from './save-confirmation.ts';
-import type { EntryDraft, SaveConfirmation } from './schemas/entry.ts';
+import {
+  type EntryDraft,
+  EntryDraftSchema,
+  type SaveConfirmation,
+} from './schemas/entry.ts';
 import {
   parseScriptureReference,
   scriptureLineOf,
@@ -28,6 +34,7 @@ export const original: EntryDraft = {
   baseRevision: 1,
 };
 const writeConflictStatus = 409;
+const decodeDraft = Schema.decodeUnknownSync(EntryDraftSchema);
 
 export const settleEffects = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -79,14 +86,15 @@ export const fakeServer = (start: EntryDraft = original) => {
       );
     }
     const revision = held.revision + 1;
+    const arrived = decodeDraft(draft);
     held = {
       draft: {
-        ...draft,
+        ...arrived,
         // Like the repository, an unchanged stored line is kept as it was.
         scriptureReference:
-          draft.scriptureReference.trim() === held.draft.scriptureReference
+          arrived.scriptureReference.trim() === held.draft.scriptureReference
             ? held.draft.scriptureReference
-            : readBack(draft.scriptureReference),
+            : readBack(arrived.scriptureReference),
         baseRevision: revision,
       },
       revision,

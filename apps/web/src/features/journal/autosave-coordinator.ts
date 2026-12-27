@@ -60,16 +60,15 @@ const isOwnLostWrite = (
   state: AutosaveState,
   nextStored: ConfirmedDraft,
 ): boolean =>
-  state.unconfirmedWrites.some(
-    (sent) =>
+  state.unconfirmedWrites.some((sent) => {
+    const line = storableText(sent.scriptureReference);
+    return (
       nextStored.revision === sent.baseRevision + 1 &&
-      [
-        sent.scriptureReference.trim(),
-        storedScriptureLineOf(storableText(sent.scriptureReference)),
-      ].some((scriptureReference) =>
+      [line.trim(), storedScriptureLineOf(line)].some((scriptureReference) =>
         sameDraft({ ...sent, scriptureReference }, nextStored.draft),
-      ),
-  );
+      )
+    );
+  });
 
 const reconcileServerState = (
   state: AutosaveState,
