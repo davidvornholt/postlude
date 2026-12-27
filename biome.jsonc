@@ -2,6 +2,11 @@
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   // biome.base.jsonc is synced from davidvornholt/standards; add overrides here.
   "extends": ["./biome.base.jsonc"],
+  // Shared rules that each repository turns on itself.
+  "plugins": [
+    "./biome-plugins/no-process-time-zone.grit",
+    "./biome-plugins/no-unlogged-recovery.grit"
+  ],
   "files": {
     // Claude workflow scripts use top-level return and ambient globals that
     // Biome's parser rejects. Agent worktrees carry their own root
