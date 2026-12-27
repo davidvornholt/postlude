@@ -47,10 +47,13 @@ const readBack = (line: string): string =>
  */
 export const fakeServer = (start: EntryDraft = original) => {
   let held = { draft: start, revision: 1 };
+  const history = [start.journalMarkdown];
   const lost: Array<() => void> = [];
   const heldBack: Array<() => void> = [];
   let loseNextResponse = false;
+  let delayNextResponse = false;
   let holdNextResponse = false;
+  let openTab = 0;
   let expiredSessionStatus: number | undefined;
   const answer = (
     response: () => Promise<SaveConfirmation>,
@@ -63,8 +66,20 @@ export const fakeServer = (start: EntryDraft = original) => {
       heldBack.push(() => response().then(resolve, reject));
     });
   };
-  const save = (draft: EntryDraft): Promise<SaveConfirmation> =>
-    answer(() => commit(draft));
+  /** A closed tab gets no answers, though its saves still commit. */
+  const save = (draft: EntryDraft): Promise<SaveConfirmation> => {
+    const sentFrom = openTab;
+    return new Promise((resolve, reject) => {
+      const whileOpen =
+        <A>(deliver: (value: A) => void) =>
+        (value: A): void => {
+          if (sentFrom === openTab) {
+            deliver(value);
+          }
+        };
+      answer(() => commit(draft)).then(whileOpen(resolve), whileOpen(reject));
+    });
+  };
   const commit = (draft: EntryDraft): Promise<SaveConfirmation> => {
     if (expiredSessionStatus !== undefined) {
       return decodeSaveConfirmation(
@@ -91,6 +106,13 @@ export const fakeServer = (start: EntryDraft = original) => {
       },
       revision,
     };
+    history.push(draft.journalMarkdown);
+    if (delayNextResponse) {
+      delayNextResponse = false;
+      return new Promise((resolve) => {
+        heldBack.push(() => resolve({ revision }));
+      });
+    }
     if (!loseNextResponse) {
       return Promise.resolve({ revision });
     }
@@ -102,11 +124,21 @@ export const fakeServer = (start: EntryDraft = original) => {
   return {
     save,
     held: () => held,
+    /** Every journal text the server has held, the current one last. */
+    history: (): ReadonlyArray<string> => history,
     loseNextResponse: () => {
       loseNextResponse = true;
     },
+    /** The save commits only once it is released. */
     holdNextResponse: () => {
       holdNextResponse = true;
+    },
+    /** The save commits at once, and only its answer waits. */
+    delayNextResponse: () => {
+      delayNextResponse = true;
+    },
+    closeTab: () => {
+      openTab += 1;
     },
     releaseResponses: () => {
       for (const release of heldBack.splice(0)) {
@@ -124,9 +156,9 @@ export const fakeServer = (start: EntryDraft = original) => {
   };
 };
 
-const guardedTab = () => {
+const guardedTab = (recovered?: EntryDraft) => {
   const target = new EventTarget();
-  let retained: EntryDraft | undefined;
+  let retained = recovered;
   const memory: DraftRecovery = {
     read: () => retained,
     retain: (draft) => {
@@ -160,6 +192,24 @@ export const openDay = (
     recovery: tab.recovery,
     quietPeriodMs: 0,
   });
+  return { server, tab, coordinator };
+};
+
+/** The tab reloads: a new page from the server's text and the recovery copy. */
+export const reopenDay = ({
+  server,
+  tab: closed,
+}: ReturnType<typeof openDay>): ReturnType<typeof openDay> => {
+  server.closeTab();
+  const tab = guardedTab(closed.retained());
+  const { draft, revision } = server.held();
+  const coordinator = createAutosaveCoordinator({
+    stored: { draft, revision },
+    save: server.save,
+    recovery: tab.recovery,
+    quietPeriodMs: 0,
+  });
+  coordinator.flush();
   return { server, tab, coordinator };
 };
 

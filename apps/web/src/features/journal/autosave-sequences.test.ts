@@ -6,13 +6,13 @@ import {
   openDay,
   original,
   reloadRoute,
+  reopenDay,
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
 
-// Each time the page lost words or called them saved too early, it took an
-// order of edits, lost answers and fresh reads that no written example held.
-// This tries many orders against a server that commits like the repository.
+// Tries many orders of edits, answers, reads and reloads on the journal text.
+// It leaves out expired sign-ins and the other two fields.
 
 const StepSchema = Schema.Literals([
   'type A',
@@ -20,46 +20,58 @@ const StepSchema = Schema.Literals([
   'undo',
   'flush',
   'lose the next answer',
-  'hold the next answer',
+  'delay the next answer',
+  'hold the next save',
   'let answers arrive',
   'report lost answers',
   'load the day again',
+  'reload the tab',
   'save in another tab',
 ]);
 type Step = typeof StepSchema.Type;
-// Orders shorter than this repeat each other and rarely lose an answer in time.
 const StepsSchema = Schema.Array(StepSchema).check(
   Schema.isMinLength(6),
   Schema.isMaxLength(12),
 );
 type Day = ReturnType<typeof openDay>;
 
-const otherWords = 'Words from another tab';
 const typedWords = new Map<Step, string>([
   ['type A', 'A'],
   ['type B', 'B'],
   ['undo', original.journalMarkdown],
 ]);
+const fromOtherTab = 'Other tab';
 
-const typing =
-  (step: Step) =>
-  ({ coordinator }: Day): void =>
-    coordinator.edit({ journalMarkdown: typedWords.get(step) });
+const inPage =
+  (act: (day: Day) => void) =>
+  (day: Day): Day => {
+    act(day);
+    return day;
+  };
+const typing = (step: Step) =>
+  inPage(({ coordinator }) =>
+    coordinator.edit({ journalMarkdown: typedWords.get(step) }),
+  );
 
-const take: Record<Step, (day: Day) => void> = {
+const take: Record<Step, (day: Day) => Day> = {
   'type A': typing('type A'),
   'type B': typing('type B'),
   undo: typing('undo'),
-  flush: ({ coordinator }) => coordinator.flush(),
-  'lose the next answer': ({ server }) => server.loseNextResponse(),
-  'hold the next answer': ({ server }) => server.holdNextResponse(),
-  'let answers arrive': ({ server }) => server.releaseResponses(),
-  'report lost answers': ({ server }) => server.dropResponses(),
-  'load the day again': reloadRoute,
-  'save in another tab': ({ server }) => {
+  flush: inPage(({ coordinator }) => coordinator.flush()),
+  'lose the next answer': inPage(({ server }) => server.loseNextResponse()),
+  'delay the next answer': inPage(({ server }) => server.delayNextResponse()),
+  'hold the next save': inPage(({ server }) => server.holdNextResponse()),
+  'let answers arrive': inPage(({ server }) => server.releaseResponses()),
+  'report lost answers': inPage(({ server }) => server.dropResponses()),
+  'load the day again': inPage(reloadRoute),
+  'reload the tab': reopenDay,
+  'save in another tab': inPage(({ server }) => {
     // Its own answer can be lost or refused too, which this tab never sees.
-    saveFromAnotherTab(server, otherWords).catch(() => undefined);
-  },
+    saveFromAnotherTab(
+      server,
+      `${fromOtherTab}, revision ${server.held().revision + 1}`,
+    ).catch(() => undefined);
+  }),
 };
 
 const recovering = Array.from({ length: 3 }).flatMap(
@@ -70,69 +82,81 @@ const recovering = Array.from({ length: 3 }).flatMap(
   ],
 );
 
-/** What the writer did and saw so far. */
-type Story = {
-  /** The text they last typed, and whether the page has called it saved. */
+const isFromOtherTab = (text = ''): boolean => text.startsWith(fromOtherTab);
+
+type Moment = {
+  readonly day: Day;
+  readonly step: Step;
+  /** The text the writer last typed. */
   readonly meant: string;
-  readonly confirmed: boolean;
-  readonly otherTabWrote: boolean;
-  readonly otherWordsShown: boolean;
+  /** Every text the page has shown, the current one last. */
+  readonly shown: ReadonlyArray<string>;
 };
 
-/** What is wrong on the page now, if anything. */
-const problemNow = (
-  { meant, confirmed, otherTabWrote, otherWordsShown }: Story,
-  { displayed, recovery, status }: ReturnType<typeof observe>,
-  held: string,
-): string | undefined => {
-  if (!confirmed && displayed !== meant) {
-    return `the unsaved "${meant}" gave way to "${displayed}".`;
+const problemAt = ({ day, step, meant, shown }: Moment): string | undefined => {
+  const { displayed, recovery, status } = observe(day);
+  const history = day.server.history();
+  const held = history.at(-1);
+  // Another tab's text was written by someone who had seen what it replaced.
+  if (
+    displayed !== meant &&
+    !(isFromOtherTab(displayed) && history.includes(meant))
+  ) {
+    return `"${meant}" gave way to "${displayed}".`;
   }
   if (status !== 'saved' && recovery !== displayed) {
     return `the tab keeps "${recovery}" of the unsaved "${displayed}".`;
   }
-  if (status === 'saved' && held !== displayed && !otherTabWrote) {
+  // Only a read can tell this tab what another one wrote.
+  if (
+    status === 'saved' &&
+    held !== displayed &&
+    (step === 'load the day again' || !isFromOtherTab(held))
+  ) {
     return `"${displayed}" counts as saved but the server holds "${held}".`;
   }
-  return otherTabWrote && held !== otherWords && !otherWordsShown
-    ? "another tab's words were replaced before the writer saw them."
-    : undefined;
+  const unseen = history.find(
+    (text, index) =>
+      isFromOtherTab(text) &&
+      index + 1 < history.length &&
+      !isFromOtherTab(history[index + 1]) &&
+      !shown.includes(text),
+  );
+  return unseen === undefined
+    ? undefined
+    : `"${unseen}" was replaced before the writer saw it.`;
+};
+
+/** After every answer and read, only a real conflict may be left unsaved. */
+const problemAtEnd = (day: Day, reloaded: boolean): string | undefined => {
+  const { displayed, status } = observe(day);
+  const history = day.server.history();
+  const conflictPossible = reloaded || history.some(isFromOtherTab);
+  return status === 'saved' ||
+    (conflictPossible && displayed !== history.at(-1))
+    ? undefined
+    : `the page ends on "${displayed}", ${status}.`;
 };
 
 /** What went wrong for the writer along `steps`, if anything did. */
 const problemIn = async (
   steps: ReadonlyArray<Step>,
 ): Promise<string | undefined> => {
-  const day = openDay();
-  let story: Story = {
-    meant: original.journalMarkdown,
-    confirmed: true,
-    otherTabWrote: false,
-    otherWordsShown: false,
-  };
+  let day = openDay();
+  let meant = original.journalMarkdown;
+  const shown = [meant];
   for (const step of [...steps, ...recovering]) {
-    take[step](day);
+    day = take[step](day);
     // biome-ignore lint/performance/noAwaitInLoops: Each step acts on what the one before it left.
     await settleEffects();
-    const page = observe(day);
-    const held = day.server.held().draft.journalMarkdown;
-    const typed = typedWords.get(step);
-    story = {
-      meant: typed ?? story.meant,
-      confirmed: typed === undefined && story.confirmed,
-      otherTabWrote: story.otherTabWrote || held === otherWords,
-      otherWordsShown: story.otherWordsShown || page.displayed === otherWords,
-    };
-    const problem = problemNow(story, page, held);
+    meant = typedWords.get(step) ?? meant;
+    shown.push(observe(day).displayed);
+    const problem = problemAt({ day, step, meant, shown });
     if (problem !== undefined) {
       return `After "${step}", ${problem}`;
     }
-    story = { ...story, confirmed: story.confirmed || page.status === 'saved' };
   }
-  const { status } = observe(day);
-  return story.otherTabWrote || status === 'saved'
-    ? undefined
-    : `The page ends on "${story.meant}", ${status}.`;
+  return problemAtEnd(day, steps.includes('reload the tab'));
 };
 
 it('never loses words or calls them saved too early, in any order', async () => {

@@ -61,6 +61,25 @@ export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({
   unconfirmedWrites: [],
 });
 
+/**
+ * A page that opens with the tab's recovery copy. A copy that matches the
+ * server's text is an undo whose earlier save may still be on its way, and
+ * that save can commit while the revision both build on is the current one. So
+ * the undo is sent once more, and whichever commits second is refused.
+ */
+export const openRecovered = (
+  stored: ConfirmedDraft,
+  recovered: EntryDraft,
+): AutosaveState => {
+  const opened = openAutosave(stored);
+  if (!sameDraft(recovered, stored.draft)) {
+    return { ...opened, draft: recovered };
+  }
+  return recovered.baseRevision === stored.revision
+    ? { ...opened, unconfirmedWrites: [recovered] }
+    : opened;
+};
+
 export const hasUnconfirmedWrite = (state: AutosaveState): boolean =>
   state.unconfirmedWrites.length > 0;
 
@@ -90,8 +109,18 @@ export const saveStatus = (state: AutosaveState): SaveStatus => {
   if (state.failure !== undefined) {
     return 'failed';
   }
-  return sameDraft(state.draft, state.stored.draft) ? 'saved' : 'unsaved';
+  return !hasUnconfirmedWrite(state) &&
+    sameDraft(state.draft, state.stored.draft)
+    ? 'saved'
+    : 'unsaved';
 };
+
+/**
+ * The text on screen is what a server copy newer than its base holds, so there
+ * is nothing left to save and the refusal of the old base no longer matters.
+ */
+const matchesNewerCopy = ({ draft, stored }: AutosaveState): boolean =>
+  stored.revision > draft.baseRevision && sameDraft(draft, stored.draft);
 
 const beginSave = (state: AutosaveState): Step => {
   if (state.inFlight !== undefined) {
@@ -145,6 +174,9 @@ const settleFailed = (state: AutosaveState, failure: AutosaveFailure): Step => {
     return [state, []];
   }
   if (failure.kind === 'conflict') {
+    if (matchesNewerCopy(state)) {
+      return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+    }
     // The draft stays as the writer left it, also after an undo: the text on
     // screen is the only copy of what they want, and an undo can be what
     // brought back a deleted paragraph.
@@ -192,6 +224,9 @@ const settling: Record<
 const editDraft = (state: AutosaveState, draft: EntryDraft): Step => {
   const edited: AutosaveState = { ...state, draft };
 
+  if (state.inFlight === undefined && matchesNewerCopy(edited)) {
+    return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+  }
   if (
     state.inFlight === undefined &&
     !hasUnconfirmedWrite(state) &&

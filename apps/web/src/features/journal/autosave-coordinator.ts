@@ -15,6 +15,7 @@ import {
   type ConfirmedDraft,
   hasUnconfirmedWrite,
   openAutosave,
+  openRecovered,
   sameDraft,
   saveStatus,
 } from './autosave.ts';
@@ -109,11 +110,7 @@ const keepRecoveryInStep = (
   state: AutosaveState,
   recovery: DraftRecovery,
 ): void => {
-  if (
-    state.inFlight === undefined &&
-    state.failure === undefined &&
-    sameDraft(state.draft, state.stored.draft)
-  ) {
+  if (saveStatus(state) === 'saved') {
     recovery.clear(state.draft.date);
     return;
   }
@@ -147,10 +144,10 @@ export const createAutosaveCoordinator = ({
   onConfirmed,
 }: CoordinatorOptions): AutosaveCoordinator => {
   const recovered = recovery.read(stored.draft.date);
-  let state: AutosaveState = {
-    ...openAutosave(stored),
-    draft: recovered ?? stored.draft,
-  };
+  let state =
+    recovered === undefined
+      ? openAutosave(stored)
+      : openRecovered(stored, recovered);
   let saving = save;
   // A server copy that arrived while a save was in flight, weighed once the
   // save settles, because its answer may be the conflict this copy resolves.

@@ -13,6 +13,10 @@ import {
   conflictKeeping,
   observe,
   openDay,
+  original,
+  reloadRoute,
+  reopenDay,
+  savedAs,
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
@@ -209,4 +213,57 @@ it('settles a conflict when current server prose matches the recovery', async ()
   expect(coordinator.snapshot()).toEqual(openAutosave(current));
   expect(followUpSaves).toBe(0);
   expect(recovered).toBeUndefined();
+});
+
+it('settles a conflict once an edit matches the newer server text', async () => {
+  const day = openDay();
+  day.server.holdNextResponse();
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  await settleEffects();
+  await saveFromAnotherTab(day.server, 'One');
+  day.coordinator.edit({ journalMarkdown: original.journalMarkdown });
+  day.server.releaseResponses();
+  await settleEffects();
+  reloadRoute(day);
+  expect(observe(day)).toEqual(conflictKeeping(original.journalMarkdown));
+
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  day.coordinator.edit({ journalMarkdown: 'One, two' });
+  await settleEffects();
+  expect(observe(day)).toEqual(savedAs('One, two'));
+});
+
+it('keeps an undo when a save sent before a reload commits after it', async () => {
+  const day = openDay();
+  day.server.holdNextResponse();
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  await settleEffects();
+  day.coordinator.edit({ journalMarkdown: original.journalMarkdown });
+  const reopened = reopenDay(day);
+  await settleEffects();
+  day.server.releaseResponses();
+  reloadRoute(reopened);
+  await settleEffects();
+
+  expect(reopened.server.held().draft.journalMarkdown).toBe(
+    original.journalMarkdown,
+  );
+  expect(observe(reopened)).toEqual(savedAs(original.journalMarkdown));
+});
+
+it('settles a refused save once the text matches the newer server text', async () => {
+  const day = openDay();
+  day.server.loseNextResponse();
+  day.coordinator.edit({ journalMarkdown: 'One' });
+  await settleEffects();
+  await saveFromAnotherTab(day.server, 'Other tab');
+  day.server.dropResponses();
+  await settleEffects();
+  day.server.holdNextResponse();
+  reloadRoute(day);
+  await settleEffects();
+  day.coordinator.edit({ journalMarkdown: 'Other tab' });
+  day.server.releaseResponses();
+  await settleEffects();
+  expect(observe(day)).toEqual(savedAs('Other tab'));
 });
