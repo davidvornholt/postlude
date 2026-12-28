@@ -17,12 +17,17 @@ const htmlLineBreak = /<br\s*\/?>/giu;
 // The editor writes a list item with no text as this space.
 const emptyItemSpace =
   /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)]|[a-z]{1,4}[.)]|\[[ x]\])[ \t]+)+)&nbsp;$/gimu;
+// The box of a checklist item, which only a bullet can have.
+const checklistBox =
+  /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*[-*+][ \t]+)\[[ x]\](?=\s|$)/gimu;
 const referenceLink = /\[(?<label>[^\]]*)\]\[[^\]]*\]/gu;
 const autolink = /<(?<target>https?:\/\/[^>\s]+)>/gu;
 const linkDefinition = /^[ \t]*\[[^\]]+\]:[ \t]*\S+.*$/gmu;
 const inlineCode = /(?<ticks>`+)(?<code>[^`]*?)\k<ticks>/gu;
+// A list can stand in a quote. A number right after a bullet, as in `- 1. May`,
+// is text, though.
 const blockMarker =
-  /^[ \t]*(?:>[ \t]?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
+  /^[ \t]*(?:(?:>[ \t]*)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
 const tablePipe = /[|]/gu;
@@ -77,6 +82,7 @@ export const journalPlainText = (markdown: string): string => {
     .replace(htmlComment, ' ')
     .replace(htmlLineBreak, ' ')
     .replace(emptyItemSpace, '$<marker>')
+    .replace(checklistBox, '$<marker>')
     .replace(linkDefinition, ' ');
   return inlineProse(Lexer.lexInline(prose))
     .replace(referenceLink, ' $<label> ')
