@@ -211,6 +211,20 @@ export const boxOf = async (
   return box;
 };
 
+/**
+ * Scrolls to a mark or a name, and resolves once the page has been told of
+ * the scroll. The browser tells it only with its next frame, which on a busy
+ * machine comes after the pointer has shown the card, and a scroll hides it.
+ */
+export const bringIntoView = async (
+  locator: playwright.Locator,
+): Promise<void> => {
+  await locator.scrollIntoViewIfNeeded();
+  await locator.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(resolve)),
+  );
+};
+
 export type Span = { readonly left: number; readonly right: number };
 
 export const spanOf = async (locator: playwright.Locator): Promise<Span> => {
