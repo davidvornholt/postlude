@@ -239,3 +239,46 @@ it('keeps blocks in a bullet whose text is only spaces', () => {
     true,
   );
 });
+
+it('drops line breaks at the beginning of an item and keeps the item', () => {
+  const nested = {
+    type: 'bulletList',
+    content: [{ type: 'listItem', content: [paragraph] }],
+  };
+  const documentOf = (...texts: ReadonlyArray<JSONContent>): JSONContent => ({
+    type: 'doc',
+    content: [
+      ['bulletList', { type: 'listItem' }] as const,
+      ['orderedList', { type: 'listItem' }] as const,
+      ['taskList', { type: 'taskItem', attrs: { checked: true } }] as const,
+    ].map(([type, item]) => ({
+      type,
+      content: texts.map((text) => ({ ...item, content: [text, nested] })),
+    })),
+  });
+  const lineBreak = { type: 'hardBreak' };
+  const textOf = (...content: Array<JSONContent>): JSONContent => ({
+    type: 'paragraph',
+    content,
+  });
+  const space = { type: 'text', text: ' ' };
+  const markdown = serializeJournalMarkdown(
+    documentOf(
+      textOf(lineBreak, alpha),
+      textOf(lineBreak, lineBreak, alpha),
+      textOf(space, lineBreak, space, lineBreak, alpha, lineBreak, alpha),
+      textOf(lineBreak),
+    ),
+  );
+  const reopened = documentOf(
+    paragraph,
+    paragraph,
+    textOf(alpha, lineBreak, alpha),
+    { type: 'paragraph' },
+  );
+  expect(
+    schema
+      .nodeFromJSON(parseJournalMarkdown(markdown))
+      .eq(schema.nodeFromJSON(reopened)),
+  ).toBe(true);
+});

@@ -106,18 +106,39 @@ const emptyItemText = '&nbsp;';
 const isBlank = ({ content = [] }: JSONContent): boolean =>
   content.every(({ type, text }) => type === 'text' && text?.trim() === '');
 
+const onlySpaces = /^[ \t]*$/u;
+
+// Markdown drops line breaks at the beginning of an item's text, but Marked
+// reads a bullet with nothing else on its first line as text.
+const withoutLeadingBreaks = (paragraph: JSONContent): JSONContent => {
+  const { content = [] } = paragraph;
+  const start = content.findIndex(
+    ({ type, text = '' }) =>
+      type !== 'hardBreak' && !(type === 'text' && onlySpaces.test(text)),
+  );
+  const leading = start === -1 ? content : content.slice(0, start);
+  const lastBreak = leading.map(({ type }) => type).lastIndexOf('hardBreak');
+  return lastBreak === -1
+    ? paragraph
+    : { ...paragraph, content: content.slice(lastBreak + 1) };
+};
+
 /**
  * What to render for an item, and with which helpers. An item with no text yet
  * holds a space that is read back as none, because without it a bullet at the
  * end, or one above a photo, is read as text.
  */
 export const withReadableText = (
-  item: JSONContent,
+  written: JSONContent,
   helpers: MarkdownRendererHelpers,
   context: RenderContext,
 ): [JSONContent, MarkdownRendererHelpers] => {
   const separated = withBlankLinesBetweenBlocks(withoutDeepIndents(helpers));
-  const [text, ...blocks] = item.content ?? [];
+  const [first, ...blocks] = written.content ?? [];
+  const text =
+    first?.type === 'paragraph' ? withoutLeadingBreaks(first) : first;
+  const item =
+    text === undefined ? written : { ...written, content: [text, ...blocks] };
   if (
     text?.type !== 'paragraph' ||
     !isBlank(text) ||
