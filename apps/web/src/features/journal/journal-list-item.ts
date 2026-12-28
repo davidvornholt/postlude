@@ -2,7 +2,9 @@ import type {
   JSONContent,
   MarkdownRendererHelpers,
   MarkdownToken,
+  RenderContext,
 } from '@tiptap/core';
+import { getListMarker } from '@tiptap/extension-list';
 
 // A list written without blank lines gives a paragraph below its first block as
 // bare text, which Tiptap would put into the item without a paragraph around
@@ -72,17 +74,32 @@ const withoutDeepIndents = (
   };
 };
 
-// Tiptap leaves the lines below a line break in a bullet's text at the margin,
-// where the next save can read them as text below the list.
+// The marker Tiptap writes before a numbered item, as wide as the indentation of
+// the blocks below the item's text.
+const numberedMarkerOf = ({ index = 0, meta }: RenderContext): string =>
+  getListMarker(
+    meta?.parentAttrs?.type,
+    (meta?.parentAttrs?.start || 1) - 1 + index,
+    '. ',
+  );
+
+// Tiptap leaves the lines below a line break in a list item's text at the
+// margin, where the next save can read them as text below the list. It indents
+// those of a checklist item itself.
 const withIndentedLines = (
   helpers: MarkdownRendererHelpers,
-): MarkdownRendererHelpers => ({
-  ...helpers,
-  renderChildren: (nodes, separator) =>
-    helpers
-      .renderChildren(nodes, separator)
-      .replaceAll('\n', `\n${helpers.indent('')}`),
-});
+  context: RenderContext,
+): MarkdownRendererHelpers => {
+  const indent =
+    context.parentType === 'orderedList'
+      ? ' '.repeat(numberedMarkerOf(context).length)
+      : helpers.indent('');
+  return {
+    ...helpers,
+    renderChildren: (nodes, separator) =>
+      helpers.renderChildren(nodes, separator).replaceAll('\n', `\n${indent}`),
+  };
+};
 
 const emptyItemText = '&nbsp;';
 
@@ -97,19 +114,19 @@ const isBlank = ({ content = [] }: JSONContent): boolean =>
 export const withReadableText = (
   item: JSONContent,
   helpers: MarkdownRendererHelpers,
-  parentType: string | null | undefined,
+  context: RenderContext,
 ): [JSONContent, MarkdownRendererHelpers] => {
   const separated = withBlankLinesBetweenBlocks(withoutDeepIndents(helpers));
   const [text, ...blocks] = item.content ?? [];
   if (
     text?.type !== 'paragraph' ||
     !isBlank(text) ||
-    (blocks.length === 0 && parentType !== 'bulletList')
+    (blocks.length === 0 && context.parentType !== 'bulletList')
   ) {
     return [
       item,
-      parentType === 'bulletList' && item.type === 'listItem'
-        ? withIndentedLines(separated)
+      item.type === 'listItem'
+        ? withIndentedLines(separated, context)
         : separated,
     ];
   }
