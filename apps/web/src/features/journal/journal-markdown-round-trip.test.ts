@@ -202,3 +202,19 @@ it('reads every document back as it was written', async () => {
 
   expect(Arbitrary.formatCheckFailure(result)).toBeUndefined();
 });
+
+it('keeps text that begins with four spaces out of a code block', () => {
+  const markdown = serializeJournalMarkdown({
+    type: 'doc',
+    content: [
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [paragraphOf('    alpha')] }],
+      },
+      paragraphOf('    alpha'),
+    ],
+  });
+  expect(JSON.stringify(parseJournalMarkdown(markdown))).not.toContain(
+    'codeBlock',
+  );
+});
