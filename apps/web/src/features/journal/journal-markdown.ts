@@ -57,15 +57,12 @@ const readHtmlLineBreaks = {
 // Marked's list tokenizer already reads `- [ ]` and `- [x]` items, so it keeps
 // indented code as code and a line break inside its item. It leaves out an
 // item with nothing after the box, which pressing Enter in a checklist makes,
-// unless a link definition turns that `[x]` into a link.
+// and one whose text begins with a line break or with a space other than the
+// plain one, such as a nonbreaking space. Those are read here, unless a link
+// definition turns that `[x]` into a link.
 // A bullet list splits into runs of checklist and plain items.
-const emptyChecklistMark = /^\[(?<mark>[ xX])\]$/u;
+const leadingChecklistMark = /^\[(?<mark>[ xX])\](?:[ \t\n]+|$)/u;
 const textTokenTypes = new Set(['paragraph', 'text']);
-
-const isPlainText = (token: MarkdownToken | undefined): boolean =>
-  token !== undefined &&
-  textTokenTypes.has(token.type ?? '') &&
-  (token.tokens ?? []).every((inline) => inline.type === 'text');
 
 const withoutCheckbox = (
   tokens: Array<MarkdownToken> = [],
@@ -95,12 +92,29 @@ const checklistItemOf = (item: MarkdownToken): ChecklistItem | undefined => {
       item: { ...item, tokens: withoutCheckbox(item.tokens) },
     };
   }
-  const [first, ...rest] = item.tokens ?? [];
-  const firstLine = isPlainText(first) ? first?.text : '';
-  const mark = emptyChecklistMark.exec(firstLine?.trim() ?? '')?.groups?.mark;
-  return mark === undefined
-    ? undefined
-    : { checked: mark !== ' ', item: { ...item, tokens: rest } };
+  const [first, ...blocks] = item.tokens ?? [];
+  const [text, ...inlines] = first?.tokens ?? [];
+  if (!textTokenTypes.has(first?.type ?? '') || text?.type !== 'text') {
+    return;
+  }
+  const [box = '', mark] = leadingChecklistMark.exec(text.text ?? '') ?? [];
+  if (mark === undefined) {
+    return;
+  }
+  const label = [
+    ...(text.text === box
+      ? []
+      : [{ ...text, text: text.text?.slice(box.length) }]),
+    ...inlines,
+  ];
+  return {
+    checked: mark !== ' ',
+    item: {
+      ...item,
+      tokens:
+        label.length === 0 ? blocks : [{ ...first, tokens: label }, ...blocks],
+    },
+  };
 };
 
 // Tiptap's list item parser turns a heading that opens an item into the item's

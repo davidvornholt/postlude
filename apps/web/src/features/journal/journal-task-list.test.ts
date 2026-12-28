@@ -35,6 +35,24 @@ const checkedItemWithHeading = {
   ],
 };
 
+it('keeps the box of an item whose text begins with other white space', () => {
+  const markdown =
+    '- [x] \u00a0Call\n- [ ] \u00a0**Bob**\n  - more\n- [ ] \u2003wait';
+  const document = parseJournalMarkdown(markdown);
+
+  expect(document.content?.map(({ type }) => type)).toEqual(['taskList']);
+  expect(document.content?.[0]?.content?.map(({ attrs }) => attrs)).toEqual([
+    { checked: true },
+    { checked: false },
+    { checked: false },
+  ]);
+  expect(roundTrip(markdown)).toBe(markdown);
+  // Markdown drops a line break at the beginning of a text.
+  expect(roundTrip('- [x] \n  call\n- [ ] \n  wait')).toBe(
+    '- [x] call\n- [ ] wait',
+  );
+});
+
 describe('journal checklists', () => {
   it('keeps each item ticked or open through an edit', () => {
     expect(roundTrip('Intro\n\n- [x] finished\n- [ ] waiting')).toBe(
