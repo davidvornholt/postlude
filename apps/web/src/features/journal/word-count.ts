@@ -27,7 +27,7 @@ const inlineCode = /(?<ticks>`+)(?<code>[^`]*?)\k<ticks>/gu;
 // A list can stand in a quote. A number right after a bullet, as in `- 1. May`,
 // is text, though.
 const blockMarker =
-  /^[ \t]*(?:(?:>[ \t]?)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
+  /^[ \t]*(?:(?:>[ \t]*)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
 const tablePipe = /[|]/gu;
