@@ -10,6 +10,7 @@ import { expect, test } from '@playwright/test';
 
 import { dayPath, openDay, runDayOf } from './evening-days.ts';
 import {
+  bringIntoView,
   drawingOf,
   markAt,
   markCard,
@@ -126,7 +127,7 @@ test(
 const clickAMark = async (page: playwright.Page): Promise<void> => {
   const card = markCard(page);
   const mark = markAt(page, 0, 1);
-  await mark.scrollIntoViewIfNeeded();
+  await bringIntoView(mark);
   const { x, y } = await middleOf(mark);
   await page.mouse.click(x, y);
   await expect(drawingOf(page)).toBeFocused();
@@ -139,7 +140,7 @@ const clickAMark = async (page: playwright.Page): Promise<void> => {
 const tapAMarkAndScroll = async (page: playwright.Page): Promise<void> => {
   const card = markCard(page);
   const mark = markAt(page, 0, 1);
-  await mark.scrollIntoViewIfNeeded();
+  await bringIntoView(mark);
   await tap(page, mark);
   await expect(card).toContainText('Part 2 · Into the work');
   await scrollDown(page);
@@ -199,7 +200,7 @@ test("Escape the moment a pointer shows a mark's card or a tip closes only it", 
 
   const card = markCard(page);
   const mark = markAt(page, 0, 1);
-  await mark.scrollIntoViewIfNeeded();
+  await bringIntoView(mark);
   const onMark = await middleOf(mark);
   const cardEscaped = await escapeOnceShown(card);
   await page.mouse.move(onMark.x, onMark.y);

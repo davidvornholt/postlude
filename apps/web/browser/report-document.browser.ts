@@ -16,6 +16,7 @@ import { dayPath } from './evening-days.ts';
 import { scan } from './pages.ts';
 import {
   boxOf,
+  bringIntoView,
   cardTextOf,
   drawingOf,
   liveRegion,
@@ -81,7 +82,7 @@ test("a report is drawn with its parts in words, a block it doesn't know as word
   // A pointer resting at the tracks' end reads the time there on the axis,
   // and the time goes when the pointer leaves the drawing.
   const track = drawingOf(page).locator('[data-track]').first();
-  await track.scrollIntoViewIfNeeded();
+  await bringIntoView(track);
   const trackBox = await track.boundingBox();
   const pointerTime = drawingOf(page).getByText(endTime);
   await page.mouse.move(
@@ -194,7 +195,7 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
 /** A mouse shows the nearest mark's card, which stays while the pointer is on it, and goes once it leaves or on Escape. */
 const pointAtMarks = async (page: playwright.Page): Promise<void> => {
   const card = markCard(page);
-  await markAt(page, 0, 1).scrollIntoViewIfNeeded();
+  await bringIntoView(markAt(page, 0, 1));
   const mark = await middleOf(markAt(page, 0, 1));
   await page.mouse.move(mark.x, mark.y);
   await expect(card).toBeVisible();
@@ -232,7 +233,7 @@ const pointAtMarks = async (page: playwright.Page): Promise<void> => {
 /** A tap shows a mark's card, and a second tap or one elsewhere hides it. */
 const tapMarks = async (page: playwright.Page): Promise<void> => {
   const card = markCard(page);
-  await markAt(page, 0, 0).scrollIntoViewIfNeeded();
+  await bringIntoView(markAt(page, 0, 0));
   const first = await middleOf(markAt(page, 0, 0));
   await page.touchscreen.tap(first.x, first.y);
   await expect(card).toBeVisible();
@@ -279,7 +280,7 @@ const widestCardOf = async (
   hasTouch: boolean,
 ): Promise<{ readonly left: number; readonly right: number }> => {
   const mark = markAt(page, screenRow, screenMark);
-  await mark.scrollIntoViewIfNeeded();
+  await bringIntoView(mark);
   const { x, y } = await middleOf(mark);
   await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
   await expect(markCard(page)).toContainText('You · ');

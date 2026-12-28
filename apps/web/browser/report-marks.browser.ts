@@ -13,6 +13,7 @@ import { expect, test } from '@playwright/test';
 import type { TimelineMark } from '../src/features/journal/schemas/day-report-timeline.ts';
 import {
   boxOf,
+  bringIntoView,
   crowdedMoments,
   liveRegion,
   markAt,
@@ -53,7 +54,7 @@ test("a moment's label shows on its row, and pointing at it shows the moment's c
   const label = page.locator('[data-mark-label]', {
     hasText: firstMoment.label,
   });
-  await label.scrollIntoViewIfNeeded();
+  await bringIntoView(label);
   await expect(label).toBeVisible();
   expect(await momentLabelsOf(page)).toEqual({
     shown: true,
@@ -89,7 +90,7 @@ test('each of two moments at one time shows its own card, for a pointer or a tap
   expect(twinMoments).toHaveLength(2);
   for (const { index, label } of twinMoments) {
     const tick = markAt(page, momentRow, index);
-    await tick.scrollIntoViewIfNeeded();
+    await bringIntoView(tick);
     await point(page, hasTouch, await middleOf(tick));
     await expect(markCard(page)).toContainText(label);
   }
@@ -103,7 +104,7 @@ test('where more moments meet than there are lanes, the tick drawn on top shows 
   await openReport(page, '2020-08-12', { crowded: true });
   const last = crowdedMoments.length - 1;
   const tick = markAt(page, momentRow, last);
-  await tick.scrollIntoViewIfNeeded();
+  await bringIntoView(tick);
   const middle = await middleOf(tick);
   // The last moment's tick is drawn on the first one's, in the first lane.
   expect(
@@ -150,7 +151,7 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   await openReport(page, '2020-08-13');
   const yours = markAt(page, task, taskMark('screen'));
   const agents = markAt(page, task, taskMark('run'));
-  await yours.scrollIntoViewIfNeeded();
+  await bringIntoView(yours);
   const bar = await boxOf(yours);
   const line = await boxOf(agents);
   expect(line.y).toBeGreaterThanOrEqual(bar.y + bar.height);
@@ -170,7 +171,7 @@ test("a task's row draws agents' work as a thin line under the user's own time, 
   await expect(markCard(page)).toContainText(agentWork);
 
   const rest = nameAt(page, otherRow, 'row');
-  await rest.scrollIntoViewIfNeeded();
+  await bringIntoView(rest);
   await point(page, hasTouch, await middleOf(rest));
   await expect(markCard(page)).toContainText("Outside the day's tasks");
   await expect(markCard(page)).toContainText('On your screen');
@@ -184,7 +185,7 @@ test("a task's and an area's name show how long agents worked while the user did
   await openReport(page, '2020-08-15');
   const card = markCard(page);
   const name = nameAt(page, task, 'row');
-  await name.scrollIntoViewIfNeeded();
+  await bringIntoView(name);
   await point(page, hasTouch, await middleOf(name));
   await expect(card).toContainText(rows[task]?.label ?? '');
   await expect(card).toContainText(withoutYou);
