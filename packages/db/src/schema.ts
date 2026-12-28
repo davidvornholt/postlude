@@ -67,8 +67,6 @@ export const entry = pgTable(
     }),
     scriptureMarkdown: text('scripture_markdown'),
     scriptureWordCount: integer('scripture_word_count').notNull().default(0),
-    /** Which version of the app's word count wrote both counts. */
-    wordCountVersion: integer('word_count_version').notNull().default(1),
     scriptureFirstUsedAt: timestamp('scripture_first_used_at', {
       withTimezone: true,
     }),

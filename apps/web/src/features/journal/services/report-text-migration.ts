@@ -6,7 +6,10 @@ import {
   reportPlainText,
   reportTextVersion,
 } from '../day-report-reader.ts';
-import { rewriteBatchSize, rewriteInBatches } from './rewrite-in-batches.ts';
+
+type MigrationPool = ReturnType<typeof createPool>;
+
+export const reportTextBatchSize = 50;
 
 const decodeRows = Schema.decodeUnknownSync(
   Schema.Array(
@@ -14,36 +17,58 @@ const decodeRows = Schema.decodeUnknownSync(
   ),
 );
 
-/**
- * Writes each stored report's text again where an earlier version of
- * `reportPlainText` wrote it, so a boot with nothing to do reads no document.
- * A text from a later version, which a rollback leaves behind, stays as it is.
- */
-export const rewriteReportTexts = (
-  pool: ReturnType<typeof createPool>,
-): Promise<void> =>
-  rewriteInBatches(
-    pool,
-    async (client) => {
-      const result = await client.query(
-        `
-        select entry_date as date, report_document as document
-        from agent_area
-        where report_text_version < $1
-        order by entry_date limit $2 for update
-      `,
-        [reportTextVersion, rewriteBatchSize],
-      );
-      return decodeRows(result.rows);
-    },
-    (client, { date, document }) =>
-      client.query(
+const rewriteBatch = async (pool: MigrationPool): Promise<number> => {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const result = await client.query(
+      `
+      select entry_date as date, report_document as document
+      from agent_area
+      where report_text_version < $1
+      order by entry_date limit $2 for update
+    `,
+      [reportTextVersion, reportTextBatchSize],
+    );
+    const rows = decodeRows(result.rows);
+    const updateRows = async (index: number): Promise<void> => {
+      const row = rows[index];
+      if (!row) {
+        return;
+      }
+      await client.query(
         `update agent_area set report_text = $1, report_text_version = $2
          where entry_date = $3`,
         [
-          reportPlainText(readReportDocument(document)),
+          reportPlainText(readReportDocument(row.document)),
           reportTextVersion,
-          date,
+          row.date,
         ],
-      ),
-  );
+      );
+      await updateRows(index + 1);
+    };
+    await updateRows(0);
+    await client.query('commit');
+    return rows.length;
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * Writes each stored report's text again where an earlier version of
+ * `reportPlainText` wrote it, a batch at a time, so the migration never locks
+ * every report at once and a boot with nothing to do reads no document. A
+ * text from a later version, which a rollback leaves behind, stays as it is.
+ */
+export const rewriteReportTexts = async (
+  pool: MigrationPool,
+): Promise<void> => {
+  const count = await rewriteBatch(pool);
+  if (count === reportTextBatchSize) {
+    await rewriteReportTexts(pool);
+  }
+};

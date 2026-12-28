@@ -155,13 +155,6 @@
       "when": 1797522305930,
       "tag": "0021_journal_changes",
       "breakpoints": true
-    },
-    {
-      "idx": 22,
-      "version": "7",
-      "when": 1798447289426,
-      "tag": "0022_word_count_version",
-      "breakpoints": true
     }
   ]
 }

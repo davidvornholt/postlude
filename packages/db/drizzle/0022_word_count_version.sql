@@ -1,1 +1,0 @@
-ALTER TABLE "entry" ADD COLUMN "word_count_version" integer DEFAULT 1 NOT NULL;

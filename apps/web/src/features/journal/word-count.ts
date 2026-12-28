@@ -24,9 +24,10 @@ const referenceLink = /\[(?<label>[^\]]*)\]\[[^\]]*\]/gu;
 const autolink = /<(?<target>https?:\/\/[^>\s]+)>/gu;
 const linkDefinition = /^[ \t]*\[[^\]]+\]:[ \t]*\S+.*$/gmu;
 const inlineCode = /(?<ticks>`+)(?<code>[^`]*?)\k<ticks>/gu;
-// A line can open several blocks, such as a list in a quote.
+// A list can stand in a quote. A number right after a bullet, as in `- 1. May`,
+// is text, though.
 const blockMarker =
-  /^[ \t]*(?:(?:>[ \t]?|(?:[-*+]|\d+[.)])[ \t]+)+(?:#{1,6}[ \t]+)?|#{1,6}[ \t]+)/gmu;
+  /^[ \t]*(?:(?:>[ \t]?)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
 const tablePipe = /[|]/gu;
@@ -104,12 +105,6 @@ export const journalPlainText = (markdown: string): string => {
  * a word the writer meant.
  */
 const whitespaceRun = /\s+/u;
-
-/**
- * Stored with each day's counts. Raise it when `countJournalWords` counts a
- * text differently, and the journal migration counts the stored days again.
- */
-export const wordCountVersion = 2;
 
 export const countJournalWords = (markdown: string): number => {
   const text = journalPlainText(markdown);

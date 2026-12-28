@@ -38,6 +38,7 @@ describe('countJournalWords', () => {
       { markdown: '- A quiet morning', words: 3 },
       { markdown: '1. A quiet morning', words: 3 },
       { markdown: '> - A quiet morning', words: 3 },
+      { markdown: '- 1. May', words: 2 },
       { markdown: '**A** *quiet* ~~morning~~', words: 3 },
       { markdown: 'A quiet morning\n===', words: 3 },
       { markdown: 'A quiet morning\n\n---\n', words: 3 },
@@ -229,6 +230,7 @@ it('does not count the box of a checklist item', () => {
     { markdown: '- [ ]\n- [x] &nbsp;', words: 0 },
     { markdown: '- day\n  - [ ] buy milk', words: 3 },
     { markdown: '> - [ ] buy milk', words: 2 },
+    { markdown: '- [ ] 1. April', words: 2 },
     // These have no box: the reader sees the brackets, or a link.
     { markdown: 'Tick [x] here', words: 3 },
     { markdown: '1. [x] here', words: 2 },
