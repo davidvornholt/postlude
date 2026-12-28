@@ -155,6 +155,32 @@ describe('journal numbered lists', () => {
   });
 });
 
+it('keeps the text after an empty line and the blocks below it in the item', () => {
+  const more = { type: 'bulletList', content: [item(paragraph('more'))] };
+  const lineBreak = { type: 'hardBreak' };
+  const withEmptyLine = item(
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'first' },
+        lineBreak,
+        lineBreak,
+        { type: 'text', text: 'second' },
+      ],
+    },
+    more,
+  );
+  // Markdown reads an empty line as the end of a paragraph.
+  const reopened = item(paragraph('first'), paragraph('second'), more);
+  for (const attrs of [undefined, { start: 99 }, { start: 8, type: 'i' }]) {
+    const documentOf = (first: JSONContent): JSONContent =>
+      doc(numbered(attrs, first, item(paragraph('next'))));
+    for (const save of saveSixTimes(documentOf(withEmptyLine))) {
+      expect(save).toEqual(documentOf(reopened));
+    }
+  }
+});
+
 describe('numbered lists that were pasted or saved before', () => {
   it('keeps a list saved without a blank line above it out of the block above', () => {
     const blocksAbove: ReadonlyArray<[string, JSONContent]> = [
