@@ -194,28 +194,48 @@ it('reads every document back as it was written', async () => {
   expect(Arbitrary.formatCheckFailure(result)).toBeUndefined();
 });
 
-it('drops spaces that would make text a code block', () => {
-  const documentOf = (text: string): JSONContent => ({
+it('drops leading spaces that would move the blocks around them', () => {
+  const nested = {
+    type: 'bulletList',
+    content: [{ type: 'listItem', content: [paragraph] }],
+  };
+  const documentOf = (
+    top: string,
+    ...texts: ReadonlyArray<string>
+  ): JSONContent => ({
     type: 'doc',
     content: [
       {
         type: 'bulletList',
-        content: [
-          {
-            type: 'listItem',
-            content: [
-              paragraphOf(text),
-              {
-                type: 'bulletList',
-                content: [{ type: 'listItem', content: [paragraph] }],
-              },
-            ],
-          },
-        ],
+        content: texts.map((text) => ({
+          type: 'listItem',
+          content: [paragraphOf(text), leaves.table, paragraph, nested],
+        })),
       },
-      paragraphOf(text),
+      paragraphOf(top),
     ],
   });
-  const markdown = serializeJournalMarkdown(documentOf('    omega'));
-  expect(parseJournalMarkdown(markdown)).toEqual(documentOf('omega'));
+  const markdown = serializeJournalMarkdown(
+    documentOf('    omega', '    omega', ' a. omega', 'alpha\n    omega'),
+  );
+  expect(parseJournalMarkdown(markdown)).toEqual(
+    documentOf('omega', 'omega', 'a. omega', 'alpha\nomega'),
+  );
+});
+
+it('keeps blocks in a bullet whose text is only spaces', () => {
+  const documentOf = (text: JSONContent): JSONContent => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [text, leaves.code] }],
+      },
+    ],
+  });
+  const markdown = serializeJournalMarkdown(documentOf(paragraphOf('    ')));
+  const empty = schema.nodeFromJSON(documentOf({ type: 'paragraph' }));
+  expect(schema.nodeFromJSON(parseJournalMarkdown(markdown)).eq(empty)).toBe(
+    true,
+  );
 });

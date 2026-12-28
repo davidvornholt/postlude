@@ -35,7 +35,8 @@ const tablePipe = /(?<!\\)[|]/gu;
 const tableDivider =
   /^[ \t]*[|]?(?:[ \t]*:?-+:?[ \t]*[|])+[ \t]*(?::?-+:?[ \t]*)?$/gmu;
 const emphasis = /(?<!\\)(?:\*{1,3}|_{1,3}|~{2})/gu;
-const escaped = /\\(?<character>[\\`*_{}[\]()#+\-.!>~|=:])/gu;
+// The editor escapes `=` and `:` only where a line begins with them.
+const escaped = /\\(?<character>[\\`*_{}[\]()#+\-.!>~|]|(?<=^[ \t]*\\)[=:])/gmu;
 
 // Use the editor's Markdown grammar for destinations (balanced/escaped parentheses,
 // optional titles and nested inline formatting) instead of truncating at the first ')'.
