@@ -10,15 +10,20 @@ const bulletOrHeadingStart =
   /^(?<indent>[^\S\n]*)(?=(?:[-+]|#{1,6})(?:\s|$))/gmu;
 // Four spaces before a paragraph, or a tab, make it a code block.
 const codeIndent = /^(?: {4}| {0,3}\t)[ \t]*/u;
-// A line of these is a rule, makes the line above it a heading, or makes both
-// a table.
-const underline =
-  /^(?<indent>[^\S\n]*)(?=(?:=+|[:|][-:| \t]*-[-:| \t]*|-[-:|][-:| \t]*)[ \t]*$)/gmu;
+// Below a line of text, a line of dashes or equals signs makes it a heading, and
+// one of dashes, colons and pipes makes both a table. Dashes alone are a rule.
+const underline = /^(?<indent>[^\S\n]*)(?<marks>[-=:|][-=:| \t]*)$/gmu;
+const onlyEqualsSigns = /^=+[ \t]*$/u;
+
+const escapedUnderline = (line: string, indent: string, marks: string) =>
+  marks.includes('-') || onlyEqualsSigns.test(marks)
+    ? `${indent}\\${marks}`
+    : line;
 
 /** A paragraph's Markdown, with no line that reads as the start of another block. */
 export const asParagraphLines = (markdown: string): string =>
   markdown
-    .replace(codeIndent, '   ')
+    .replace(codeIndent, '')
     .replace(numberedStart, '$1\\$2')
     .replace(bulletOrHeadingStart, '$<indent>\\')
-    .replace(underline, '$<indent>\\');
+    .replace(underline, escapedUnderline);

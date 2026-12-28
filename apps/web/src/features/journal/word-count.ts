@@ -30,7 +30,7 @@ const blockMarker =
   /^[ \t]*(?:(?:>[ \t]*)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
-const tablePipe = /[|]/gu;
+const tablePipe = /(?<!\\)[|]/gu;
 // A delimiter row has at least one pipe, with or without the outer ones.
 const tableDivider =
   /^[ \t]*[|]?(?:[ \t]*:?-+:?[ \t]*[|])+[ \t]*(?::?-+:?[ \t]*)?$/gmu;

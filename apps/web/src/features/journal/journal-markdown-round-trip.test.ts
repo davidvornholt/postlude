@@ -16,7 +16,8 @@ import {
 
 const alpha = { type: 'text', text: 'alpha' };
 const paragraph = { type: 'paragraph', content: [alpha] };
-// Text that would start another block if it were Markdown.
+// Text that would start another block if it were Markdown. The last two have
+// line breaks: a line below another can also make it a heading or a table.
 const markerTexts = [
   'a. first option',
   '2) second',
@@ -29,10 +30,17 @@ const markerTexts = [
   '---',
   '===',
   '--- | ---',
+  'alpha\n## alpha\nomega',
+  'alpha | omega\n--- | ---\n2. alpha\n---',
 ] as const;
 const paragraphOf = (text: string): JSONContent => ({
   type: 'paragraph',
-  content: [{ type: 'text', text }],
+  content: text
+    .split('\n')
+    .flatMap((line, index) => [
+      ...(index === 0 ? [] : [{ type: 'hardBreak' }]),
+      { type: 'text', text: line },
+    ]),
 });
 const rowOf = (cell: string): JSONContent => ({
   type: 'tableRow',
@@ -45,26 +53,10 @@ const leaves = {
     type: 'paragraph',
     content: [{ ...alpha, marks: [{ type: 'bold' }] }],
   },
-  lineBreak: {
-    type: 'paragraph',
-    content: [alpha, { type: 'hardBreak' }, { type: 'text', text: 'omega' }],
-  },
+  lineBreak: paragraphOf('alpha\nomega'),
   ...(Object.fromEntries(
     markerTexts.map((text) => [text, paragraphOf(text)]),
   ) as Record<(typeof markerTexts)[number], JSONContent>),
-  // Below a line of text, these make it a heading or a table.
-  underlined: {
-    type: 'paragraph',
-    content: [
-      { type: 'text', text: 'alpha | omega' },
-      { type: 'hardBreak' },
-      { type: 'text', text: '--- | ---' },
-      { type: 'hardBreak' },
-      { type: 'text', text: '2. alpha' },
-      { type: 'hardBreak' },
-      { type: 'text', text: '---' },
-    ],
-  },
   heading: { type: 'heading', attrs: { level: 2 }, content: [alpha] },
   rule: { type: 'horizontalRule' },
   code: { type: 'codeBlock', content: [{ type: 'text', text: 'a\n\n  b' }] },
@@ -80,7 +72,6 @@ const Leaf = Schema.Literals([
   'paragraph',
   'bold',
   'lineBreak',
-  'underlined',
   'heading',
   'rule',
   'code',
@@ -203,18 +194,28 @@ it('reads every document back as it was written', async () => {
   expect(Arbitrary.formatCheckFailure(result)).toBeUndefined();
 });
 
-it('keeps text that begins with four spaces out of a code block', () => {
-  const markdown = serializeJournalMarkdown({
+it('drops spaces that would make text a code block', () => {
+  const documentOf = (text: string): JSONContent => ({
     type: 'doc',
     content: [
       {
         type: 'bulletList',
-        content: [{ type: 'listItem', content: [paragraphOf('    alpha')] }],
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              paragraphOf(text),
+              {
+                type: 'bulletList',
+                content: [{ type: 'listItem', content: [paragraph] }],
+              },
+            ],
+          },
+        ],
       },
-      paragraphOf('    alpha'),
+      paragraphOf(text),
     ],
   });
-  expect(JSON.stringify(parseJournalMarkdown(markdown))).not.toContain(
-    'codeBlock',
-  );
+  const markdown = serializeJournalMarkdown(documentOf('    omega'));
+  expect(parseJournalMarkdown(markdown)).toEqual(documentOf('omega'));
 });

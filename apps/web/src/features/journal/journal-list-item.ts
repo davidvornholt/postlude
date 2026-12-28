@@ -47,6 +47,20 @@ const withBlankLinesBetweenBlocks = (
       };
 };
 
+// Tiptap leaves the lines below a line break in a bullet's text at the margin,
+// where the next save can read them as text below the list.
+const withIndentedLines = (
+  helpers: MarkdownRendererHelpers,
+): MarkdownRendererHelpers => ({
+  ...helpers,
+  renderChildren: (nodes, separator) =>
+    helpers
+      .renderChildren(nodes, separator)
+      .split('\n')
+      .map((line, index) => (index === 0 ? line : helpers.indent(line)))
+      .join('\n'),
+});
+
 const emptyItemText = '&nbsp;';
 
 /**
@@ -66,7 +80,12 @@ export const withReadableText = (
     (text.content ?? []).length > 0 ||
     (blocks.length === 0 && parentType !== 'bulletList')
   ) {
-    return [item, separated];
+    return [
+      item,
+      parentType === 'bulletList' && item.type === 'listItem'
+        ? withIndentedLines(separated)
+        : separated,
+    ];
   }
   const filled = { ...text, content: [{ type: 'text', text: emptyItemText }] };
   return [

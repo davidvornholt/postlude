@@ -137,6 +137,7 @@ describe('countJournalWords', () => {
     const escapedStars = 3;
     expect(countJournalWords('A \\*quiet\\* morning')).toBe(escapedStars);
     expect(journalPlainText('5 \\* 3')).toBe('5 * 3');
+    expect(journalPlainText('5 \\| 3')).toBe('5 | 3');
   });
 
   it('counts an entry the way a writer would read it', () => {
