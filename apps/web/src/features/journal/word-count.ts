@@ -17,12 +17,16 @@ const htmlLineBreak = /<br\s*\/?>/giu;
 // The editor writes a list item with no text as this space.
 const emptyItemSpace =
   /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)]|[a-z]{1,4}[.)]|\[[ x]\])[ \t]+)+)&nbsp;$/gimu;
+// The box of a checklist item, which only a bullet can have.
+const checklistBox =
+  /^(?<marker>[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*[-*+][ \t]+)\[[ x]\](?=\s|$)/gimu;
 const referenceLink = /\[(?<label>[^\]]*)\]\[[^\]]*\]/gu;
 const autolink = /<(?<target>https?:\/\/[^>\s]+)>/gu;
 const linkDefinition = /^[ \t]*\[[^\]]+\]:[ \t]*\S+.*$/gmu;
 const inlineCode = /(?<ticks>`+)(?<code>[^`]*?)\k<ticks>/gu;
+// A line can open several blocks, such as a list in a quote.
 const blockMarker =
-  /^[ \t]*(?:>[ \t]?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
+  /^[ \t]*(?:(?:>[ \t]?|(?:[-*+]|\d+[.)])[ \t]+)+(?:#{1,6}[ \t]+)?|#{1,6}[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
 const tablePipe = /[|]/gu;
@@ -77,6 +81,7 @@ export const journalPlainText = (markdown: string): string => {
     .replace(htmlComment, ' ')
     .replace(htmlLineBreak, ' ')
     .replace(emptyItemSpace, '$<marker>')
+    .replace(checklistBox, '$<marker>')
     .replace(linkDefinition, ' ');
   return inlineProse(Lexer.lexInline(prose))
     .replace(referenceLink, ' $<label> ')
@@ -99,6 +104,12 @@ export const journalPlainText = (markdown: string): string => {
  * a word the writer meant.
  */
 const whitespaceRun = /\s+/u;
+
+/**
+ * Stored with each day's counts. Raise it when `countJournalWords` counts a
+ * text differently, and the journal migration counts the stored days again.
+ */
+export const wordCountVersion = 2;
 
 export const countJournalWords = (markdown: string): number => {
   const text = journalPlainText(markdown);

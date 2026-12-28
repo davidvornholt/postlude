@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 import { reportTextVersion } from '../day-report-reader.ts';
 import { withTemporaryDatabase } from '../testing/temporary-database.ts';
 import { migrateJournalDatabase } from './journal-migration.ts';
-import { reportTextBatchSize } from './report-text-migration.ts';
+import { rewriteBatchSize } from './rewrite-in-batches.ts';
 
 const databaseUpgradeTimeout = 30_000;
 const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
@@ -31,7 +31,7 @@ const reportOf = (label: string) => ({
 
 // Reports whose text version 1 wrote, without the timeline's names. More of
 // them than one batch holds, so the migration has to come back for the rest.
-const days = Array.from({ length: reportTextBatchSize + 2 }, (_, index) =>
+const days = Array.from({ length: rewriteBatchSize + 2 }, (_, index) =>
   new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
 );
 

@@ -39,7 +39,7 @@ import {
 } from '../scripture-reference.ts';
 import { type SearchDocument, searchDocumentOf } from '../search-document.ts';
 import { storedSearchEvidence } from '../search-stored-evidence.ts';
-import { countJournalWords } from '../word-count.ts';
+import { countJournalWords, wordCountVersion } from '../word-count.ts';
 import {
   makeCalendarReader,
   makeCalendarYearReader,
@@ -285,6 +285,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
             scripture_verse_start,
             scripture_verse_end,
             scripture_topic,
+            word_count_version,
             journal_search_text,
             scripture_search_text,
             scripture_reference_search_text,
@@ -305,6 +306,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
             ${reference?.verseStart ?? null}::integer,
             ${reference?.verseEnd ?? null}::integer,
             ${topic ?? null}::text,
+            ${wordCountVersion}::integer,
             ${searchDocument.journalText}::text,
             ${searchDocument.scriptureText}::text,
             ${searchDocument.scriptureReferenceText}::text,
@@ -331,6 +333,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
             scripture_verse_start = candidate.scripture_verse_start,
             scripture_verse_end = candidate.scripture_verse_end,
             scripture_topic = candidate.scripture_topic,
+            word_count_version = candidate.word_count_version,
             journal_search_text = candidate.journal_search_text,
             scripture_search_text = candidate.scripture_search_text,
             scripture_reference_search_text = candidate.scripture_reference_search_text,
@@ -357,6 +360,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
               scripture_verse_start,
               scripture_verse_end,
               scripture_topic,
+              word_count_version,
               journal_search_text,
               scripture_search_text,
               scripture_reference_search_text,
@@ -376,6 +380,7 @@ export class EntryRepository extends Context.Service<EntryRepository>()(
               scripture_verse_start,
               scripture_verse_end,
               scripture_topic,
+              word_count_version,
               journal_search_text,
               scripture_search_text,
               scripture_reference_search_text,
