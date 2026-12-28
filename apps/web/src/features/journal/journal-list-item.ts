@@ -117,7 +117,7 @@ const withoutLeadingBreaks = (paragraph: JSONContent): JSONContent => {
       type !== 'hardBreak' && !(type === 'text' && onlySpaces.test(text)),
   );
   const leading = start === -1 ? content : content.slice(0, start);
-  const lastBreak = leading.findLastIndex(({ type }) => type === 'hardBreak');
+  const lastBreak = leading.map(({ type }) => type).lastIndexOf('hardBreak');
   return lastBreak === -1
     ? paragraph
     : { ...paragraph, content: content.slice(lastBreak + 1) };
