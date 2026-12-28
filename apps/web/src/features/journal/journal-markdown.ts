@@ -240,11 +240,7 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
           helpers: MarkdownRendererHelpers,
           context: RenderContext,
         ) {
-          const [item, readable] = withReadableText(
-            node,
-            helpers,
-            context.parentType,
-          );
+          const [item, readable] = withReadableText(node, helpers, context);
           // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
           return this.parent?.(item, readable, context) ?? '';
         },
@@ -300,11 +296,7 @@ export const journalMarkdownExtensions = () => [
   JournalTaskList,
   TaskItem.extend({
     renderMarkdown(node, helpers, context) {
-      const [item, readable] = withReadableText(
-        node,
-        helpers,
-        context.parentType,
-      );
+      const [item, readable] = withReadableText(node, helpers, context);
       // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
       return this.parent?.(item, readable, context) ?? '';
     },
