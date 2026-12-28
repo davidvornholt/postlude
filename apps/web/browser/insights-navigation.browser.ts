@@ -34,6 +34,12 @@ import { signIn } from './sign-in.ts';
 const colorSchemes = ['light', 'dark'] as const;
 const insightsAddress = /\/insights$/u;
 const quietPeriodMs = 1200;
+/**
+ * Every Insights read goes through each day since 2015 here, which takes the
+ * server half a second when it has nothing else to do, and the journeys that
+ * run beside each other read at the same time.
+ */
+const insightsReadsMs = 20_000;
 /** Tuesdays of 2015 that the journeys here write to, one each. */
 const writingDays = {
   quiet: '2015-03-03',
@@ -56,7 +62,7 @@ const weekHeading = (monday: JournalDate): string =>
   `Insights: ${rangeLabel(rangeHolding('week', monday))}`;
 
 const expectInsightsOpen = async (page: playwright.Page): Promise<void> => {
-  await expect(page).toHaveURL(insightsAddress);
+  await expect(page).toHaveURL(insightsAddress, { timeout: insightsReadsMs });
   await expect(page).toHaveTitle('Insights · Postlude');
   await expect(
     page.getByRole('heading', { level: 1, name: thisYearsHeading() }),
