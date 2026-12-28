@@ -11,12 +11,29 @@ import {
 // Every save writes the editor's document as Markdown and the next visit reads
 // it back, so a block that reads differently from how it was written loses its
 // place, its formatting or its words for good. Each past loss needed a
-// combination of blocks that no hand-picked document held. Text is only ever
-// "alpha" here, so text that looks like Markdown is not covered,
-// and neither is an empty paragraph between two blocks.
+// combination of blocks that no hand-picked document held. An empty paragraph
+// between two blocks is not covered.
 
 const alpha = { type: 'text', text: 'alpha' };
 const paragraph = { type: 'paragraph', content: [alpha] };
+// Text that would start another block if it were Markdown.
+const markerTexts = [
+  'a. first option',
+  '2) second',
+  '1986. A year',
+  '1.',
+  '- alpha',
+  '+ alpha',
+  '# alpha',
+  '> alpha',
+  '---',
+  '===',
+  '--- | ---',
+] as const;
+const paragraphOf = (text: string): JSONContent => ({
+  type: 'paragraph',
+  content: [{ type: 'text', text }],
+});
 const rowOf = (cell: string): JSONContent => ({
   type: 'tableRow',
   content: [{ type: cell, content: [paragraph] }],
@@ -32,6 +49,22 @@ const leaves = {
     type: 'paragraph',
     content: [alpha, { type: 'hardBreak' }, { type: 'text', text: 'omega' }],
   },
+  ...(Object.fromEntries(
+    markerTexts.map((text) => [text, paragraphOf(text)]),
+  ) as Record<(typeof markerTexts)[number], JSONContent>),
+  // Below a line of text, these make it a heading or a table.
+  underlined: {
+    type: 'paragraph',
+    content: [
+      { type: 'text', text: 'alpha | omega' },
+      { type: 'hardBreak' },
+      { type: 'text', text: '--- | ---' },
+      { type: 'hardBreak' },
+      { type: 'text', text: '2. alpha' },
+      { type: 'hardBreak' },
+      { type: 'text', text: '---' },
+    ],
+  },
   heading: { type: 'heading', attrs: { level: 2 }, content: [alpha] },
   rule: { type: 'horizontalRule' },
   code: { type: 'codeBlock', content: [{ type: 'text', text: 'a\n\n  b' }] },
@@ -43,9 +76,11 @@ const leaves = {
 } satisfies Record<string, JSONContent>;
 
 const Leaf = Schema.Literals([
+  ...markerTexts,
   'paragraph',
   'bold',
   'lineBreak',
+  'underlined',
   'heading',
   'rule',
   'code',
@@ -67,9 +102,10 @@ type Outline =
       readonly type: typeof Container.Type;
       readonly parts: ReadonlyArray<Part>;
     };
+const PartText = Schema.Literals(['alpha', 'none', ...markerTexts]);
 /** A list item or a quote: its text, or none yet, and the blocks below. */
 type Part = {
-  readonly text: 'alpha' | 'none';
+  readonly text: typeof PartText.Type;
   readonly blocks: ReadonlyArray<Outline>;
 };
 
@@ -79,7 +115,7 @@ const Outline: Schema.Codec<Outline> = Schema.Union([
     type: Container,
     parts: Schema.Array(
       Schema.Struct({
-        text: Schema.Literals(['alpha', 'none']),
+        text: PartText,
         blocks: Schema.Array(Schema.suspend(() => Outline)).check(
           Schema.isMaxLength(3),
         ),
@@ -97,7 +133,7 @@ const listOf = (
   content: parts.map(({ text, blocks }) => ({
     ...item,
     content: [
-      text === 'none' ? { type: 'paragraph' } : paragraph,
+      text === 'none' ? { type: 'paragraph' } : paragraphOf(text),
       ...blocksOf(blocks),
     ],
   })),
