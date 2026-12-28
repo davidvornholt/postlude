@@ -30,12 +30,13 @@ const blockMarker =
   /^[ \t]*(?:(?:>[ \t]*)+(?:(?:[-*+]|\d+[.)])[ \t]+)?|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)/gmu;
 const thematicBreak = /^[ \t]*(?:[-*_][ \t]*){3,}$/gmu;
 const setextUnderline = /^[ \t]*(?:=+|-+)[ \t]*$/gmu;
-const tablePipe = /[|]/gu;
+const tablePipe = /(?<!\\)[|]/gu;
 // A delimiter row has at least one pipe, with or without the outer ones.
 const tableDivider =
   /^[ \t]*[|]?(?:[ \t]*:?-+:?[ \t]*[|])+[ \t]*(?::?-+:?[ \t]*)?$/gmu;
 const emphasis = /(?<!\\)(?:\*{1,3}|_{1,3}|~{2})/gu;
-const escaped = /\\(?<character>[\\`*_{}[\]()#+\-.!>~|])/gu;
+// The editor escapes `=` and `:` only where a line begins with them.
+const escaped = /\\(?<character>[\\`*_{}[\]()#+\-.!>~|]|(?<=^[ \t]*\\)[=:])/gmu;
 
 // Use the editor's Markdown grammar for destinations (balanced/escaped parentheses,
 // optional titles and nested inline formatting) instead of truncating at the first ')'.

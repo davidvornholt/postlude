@@ -47,7 +47,47 @@ const withBlankLinesBetweenBlocks = (
       };
 };
 
+// Below a line break in an item, a line this deep loses its spaces when it is
+// read, and the item's next block becomes part of it.
+const deepIndent = /(?<=\n)(?: {4}| {0,3}\t)[ \t]*/gu;
+
+const withoutDeepIndents = (
+  helpers: MarkdownRendererHelpers,
+): MarkdownRendererHelpers => {
+  const { renderChild } = helpers;
+  return {
+    ...helpers,
+    renderChildren: (nodes, separator) =>
+      helpers.renderChildren(nodes, separator).replace(deepIndent, ''),
+    ...(renderChild === undefined
+      ? {}
+      : {
+          renderChild: (child: JSONContent, index: number) => {
+            const markdown = renderChild(child, index);
+            return child.type === 'paragraph'
+              ? markdown.replace(deepIndent, '')
+              : markdown;
+          },
+        }),
+  };
+};
+
+// Tiptap leaves the lines below a line break in a bullet's text at the margin,
+// where the next save can read them as text below the list.
+const withIndentedLines = (
+  helpers: MarkdownRendererHelpers,
+): MarkdownRendererHelpers => ({
+  ...helpers,
+  renderChildren: (nodes, separator) =>
+    helpers
+      .renderChildren(nodes, separator)
+      .replaceAll('\n', `\n${helpers.indent('')}`),
+});
+
 const emptyItemText = '&nbsp;';
+
+const isBlank = ({ content = [] }: JSONContent): boolean =>
+  content.every(({ type, text }) => type === 'text' && text?.trim() === '');
 
 /**
  * What to render for an item, and with which helpers. An item with no text yet
@@ -59,14 +99,19 @@ export const withReadableText = (
   helpers: MarkdownRendererHelpers,
   parentType: string | null | undefined,
 ): [JSONContent, MarkdownRendererHelpers] => {
-  const separated = withBlankLinesBetweenBlocks(helpers);
+  const separated = withBlankLinesBetweenBlocks(withoutDeepIndents(helpers));
   const [text, ...blocks] = item.content ?? [];
   if (
     text?.type !== 'paragraph' ||
-    (text.content ?? []).length > 0 ||
+    !isBlank(text) ||
     (blocks.length === 0 && parentType !== 'bulletList')
   ) {
-    return [item, separated];
+    return [
+      item,
+      parentType === 'bulletList' && item.type === 'listItem'
+        ? withIndentedLines(separated)
+        : separated,
+    ];
   }
   const filled = { ...text, content: [{ type: 'text', text: emptyItemText }] };
   return [

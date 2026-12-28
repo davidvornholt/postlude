@@ -11,12 +11,37 @@ import {
 // Every save writes the editor's document as Markdown and the next visit reads
 // it back, so a block that reads differently from how it was written loses its
 // place, its formatting or its words for good. Each past loss needed a
-// combination of blocks that no hand-picked document held. Text is only ever
-// "alpha" here, so text that looks like Markdown is not covered,
-// and neither is an empty paragraph between two blocks.
+// combination of blocks that no hand-picked document held. An empty paragraph
+// between two blocks is not covered.
 
 const alpha = { type: 'text', text: 'alpha' };
 const paragraph = { type: 'paragraph', content: [alpha] };
+// Text that would start another block if it were Markdown. The last two have
+// line breaks: a line below another can also make it a heading or a table.
+const markerTexts = [
+  'a. first option',
+  '2) second',
+  '1986. A year',
+  '1.',
+  '- alpha',
+  '+ alpha',
+  '# alpha',
+  '> alpha',
+  '---',
+  '===',
+  '--- | ---',
+  'alpha\n## alpha\nomega',
+  'alpha | omega\n--- | ---\n2. alpha\n---',
+] as const;
+const paragraphOf = (text: string): JSONContent => ({
+  type: 'paragraph',
+  content: text
+    .split('\n')
+    .flatMap((line, index) => [
+      ...(index === 0 ? [] : [{ type: 'hardBreak' }]),
+      { type: 'text', text: line },
+    ]),
+});
 const rowOf = (cell: string): JSONContent => ({
   type: 'tableRow',
   content: [{ type: cell, content: [paragraph] }],
@@ -28,10 +53,10 @@ const leaves = {
     type: 'paragraph',
     content: [{ ...alpha, marks: [{ type: 'bold' }] }],
   },
-  lineBreak: {
-    type: 'paragraph',
-    content: [alpha, { type: 'hardBreak' }, { type: 'text', text: 'omega' }],
-  },
+  lineBreak: paragraphOf('alpha\nomega'),
+  ...(Object.fromEntries(
+    markerTexts.map((text) => [text, paragraphOf(text)]),
+  ) as Record<(typeof markerTexts)[number], JSONContent>),
   heading: { type: 'heading', attrs: { level: 2 }, content: [alpha] },
   rule: { type: 'horizontalRule' },
   code: { type: 'codeBlock', content: [{ type: 'text', text: 'a\n\n  b' }] },
@@ -43,6 +68,7 @@ const leaves = {
 } satisfies Record<string, JSONContent>;
 
 const Leaf = Schema.Literals([
+  ...markerTexts,
   'paragraph',
   'bold',
   'lineBreak',
@@ -67,9 +93,10 @@ type Outline =
       readonly type: typeof Container.Type;
       readonly parts: ReadonlyArray<Part>;
     };
+const PartText = Schema.Literals(['alpha', 'none', ...markerTexts]);
 /** A list item or a quote: its text, or none yet, and the blocks below. */
 type Part = {
-  readonly text: 'alpha' | 'none';
+  readonly text: typeof PartText.Type;
   readonly blocks: ReadonlyArray<Outline>;
 };
 
@@ -79,7 +106,7 @@ const Outline: Schema.Codec<Outline> = Schema.Union([
     type: Container,
     parts: Schema.Array(
       Schema.Struct({
-        text: Schema.Literals(['alpha', 'none']),
+        text: PartText,
         blocks: Schema.Array(Schema.suspend(() => Outline)).check(
           Schema.isMaxLength(3),
         ),
@@ -97,7 +124,7 @@ const listOf = (
   content: parts.map(({ text, blocks }) => ({
     ...item,
     content: [
-      text === 'none' ? { type: 'paragraph' } : paragraph,
+      text === 'none' ? { type: 'paragraph' } : paragraphOf(text),
       ...blocksOf(blocks),
     ],
   })),
@@ -165,4 +192,50 @@ it('reads every document back as it was written', async () => {
   );
 
   expect(Arbitrary.formatCheckFailure(result)).toBeUndefined();
+});
+
+it('drops leading spaces that would move the blocks around them', () => {
+  const nested = {
+    type: 'bulletList',
+    content: [{ type: 'listItem', content: [paragraph] }],
+  };
+  const documentOf = (
+    top: string,
+    ...texts: ReadonlyArray<string>
+  ): JSONContent => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'bulletList',
+        content: texts.map((text) => ({
+          type: 'listItem',
+          content: [paragraphOf(text), leaves.table, paragraph, nested],
+        })),
+      },
+      paragraphOf(top),
+    ],
+  });
+  const markdown = serializeJournalMarkdown(
+    documentOf('    omega', '    omega', ' a. omega', 'alpha\n    omega'),
+  );
+  expect(parseJournalMarkdown(markdown)).toEqual(
+    documentOf('omega', 'omega', 'a. omega', 'alpha\nomega'),
+  );
+});
+
+it('keeps blocks in a bullet whose text is only spaces', () => {
+  const documentOf = (text: JSONContent): JSONContent => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [text, leaves.code] }],
+      },
+    ],
+  });
+  const markdown = serializeJournalMarkdown(documentOf(paragraphOf('    ')));
+  const empty = schema.nodeFromJSON(documentOf({ type: 'paragraph' }));
+  expect(schema.nodeFromJSON(parseJournalMarkdown(markdown)).eq(empty)).toBe(
+    true,
+  );
 });

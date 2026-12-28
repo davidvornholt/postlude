@@ -118,14 +118,13 @@ describe('journal numbered lists', () => {
     }
   });
 
-  it('stops moving a paragraph that earlier saves already indented', () => {
-    const markdown = '1. first\n\n   alpha\n\n     omega';
-    const saves = saveSixTimes(parseJournalMarkdown(markdown)).map(
+  it('moves back a paragraph that earlier saves already indented', () => {
+    const indented = '1. first\n\n   alpha\n\n     omega';
+    const saves = saveSixTimes(parseJournalMarkdown(indented)).map(
       serializeJournalMarkdown,
     );
 
-    expect(saves).toEqual(saves.map(() => markdown));
-    expect(journalMarkdownText(markdown)).toContain('omega');
+    expect(saves).toEqual(saves.map(() => '1. first\n\n   alpha\n\n   omega'));
   });
 
   it('keeps a numbered list inside a bullet of a numbered item', () => {

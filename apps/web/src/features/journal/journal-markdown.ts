@@ -18,6 +18,7 @@ import {
   withReadableText,
 } from './journal-list-item.ts';
 import { journalOrderedListTokenizer } from './journal-ordered-list.ts';
+import { asParagraphLines } from './journal-paragraph.ts';
 import { JournalTableKit } from './journal-table-extension.ts';
 import { retickConvertedItems } from './journal-task-list-conversion.ts';
 
@@ -252,6 +253,19 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
       return extension.extend({
         markdownTokenizer: journalOrderedListTokenizer,
         parseMarkdown: parseOrderedList,
+      });
+    case 'paragraph':
+      return extension.extend({
+        renderMarkdown(
+          node: JSONContent,
+          helpers: MarkdownRendererHelpers,
+          context: RenderContext,
+        ) {
+          return asParagraphLines(
+            // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
+            this.parent?.(node, helpers, context) ?? '',
+          );
+        },
       });
     case 'horizontalRule':
       return extension.extend({
