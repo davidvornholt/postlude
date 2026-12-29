@@ -10,6 +10,7 @@ import type * as playwright from '@playwright/test';
 import { expect, test as it, test } from '@playwright/test';
 
 import {
+  drawingOf,
   figureOf,
   openReport,
   panelOf,
@@ -272,5 +273,32 @@ test('the timeline widens and narrows in one steady motion while the text keeps 
       ),
     ),
   ).toEqual([]);
+  await expectWide(page, ratio);
+});
+
+test('hiding a widened report narrows its panel and its timeline together as it folds away', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await openReport(page, '2020-08-22');
+  const ratio = await page.evaluate(() => globalThis.devicePixelRatio);
+  await motionOfPress(page);
+  await expectWide(page, ratio);
+
+  await watch(page);
+  await page.evaluate(startRecording, '[data-watched]');
+  await page.getByRole('button', { name: 'Hide the report' }).click();
+  await expect(drawingOf(page)).toHaveCount(0);
+  const samples = await page.evaluate(stopRecording);
+  // Only the panel is left once the report has folded away.
+  const folding = samples.filter(({ spans }) => spans.length > 1);
+  expectSteadyMotion(folding, 'in');
+  expectStillText(folding);
+  expectPanelAroundFigure(folding);
+
+  // Shown again, the timeline and its panel are wide at once.
+  await page.getByRole('button', { name: 'Show the report' }).click();
   await expectWide(page, ratio);
 });
