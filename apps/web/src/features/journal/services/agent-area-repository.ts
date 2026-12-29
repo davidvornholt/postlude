@@ -40,6 +40,8 @@ const decodeRequestRows = Schema.decodeUnknownEffect(Schema.Array(RequestRow));
 const BriefRow = Schema.Struct({
   date: JournalDateSchema,
   brief: Schema.String,
+  /** Whether the brief was written from the entry as it stands. */
+  current: Schema.Boolean,
 }).pipe(Schema.encodeKeys({ date: 'entry_date', brief: 'agent_note_brief' }));
 const decodeBriefRows = Schema.decodeUnknownEffect(Schema.Array(BriefRow));
 
@@ -131,11 +133,15 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
       /** The days from `from` through `to` that have a day in brief, with it. */
       const listBriefs = (from: string, to: string) =>
         sql`
-          select entry_date, agent_note_brief
+          select
+            agent_area.entry_date,
+            agent_area.agent_note_brief,
+            agent_area.agent_note_revision is not distinct from coalesce(entry.revision, 0) as current
           from agent_area
-          where entry_date between ${from} and ${to}
-            and agent_note_brief is not null
-          order by entry_date
+          left join entry on entry.entry_date = agent_area.entry_date
+          where agent_area.entry_date between ${from} and ${to}
+            and agent_area.agent_note_brief is not null
+          order by agent_area.entry_date
         `.pipe(
           Effect.flatMap(decodeBriefRows),
           Effect.mapError(journalReadError),
@@ -143,8 +149,8 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
 
       /**
        * The stored note, with what tells whether it is stale: the entry's
-       * current revision, and whether another day of the week got its brief
-       * after the week's note was asked for.
+       * current revision, and whether another day of the week was closed
+       * after the week's note was asked for, whatever became of its brief.
        */
       const readNote = (date: string) =>
         sql`
@@ -160,9 +166,9 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
             agent_area.agent_note_generated_at,
             coalesce((select revision from entry where entry_date = ${date}), 0) as entry_revision,
             agent_area.agent_week_note is not null and exists (
-              select from agent_area as other
+              select from day_rating as other
               where other.entry_date between day.entry_date - 6 and day.entry_date - 1
-                and other.agent_note_generated_at > agent_area.agent_note_requested_at
+                and other.closed_at > agent_area.agent_note_requested_at
             ) as week_moved_on
           from (select ${date}::date as entry_date) as day
           left join agent_area on agent_area.entry_date = day.entry_date

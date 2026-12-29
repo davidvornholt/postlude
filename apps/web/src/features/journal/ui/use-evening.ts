@@ -36,9 +36,11 @@ import {
   eveningFailureMessageOf,
   unsavedWritingMessage,
 } from '../evening-failure.ts';
+import { weekStartOf } from '../insights-range.ts';
 import type { AgentNoteView, WrapArea } from '../schemas/agent-area.ts';
 import type { DayRating } from '../schemas/day-rating.ts';
 import type { EveningActions, EveningView } from '../services/evening-fns.ts';
+import { endsWeek } from '../week.ts';
 
 type RatingValues = Pick<DayRating, 'energy' | 'progress' | 'repeatDay'>;
 
@@ -163,7 +165,12 @@ const useLiveEvening = (
   const latestRef = useRef(0);
   const refresh = useCallback(
     async (changed?: string) => {
-      if (changed !== undefined && changed !== date) {
+      // A Sunday's note also depends on when the other days of its week closed.
+      const concerned =
+        changed === undefined ||
+        changed === date ||
+        (endsWeek(date) && weekStartOf(changed) === weekStartOf(date));
+      if (!concerned) {
         return;
       }
       if (queuedReadRef.current) {

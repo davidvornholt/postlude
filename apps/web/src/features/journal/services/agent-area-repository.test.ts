@@ -174,10 +174,15 @@ it('leaves the agent note alone when /wrap runs again', async () => {
   expect(note.brief).toBe('A full day, in brief.');
 });
 
-it('lists the briefs of a range, and only of days that have one', async () => {
-  const briefs = await withEvening(({ areas }) =>
+it('lists the briefs of a range, and whether the writing has moved past them', async () => {
+  const briefs = await withEvening(({ areas, entries }) =>
     Effect.gen(function* () {
-      for (const date of ['2026-10-27', '2026-10-28', '2026-10-31']) {
+      for (const date of [
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-30',
+        '2026-10-31',
+      ]) {
         const request = yield* areas.markNotePending(date);
         yield* areas.recordNote(date, request, {
           weekNote: null,
@@ -187,11 +192,13 @@ it('lists the briefs of a range, and only of days that have one', async () => {
         });
       }
       yield* areas.markNotePending('2026-10-29');
+      yield* entries.save(draft('2026-10-30', 'Written afterwards.'));
       return yield* areas.listBriefs('2026-10-28', '2026-10-30');
     }),
   );
   expect(briefs).toEqual([
-    { date: '2026-10-28', brief: 'In brief, 2026-10-28.' },
+    { date: '2026-10-28', brief: 'In brief, 2026-10-28.', current: true },
+    { date: '2026-10-30', brief: 'In brief, 2026-10-30.', current: false },
   ]);
 });
 

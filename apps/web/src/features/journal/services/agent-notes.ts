@@ -13,8 +13,8 @@
  *
  * Reopening a day doesn't touch its note. Editing the entry afterwards makes
  * the note stale rather than removing it, and closing the day again asks for a
- * new one. A week's note also goes stale when another day of its week gets its
- * brief later, as a day closed late does.
+ * new one. A week's note also goes stale when another day of its week is closed
+ * after it was asked for.
  */
 
 import { Cause, Clock, Context, Effect, Layer } from 'effect';
@@ -114,7 +114,13 @@ const weekEndingWith =
     const to = shiftJournalDate(date, -1);
     return Effect.gen(function* () {
       const briefs = yield* areas.listBriefs(from, to);
-      const briefOf = new Map(briefs.map((row) => [row.date, row.brief]));
+      // A brief of this week goes in beside its day's writing, so one that the
+      // writing has moved past would contradict it.
+      const briefOf = new Map(
+        briefs
+          .filter((row) => row.current || row.date < monday)
+          .map((row) => [row.date, row.brief]),
+      );
       const earlier = (yield* areas.listDays(from, to)).map((day) => ({
         ...day,
         brief: briefOf.get(day.date) ?? null,

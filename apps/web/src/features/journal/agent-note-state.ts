@@ -34,6 +34,11 @@ export const briefStateOf = (
   note: AgentNoteView,
   closed: boolean,
 ): AgentState => {
+  // The oldest closed days have a note from before briefs existed.
+  const missing: AgentState =
+    closed && note.brief === null
+      ? { line: 'This day has no brief yet.', action: 'Ask for a brief' }
+      : {};
   switch (note.status) {
     case 'pending':
       return {
@@ -42,18 +47,17 @@ export const briefStateOf = (
     case 'failed':
       return failedState(note, 'brief');
     case 'stale':
-      return {
-        line: staleLine(
-          'The writing changed after the day in brief was written.',
-          closed,
-        ),
-        action: 'Ask for a new brief',
-      };
+      return note.brief === null
+        ? missing
+        : {
+            line: staleLine(
+              'The writing changed after the day in brief was written.',
+              closed,
+            ),
+            action: 'Ask for a new brief',
+          };
     default:
-      // The oldest closed days have a note from before briefs existed.
-      return closed && note.brief === null
-        ? { line: 'This day has no brief yet.', action: 'Ask for a brief' }
-        : {};
+      return missing;
   }
 };
 

@@ -215,18 +215,19 @@ describe('closing a Sunday', () => {
     expect(JSON.stringify(week)).not.toContain('Written the week before.');
   });
 
-  it('makes the note stale when another day of the week gets its brief later', async () => {
+  it('makes the note stale when another day of the week is closed later, even without a brief', async () => {
     const outcome = await withEvening(({ ratings, sql }) =>
       Effect.gen(function* () {
         const notes = yield* recordingNotes([]);
+        const failing = yield* notConfiguredNotes;
         yield* ratings.save({ ...rated, date: sunday });
         yield* ratings.save(rated);
         yield* notes.closeDay(sunday);
         const before = yield* notes.read(sunday);
-        yield* notes.closeDay(day);
+        yield* failing.closeDay(day);
         // The test's transaction has one time for all it stores.
         yield* sql`
-          update agent_area set agent_note_generated_at = clock_timestamp()
+          update day_rating set closed_at = clock_timestamp()
           where entry_date = ${day}
         `;
         const after = yield* notes.read(sunday);
@@ -235,7 +236,27 @@ describe('closing a Sunday', () => {
     );
     expect(outcome.before.status).toBe('ready');
     expect(outcome.after).toMatchObject({ status: 'stale', weekMovedOn: true });
-    expect(outcome.friday.status).toBe('ready');
+    expect(outcome.friday.status).toBe('failed');
+  });
+
+  it('leaves out a brief of the week that its day’s writing has moved past', async () => {
+    const inputs: Array<AgentNoteInput> = [];
+    await withEvening(({ entries, ratings }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        const first = yield* entries.save(draft(day, 'Written on Friday.'));
+        yield* ratings.save(rated);
+        yield* ratings.save({ ...rated, date: sunday });
+        yield* notes.closeDay(day);
+        yield* entries.save(
+          draft(day, 'Corrected on Saturday.', '', first.revision),
+        );
+        yield* notes.closeDay(sunday);
+      }),
+    );
+    expect(
+      inputs.at(-1)?.week?.days.find(({ date }) => date === day),
+    ).toMatchObject({ journalMarkdown: 'Corrected on Saturday.', brief: null });
   });
 });
 
@@ -243,9 +264,10 @@ describe('a day with a note from before the notes on weeks', () => {
   it('keeps it when its brief is written again', async () => {
     const note = await withEvening(({ ratings, sql }) =>
       Effect.gen(function* () {
+        const before = yield* notesWith(writing('The first brief.'));
         const notes = yield* notesWith(writing('A new brief.'));
         yield* ratings.save(rated);
-        yield* notes.closeDay(day);
+        yield* before.closeDay(day);
         yield* sql`
           update agent_area set agent_note = 'A note on the day.'
           where entry_date = ${day}

@@ -290,24 +290,30 @@ it('sets the brief back as an earlier one while a new one is written', async () 
   );
 });
 
-it('opens the day without a brief when its note was written before briefs', async () => {
-  const html = await renderEvening(
-    eveningWith({
-      rating: { energy: 'okay', progress: 'little', closedAt },
-      agentNote: {
-        status: 'ready',
-        dayNote: 'A note from before briefs.',
-        model: 'Synthetic Model 2',
-        basedOnRevision: 2,
-      },
-    }),
-  );
+it.each([
+  ['is as it was', 2],
+  ['has changed since', 1],
+] as const)(
+  'offers a first brief where the note is from before briefs and the writing %s',
+  async (_, basedOnRevision) => {
+    const html = await renderEvening(
+      eveningWith({
+        rating: { energy: 'okay', progress: 'little', closedAt },
+        agentNote: {
+          status: 'ready',
+          dayNote: 'A note from before briefs.',
+          model: 'Synthetic Model 2',
+          basedOnRevision,
+        },
+      }),
+    );
 
-  expect(plainText(html)).toContain('A note from before briefs.');
-  expect(plainText(html)).not.toContain('In brief');
-  expect(plainText(html)).toContain('This day has no brief yet.');
-  expect(buttonAttributes(html, 'Ask for a brief')).not.toBe('');
-});
+    expect(plainText(html)).toContain('A note from before briefs.');
+    expect(plainText(html)).not.toContain('In brief');
+    expect(plainText(html)).toContain('This day has no brief yet.');
+    expect(buttonAttributes(html, 'Ask for a brief')).not.toBe('');
+  },
+);
 
 it('says when the writing moved past the brief and offers a new one', async () => {
   const html = await renderEvening(

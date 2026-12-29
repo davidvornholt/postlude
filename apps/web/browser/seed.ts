@@ -139,7 +139,7 @@ const noteColumnsOf = (note: SeedDay['note']) => {
     noteModel: ready?.model ?? null,
     noteRevision: ready?.basedOnRevision ?? null,
     noteError: failed?.error ?? null,
-    noteRequestedAt: failed?.requestedAt ?? null,
+    noteRequestedAt: failed?.requestedAt ?? ready?.generatedAt ?? null,
     noteGeneratedAt: ready?.generatedAt ?? null,
   };
 };
