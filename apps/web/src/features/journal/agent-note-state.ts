@@ -86,7 +86,7 @@ export const weekNoteStateOf = (
         ? {
             line: staleLine(
               note.weekMovedOn
-                ? 'Another day of this week was closed after this note was written.'
+                ? 'Another day of this week changed after this note was written.'
                 : 'The writing changed after this note was written.',
               closed,
             ),

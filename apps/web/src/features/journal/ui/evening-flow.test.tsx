@@ -211,7 +211,7 @@ it.each([
   [
     'another day',
     { status: 'stale', weekMovedOn: true },
-    'Another day of this week was closed after this note was written.',
+    'Another day of this week changed after this note was written.',
   ],
 ] as const)(
   'says when %s moved past the week’s note and offers a new one',

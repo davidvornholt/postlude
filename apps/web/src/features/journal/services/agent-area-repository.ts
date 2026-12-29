@@ -40,7 +40,11 @@ const decodeRequestRows = Schema.decodeUnknownEffect(Schema.Array(RequestRow));
 const BriefRow = Schema.Struct({
   date: JournalDateSchema,
   brief: Schema.String,
-  /** Whether the brief was written from the entry as it stands. */
+  /**
+   * Whether the brief was written from the day as it stands. A day closed
+   * again keeps its last brief until a new one is ready, and its ratings may
+   * have changed even where its writing didn't.
+   */
   current: Schema.Boolean,
 }).pipe(Schema.encodeKeys({ date: 'entry_date', brief: 'agent_note_brief' }));
 const decodeBriefRows = Schema.decodeUnknownEffect(Schema.Array(BriefRow));
@@ -136,7 +140,8 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
           select
             agent_area.entry_date,
             agent_area.agent_note_brief,
-            agent_area.agent_note_revision is not distinct from coalesce(entry.revision, 0) as current
+            agent_area.agent_note_status = 'ready'
+              and agent_area.agent_note_revision = coalesce(entry.revision, 0) as current
           from agent_area
           left join entry on entry.entry_date = agent_area.entry_date
           where agent_area.entry_date between ${from} and ${to}
@@ -149,8 +154,9 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
 
       /**
        * The stored note, with what tells whether it is stale: the entry's
-       * current revision, and whether another day of the week was closed
-       * after the week's note was asked for, whatever became of its brief.
+       * current revision, and whether another day of the week was written on
+       * or closed after the week's note was asked for, whatever became of its
+       * brief.
        */
       const readNote = (date: string) =>
         sql`
@@ -169,6 +175,10 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
               select from day_rating as other
               where other.entry_date between day.entry_date - 6 and day.entry_date - 1
                 and other.closed_at > agent_area.agent_note_requested_at
+              union all
+              select from entry as other
+              where other.entry_date between day.entry_date - 6 and day.entry_date - 1
+                and other.updated_at > agent_area.agent_note_requested_at
             ) as week_moved_on
           from (select ${date}::date as entry_date) as day
           left join agent_area on agent_area.entry_date = day.entry_date

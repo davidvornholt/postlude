@@ -120,7 +120,7 @@ test('an open Sunday says when another day of its week is closed after its note'
   await expect(notSetUp(friday)).toBeVisible();
 
   await expect(
-    page.getByText('Another day of this week was closed after this note'),
+    page.getByText('Another day of this week changed after this note'),
   ).toBeVisible();
   await expect(newNote).toBeVisible();
   await scan(page);

@@ -239,6 +239,52 @@ describe('closing a Sunday', () => {
     expect(outcome.friday.status).toBe('failed');
   });
 
+  it('makes the note stale when another day of the week is corrected without being reopened', async () => {
+    const outcome = await withEvening(({ entries, ratings, sql }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes([]);
+        const first = yield* entries.save(draft(day, 'Written on Friday.'));
+        yield* ratings.save({ ...rated, date: sunday });
+        yield* notes.closeDay(sunday);
+        const before = yield* notes.read(sunday);
+        yield* entries.save(draft(day, 'Corrected.', '', first.revision));
+        // The test's transaction has one time for all it stores.
+        yield* sql`
+          update entry set updated_at = clock_timestamp()
+          where entry_date = ${day}
+        `;
+        return { before, after: yield* notes.read(sunday) };
+      }),
+    );
+    expect(outcome.before.status).toBe('ready');
+    expect(outcome.after).toMatchObject({ status: 'stale', weekMovedOn: true });
+  });
+});
+
+describe('the briefs a Sunday is given of its week', () => {
+  it('leaves out a brief of the week from before its day was closed again', async () => {
+    const inputs: Array<AgentNoteInput> = [];
+    await withEvening(({ ratings }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        const failing = yield* notConfiguredNotes;
+        yield* ratings.save(rated);
+        yield* ratings.save({ ...rated, date: sunday });
+        yield* notes.closeDay(day);
+        yield* ratings.reopen(day);
+        yield* ratings.save({ ...rated, energy: 'drained' });
+        yield* failing.closeDay(day);
+        yield* notes.closeDay(sunday);
+      }),
+    );
+    expect(
+      inputs.at(-1)?.week?.days.find(({ date }) => date === day),
+    ).toMatchObject({
+      rating: { energy: 'drained' },
+      brief: null,
+    });
+  });
+
   it('leaves out a brief of the week that its day’s writing has moved past', async () => {
     const inputs: Array<AgentNoteInput> = [];
     await withEvening(({ entries, ratings }) =>
