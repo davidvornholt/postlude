@@ -21,7 +21,8 @@
  * Where the screen is wide enough for more room to help its timeline, a
  * control beside the timeline's heading widens the timeline and narrows it
  * again. Every report opens in the panel, and the timeline stays wide only
- * until the page is left.
+ * until the page is left. Hidden while wide, the timeline narrows with its
+ * panel as the report folds away, and it is wide again when shown again.
  */
 
 import { useId, useState } from 'react';
@@ -193,6 +194,9 @@ export const DayReport = ({
   // A closed day's ratings can no longer be swayed, so its report is open to
   // read whatever was rated.
   const shown = view.open && (unlocked || closed);
+  // The panel and the timeline take one width between them, so the timeline
+  // never runs off the panel, not even while the report folds away.
+  const shownWide = wide && shown;
   const line = {
     onToggle: () => setView((current) => ({ closed, open: !current.open })),
     regionId,
@@ -210,7 +214,7 @@ export const DayReport = ({
                 document={document}
                 onWideChange={setWide}
                 timeZone={timeZone}
-                wide={wide}
+                wide={shownWide}
                 wrapped={wrapTimeOf(wrap, timeZone)}
               />
               <Button className="mt-6" onClick={onToWriting} variant="quiet">
@@ -226,7 +230,7 @@ export const DayReport = ({
           </RowHeading>
         }
         sunken={!closed || shown}
-        wide={wide && shown}
+        wide={shownWide}
       >
         {closed ? (
           <FoldedReportLine {...line} opening={openingOf(document)} />

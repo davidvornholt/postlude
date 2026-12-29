@@ -14,11 +14,12 @@
  * changes, and set straight on the panel as custom properties, which the
  * figure inherits, so they are right in the very frame that needs them.
  *
- * Only a press moves the figure and the panel gradually, together, and with
- * reduced motion they move at once. Widening is there only on screens of
- * Tailwind's `lg` and wider, where the control shows: a narrower screen gives
- * the column all the room there is. The breakpoint is the stylesheet's alone, so the figure is wide or not
- * in the very frame the window crosses it.
+ * Only a press, on the control or on the one that hides the report, moves the
+ * figure and the panel gradually, together, and with reduced motion they move
+ * at once. Widening is there only on screens of Tailwind's `lg` and wider,
+ * where the control shows: a narrower screen gives the column all the room
+ * there is. The breakpoint is the stylesheet's alone, so the figure is wide or
+ * not in the very frame the window crosses it.
  */
 
 import { useLayoutEffect, useState } from 'react';
@@ -74,7 +75,11 @@ const useMoving = (
   // Before the effect below reads the animations, which brings the style up
   // to date: a panel told only after that would jump rather than move.
   useLayoutEffect(() => {
-    panelOf(slot)?.toggleAttribute('data-timeline-moving', moving);
+    const panel = panelOf(slot);
+    panel?.toggleAttribute('data-timeline-moving', moving);
+    // The panel outlives a figure that leaves the page while it moves, as it
+    // does when the report is hidden.
+    return () => panel?.removeAttribute('data-timeline-moving');
   }, [slot, moving]);
   useLayoutEffect(() => {
     if (!moving || figure === null) {
