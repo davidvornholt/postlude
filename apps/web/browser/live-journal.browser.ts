@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+import {
+  daysBetweenJournalDates,
+  shiftJournalDate,
+} from '../src/features/journal/journal-day.ts';
+import { daysPerWeek } from '../src/features/journal/week.ts';
 import { controlOrigin } from './addresses.ts';
 import {
   closeDay,
@@ -15,12 +20,11 @@ import { scan } from './pages.ts';
 import { reportDay } from './report-drawing.ts';
 import { seedDays, signIn } from './sign-in.ts';
 
-test('a report, note and brief arrive during writing and update the open calendar', async ({
+test('a report and a brief arrive during writing and update the open calendar', async ({
   page,
 }, testInfo) => {
   const date = runDayOf('2020-11-02', testInfo);
   const day = reportDay(date, false);
-  const note = 'The afternoon was quieter.';
   const brief = 'A day spent reading.';
   const original = 'Started at the library.';
   await signIn(page);
@@ -56,7 +60,6 @@ test('a report, note and brief arrive during writing and update the open calenda
         model: 'Browser journeys model',
         basedOnRevision: 1,
         generatedAt: `${date}T22:00:00Z`,
-        note,
         brief,
       },
     },
@@ -65,7 +68,6 @@ test('a report, note and brief arrive during writing and update the open calenda
   await expect(
     page.getByRole('button', { name: 'Show the report' }),
   ).toBeEnabled();
-  await expect(page.getByText(note)).toBeVisible();
   await expect(page.getByText(brief)).toBeVisible();
   await expect(editor).toBeFocused();
   await page.keyboard.type(' until noon.');
@@ -73,6 +75,55 @@ test('a report, note and brief arrive during writing and update the open calenda
   await expect(preview).toContainText(brief);
   await scan(page);
   await scan(calendar);
+});
+
+test('an open Sunday says when another day of its week is closed after its note', async ({
+  page,
+}, testInfo) => {
+  const base = '2019-06-02';
+  const run = daysBetweenJournalDates(base, runDayOf(base, testInfo));
+  const sunday = shiftJournalDate(base, run * daysPerWeek);
+  const generatedAt = `${sunday}T21:00:00Z`;
+  await signIn(page);
+  await seedDays(page, [
+    {
+      date: sunday,
+      rating: {
+        energy: 'okay',
+        progress: 'solid',
+        repeatDay: 'yes',
+        closedAt: generatedAt,
+      },
+      note: {
+        status: 'ready',
+        weekNote: 'A made-up note about a made-up week.',
+        brief: 'A made-up Sunday.',
+        model: 'Browser journeys model',
+        basedOnRevision: 0,
+        generatedAt,
+      },
+    },
+  ]);
+  await openDay(page, sunday);
+  const newNote = page.getByRole('button', { name: 'Ask for a new note' });
+  await expect(
+    page.getByText('A made-up note about a made-up week.'),
+  ).toBeVisible();
+  await expect(newNote).toBeHidden();
+
+  // Its brief can't be written here, but its writing and ratings still count.
+  const friday = await page.context().newPage();
+  await friday.emulateMedia({ reducedMotion: 'reduce' });
+  await openDay(friday, shiftJournalDate(sunday, -2));
+  await rateDay(friday);
+  await closeDay(friday);
+  await expect(notSetUp(friday)).toBeVisible();
+
+  await expect(
+    page.getByText('Another day of this week changed after this note'),
+  ).toBeVisible();
+  await expect(newNote).toBeVisible();
+  await scan(page);
 });
 
 test('a failed deadline check retries when the completion read never returns', async ({

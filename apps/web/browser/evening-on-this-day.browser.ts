@@ -122,7 +122,6 @@ test('the same date in earlier years waits folded below the day, and opens from 
       },
       note: {
         status: 'ready',
-        note: 'A made-up note on a day of packing.',
         brief: rememberedBrief,
         model: 'Browser journeys note model',
         basedOnRevision: 1,

@@ -2,7 +2,7 @@ import { describe, expect, it, spyOn } from 'bun:test';
 import Anthropic from '@anthropic-ai/sdk';
 import { env, listen } from 'bun';
 import { Cause, Effect, Exit, Redacted } from 'effect';
-import { agentNoteInput } from '../testing/agent-note-input.ts';
+import { weekNoteInput } from '../testing/agent-note-input.ts';
 import { answer, quietBrief, testKey } from '../testing/claude-message.ts';
 import {
   accessDeniedMessage,
@@ -101,7 +101,7 @@ const withEnv = async <A>(
 
 describe('the API client', () => {
   it('sends the note to the Claude API, not to a configured base URL, and logs no request', async () => {
-    const http = network(200, answer('Ein ruhiger Tag.'));
+    const http = network(200, answer('Eine ruhige Woche.'));
     const debug = spyOn(console, 'debug').mockImplementation(() => undefined);
     const info = spyOn(console, 'info').mockImplementation(() => undefined);
     try {
@@ -114,12 +114,12 @@ describe('the API client', () => {
           Effect.runPromiseExit(
             claudeAgentNoteGenerator(
               claudeCreateMessage(Redacted.make(testKey), http.fetch),
-            ).generate(agentNoteInput()),
+            ).generate(weekNoteInput()),
           ),
       );
       expect(exit).toEqual(
         Exit.succeed({
-          note: 'Ein ruhiger Tag.',
+          weekNote: 'Eine ruhige Woche.',
           brief: quietBrief,
           model: 'Claude Opus 5.6',
         }),
@@ -172,17 +172,17 @@ describe('the API client', () => {
   // The generator waits two seconds before it tries again.
   it('tries again when the connection drops while the answer is read, and writes the note', async () => {
     const server = serverThatDropsTheFirstAnswer(
-      JSON.stringify(answer('Ein ruhiger Tag.')),
+      JSON.stringify(answer('Eine ruhige Woche.')),
     );
     try {
       const exit = await Effect.runPromiseExit(
         claudeAgentNoteGenerator(
           claudeCreateMessage(Redacted.make(testKey), server.fetch),
-        ).generate(agentNoteInput()),
+        ).generate(weekNoteInput()),
       );
       expect(exit).toEqual(
         Exit.succeed({
-          note: 'Ein ruhiger Tag.',
+          weekNote: 'Eine ruhige Woche.',
           brief: quietBrief,
           model: 'Claude Opus 5.6',
         }),
@@ -218,7 +218,7 @@ describe('a billing refusal from the API', () => {
       const exit = await Effect.runPromiseExit(
         claudeAgentNoteGenerator(
           claudeCreateMessage(Redacted.make(testKey), http.fetch),
-        ).generate(agentNoteInput()),
+        ).generate(weekNoteInput()),
       );
       if (Exit.isSuccess(exit)) {
         throw new Error('Expected the generator to fail.');

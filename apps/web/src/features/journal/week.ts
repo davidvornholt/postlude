@@ -11,6 +11,7 @@ import {
   daysBetweenJournalDates,
   earliestJournalDate,
   type JournalDate,
+  journalDateWeekday,
   latestJournalDate,
   shiftJournalDate,
 } from './journal-day.ts';
@@ -43,6 +44,10 @@ export const weekDatesOf = (date: JournalDate): ReadonlyArray<JournalDate> => {
   }
   return dates;
 };
+
+/** Whether `date` is a Sunday, the day whose closing asks for the week's note. */
+export const endsWeek = (date: JournalDate): boolean =>
+  journalDateWeekday(date) === 0;
 
 /**
  * Where a step of one week from `date` lands, or undefined when no week lies

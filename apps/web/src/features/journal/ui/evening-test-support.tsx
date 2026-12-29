@@ -11,6 +11,8 @@ import {
 import { entryOn, renderDayWith, today } from './day-page-test-support.tsx';
 
 export const reportMarker = 'synthetic-report-body';
+/** The Sunday before `today`, which is a Wednesday. */
+export const sunday = '2026-08-23';
 export const closedAt = new Date('2026-08-26T21:00:00.000Z');
 
 export const eveningWith = ({
@@ -46,8 +48,9 @@ export const eveningWith = ({
 export const renderEvening = (
   evening: EveningView | undefined,
   journalMarkdown = '',
+  date = today,
 ): Promise<string> =>
-  renderDayWith(entryOn({ journalMarkdown, revision: 2 }), evening);
+  renderDayWith(entryOn({ date, journalMarkdown, revision: 2 }), evening);
 
 const closeControlTag =
   /<button(?<attributes>\s[^>]*)?><span>Close the day<\/span>/u;

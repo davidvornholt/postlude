@@ -19,7 +19,7 @@ export const env = createEnv({
     R2_BUCKET: z.string().min(1).optional(),
     R2_ACCESS_KEY_ID: z.string().min(1).optional(),
     R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-    /** The agent note's Claude API key. Without it, every note fails. */
+    /** The Claude API key for the days in brief and the weeks' notes. Without it, every one fails. */
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     DATABASE_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(minSecretLength),

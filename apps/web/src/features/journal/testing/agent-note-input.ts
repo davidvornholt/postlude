@@ -10,9 +10,13 @@ import { emptyJournalEntry } from '../schemas/entry.ts';
 import type {
   AgentNoteInput,
   EarlierDay,
+  EarlierWeekDay,
 } from '../services/agent-note-generator.ts';
 
+/** A Friday, which gets only a brief. */
 export const noteDay = '2026-10-09';
+/** The Sunday after it, which also gets the week's note. */
+export const noteSunday = '2026-10-11';
 
 /** Text that must never reach the model, the log, or a stored failure. */
 export const excludedMarkers = {
@@ -63,11 +67,12 @@ export const dayMetricsFor = (
   ...overrides,
 });
 
+/** A day so many days before `noteSunday`, one of the weeks before its own. */
 export const earlierDay = (
   daysBefore: number,
   overrides: Partial<EarlierDay> = {},
 ): EarlierDay => {
-  const date = shiftJournalDate(noteDay, -daysBefore);
+  const date = shiftJournalDate(noteSunday, -daysBefore);
   return {
     date,
     journalWordCount: 987_654,
@@ -86,6 +91,17 @@ export const earlierDay = (
   };
 };
 
+/** A day of the week `noteSunday` ends. */
+export const earlierWeekDay = (
+  daysBefore: number,
+  overrides: Partial<EarlierWeekDay> = {},
+): EarlierWeekDay => ({
+  ...earlierDay(daysBefore),
+  journalMarkdown: `Geschrieben ${daysBefore} Tage davor, [Link](https://example.test/${excludedMarkers.linkTarget}).`,
+  ...overrides,
+});
+
+/** The day that gets only its brief. */
 export const agentNoteInput = (
   overrides: Partial<AgentNoteInput> = {},
 ): AgentNoteInput => ({
@@ -129,6 +145,21 @@ export const agentNoteInput = (
     },
   },
   dayReport,
-  history: [earlierDay(2), earlierDay(1)],
+  week: null,
+  ...overrides,
+});
+
+const weekLength = 7;
+
+/** The Sunday that gets its brief and the note on its week. */
+export const weekNoteInput = (
+  overrides: Partial<AgentNoteInput> = {},
+): AgentNoteInput => ({
+  ...agentNoteInput(),
+  date: noteSunday,
+  week: {
+    days: [earlierWeekDay(2), earlierWeekDay(1)],
+    daysBefore: [earlierDay(weekLength + 1), earlierDay(weekLength)],
+  },
   ...overrides,
 });

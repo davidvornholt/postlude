@@ -1,12 +1,12 @@
 /**
- * The day report's words as the agent note is given them.
+ * The day report's words as the agent that writes about the day is given them.
  *
- * The note is given the report without two things that the stored document
+ * It is given the report without two things that the stored document
  * and the words stored beside it for search keep:
  *
  * - The timeline's window titles and what was in front. Window titles help
- *   search find a page or a file, but in the note they mostly repeat what the
- *   threads and moments say and cost tokens on every note.
+ *   search find a page or a file, but here they mostly repeat what the threads
+ *   and moments say and cost tokens every time.
  * - Focus. Reports /wrap wrote while it measured focus hold a Focus tile, whose
  *   note gives the short stretches, and a Focus item among their facts.
  *   Postlude no longer uses focus. The report page still draws them.

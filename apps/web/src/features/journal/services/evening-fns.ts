@@ -89,8 +89,8 @@ export const saveDayRatingFn = createServerFn({ method: 'POST' })
   );
 
 /**
- * Closes the day, which needs all three ratings, and asks for its agent
- * note. Closing a day that is already closed changes nothing.
+ * Closes the day, which needs all three ratings, and asks an agent to write
+ * about it. Closing a day that is already closed changes nothing.
  */
 export const closeDayFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
@@ -105,7 +105,7 @@ export const closeDayFn = createServerFn({ method: 'POST' })
       ),
   );
 
-/** Opens a closed day to changes again. Its agent note stays. */
+/** Opens a closed day to changes again. What agents wrote about it stays. */
 export const reopenDayFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))
@@ -118,7 +118,7 @@ export const reopenDayFn = createServerFn({ method: 'POST' })
       ),
   );
 
-/** Asks for a new agent note for a closed day. */
+/** Asks an agent to write about a closed day again. */
 export const regenerateAgentNoteFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))

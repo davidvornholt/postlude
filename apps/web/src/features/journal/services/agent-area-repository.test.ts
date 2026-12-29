@@ -161,7 +161,7 @@ it('leaves the agent note alone when /wrap runs again', async () => {
     Effect.gen(function* () {
       const requestedAt = yield* areas.markNotePending(day);
       yield* areas.recordNote(day, requestedAt, {
-        note: 'A full day.',
+        weekNote: null,
         brief: 'A full day, in brief.',
         model: 'note-model',
         basedOnRevision: 0,
@@ -171,28 +171,34 @@ it('leaves the agent note alone when /wrap runs again', async () => {
     }),
   );
   expect(note.status).toBe('ready');
-  expect(note.note).toBe('A full day.');
   expect(note.brief).toBe('A full day, in brief.');
 });
 
-it('lists the briefs of a range, and only of days that have one', async () => {
-  const briefs = await withEvening(({ areas }) =>
+it('lists the briefs of a range, and whether the writing has moved past them', async () => {
+  const briefs = await withEvening(({ areas, entries }) =>
     Effect.gen(function* () {
-      for (const date of ['2026-10-27', '2026-10-28', '2026-10-31']) {
+      for (const date of [
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-30',
+        '2026-10-31',
+      ]) {
         const request = yield* areas.markNotePending(date);
         yield* areas.recordNote(date, request, {
-          note: 'A note.',
+          weekNote: null,
           brief: `In brief, ${date}.`,
           model: 'note-model',
           basedOnRevision: 0,
         });
       }
       yield* areas.markNotePending('2026-10-29');
+      yield* entries.save(draft('2026-10-30', 'Written afterwards.'));
       return yield* areas.listBriefs('2026-10-28', '2026-10-30');
     }),
   );
   expect(briefs).toEqual([
-    { date: '2026-10-28', brief: 'In brief, 2026-10-28.' },
+    { date: '2026-10-28', brief: 'In brief, 2026-10-28.', current: true },
+    { date: '2026-10-30', brief: 'In brief, 2026-10-30.', current: false },
   ]);
 });
 
@@ -315,7 +321,7 @@ it('keeps the previous note while a new one is pending, and drops a superseded r
     Effect.gen(function* () {
       const first = yield* areas.markNotePending(day);
       yield* areas.recordNote(day, first, {
-        note: 'The first note.',
+        weekNote: null,
         brief: 'The first brief.',
         model: 'note-model',
         basedOnRevision: 0,
@@ -324,7 +330,7 @@ it('keeps the previous note while a new one is pending, and drops a superseded r
       const pending = yield* areas.readNote(day);
       const third = yield* areas.markNotePending(day);
       const lateSecond = yield* areas.recordNote(day, second, {
-        note: 'A late note.',
+        weekNote: null,
         brief: 'A late brief.',
         model: 'note-model',
         basedOnRevision: 0,
@@ -341,13 +347,13 @@ it('keeps the previous note while a new one is pending, and drops a superseded r
     }),
   );
   expect(outcome.pending.status).toBe('pending');
-  expect(outcome.pending.note).toBe('The first note.');
+  expect(outcome.pending.brief).toBe('The first brief.');
   expect(outcome.lateSecond).toBe(false);
   expect(outcome.lateFailure).toBe(false);
   expect(outcome.stored).toBe(true);
   expect(outcome.final.status).toBe('failed');
   expect(outcome.final.error).toBe('It broke.');
-  expect(outcome.final.note).toBe('The first note.');
+  expect(outcome.final.brief).toBe('The first brief.');
 });
 
 it('lets the database refuse an incoherent agent area', async () => {
@@ -383,7 +389,7 @@ it('lets the database refuse an incoherent agent area', async () => {
       ),
       refusalOf(
         sql,
-        sql`insert into agent_area (entry_date, agent_note_status, agent_note_brief, agent_note_error) values (${day}, 'failed', 'A brief alone.', 'It broke.')`,
+        sql`insert into agent_area (entry_date, agent_note_status, agent_week_note, agent_note_error) values ('2026-10-30', 'failed', 'A note on a Friday.', 'It broke.')`,
       ),
     ]),
   );
@@ -395,6 +401,6 @@ it('lets the database refuse an incoherent agent area', async () => {
     'agent_area_note_ready',
     'agent_area_note_failed',
     'agent_area_note_without_status',
-    'agent_area_brief_with_note',
+    'agent_area_week_note_on_sunday',
   ]);
 });

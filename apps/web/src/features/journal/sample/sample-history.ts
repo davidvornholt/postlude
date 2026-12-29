@@ -2,7 +2,7 @@
  * The years before the last few days: which days were written comes from
  * `sampleJournal` and how each went from `sampleMoods`, and this decides what
  * else each one holds. Most written days are rated and closed, and every
- * closed day has its agent note and day in brief, so the calendar and the
+ * closed day has its day in brief, and a closed Sunday its week's note, so the calendar and the
  * memories of earlier years show briefs. /wrap has been measuring for less
  * than a year, so older days have no report.
  *

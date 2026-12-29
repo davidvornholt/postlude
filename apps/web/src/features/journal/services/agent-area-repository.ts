@@ -40,6 +40,12 @@ const decodeRequestRows = Schema.decodeUnknownEffect(Schema.Array(RequestRow));
 const BriefRow = Schema.Struct({
   date: JournalDateSchema,
   brief: Schema.String,
+  /**
+   * Whether the brief was written from the day as it stands. A day closed
+   * again keeps its last brief until a new one is ready, and its ratings may
+   * have changed even where its writing didn't.
+   */
+  current: Schema.Boolean,
 }).pipe(Schema.encodeKeys({ date: 'entry_date', brief: 'agent_note_brief' }));
 const decodeBriefRows = Schema.decodeUnknownEffect(Schema.Array(BriefRow));
 
@@ -75,10 +81,11 @@ export type NoteRequest = string;
 
 /** What a finished note generation stores. */
 export type GeneratedNote = {
-  readonly note: string;
+  /** The note on the week, which only its Sunday has. */
+  readonly weekNote: string | null;
   readonly brief: string;
   readonly model: string;
-  /** The entry revision the note and its brief were written from. */
+  /** The entry revision the texts were written from. */
   readonly basedOnRevision: number;
 };
 
@@ -130,21 +137,32 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
       /** The days from `from` through `to` that have a day in brief, with it. */
       const listBriefs = (from: string, to: string) =>
         sql`
-          select entry_date, agent_note_brief
+          select
+            agent_area.entry_date,
+            agent_area.agent_note_brief,
+            agent_area.agent_note_status = 'ready'
+              and agent_area.agent_note_revision = coalesce(entry.revision, 0) as current
           from agent_area
-          where entry_date between ${from} and ${to}
-            and agent_note_brief is not null
-          order by entry_date
+          left join entry on entry.entry_date = agent_area.entry_date
+          where agent_area.entry_date between ${from} and ${to}
+            and agent_area.agent_note_brief is not null
+          order by agent_area.entry_date
         `.pipe(
           Effect.flatMap(decodeBriefRows),
           Effect.mapError(journalReadError),
         );
 
-      /** The stored note and the entry's current revision, to tell if it is stale. */
+      /**
+       * The stored note, with what tells whether it is stale: the entry's
+       * current revision, and whether another day of the week was written on
+       * or closed after the week's note was asked for, whatever became of its
+       * brief.
+       */
       const readNote = (date: string) =>
         sql`
           select
             agent_area.agent_note_status,
+            agent_area.agent_week_note,
             agent_area.agent_note,
             agent_area.agent_note_brief,
             agent_area.agent_note_model,
@@ -152,7 +170,16 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
             agent_area.agent_note_error,
             agent_area.agent_note_requested_at,
             agent_area.agent_note_generated_at,
-            coalesce((select revision from entry where entry_date = ${date}), 0) as entry_revision
+            coalesce((select revision from entry where entry_date = ${date}), 0) as entry_revision,
+            agent_area.agent_week_note is not null and exists (
+              select from day_rating as other
+              where other.entry_date between day.entry_date - 6 and day.entry_date - 1
+                and other.closed_at > agent_area.agent_note_requested_at
+              union all
+              select from entry as other
+              where other.entry_date between day.entry_date - 6 and day.entry_date - 1
+                and other.updated_at > agent_area.agent_note_requested_at
+            ) as week_moved_on
           from (select ${date}::date as entry_date) as day
           left join agent_area on agent_area.entry_date = day.entry_date
         `.pipe(
@@ -207,7 +234,7 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
         sql`
           update agent_area set
             agent_note_status = 'ready',
-            agent_note = ${generated.note},
+            agent_week_note = ${generated.weekNote},
             agent_note_brief = ${generated.brief},
             agent_note_model = ${generated.model},
             agent_note_revision = ${generated.basedOnRevision},

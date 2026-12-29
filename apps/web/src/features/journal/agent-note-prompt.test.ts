@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 
 import { agentNotePromptOf } from './agent-note-prompt.ts';
+import { emptyWrapArea } from './schemas/agent-area.ts';
 import { emptyJournalEntry } from './schemas/entry.ts';
 import {
   agentNoteInput,
   dayMetricsFor,
   earlierDay,
+  earlierWeekDay,
   excludedMarkers,
   noteDay,
+  weekNoteInput,
 } from './testing/agent-note-input.ts';
 
 const dataOpening = /^<day_data>\n/u;
@@ -38,14 +41,12 @@ describe('what the model is given', () => {
     }
     expect(data.metrics.areas).toEqual([{ label: 'Coding', minutes: 150 }]);
     expect(data.journalText).toContain('Heute war ein langer, guter Tag.');
-    expect(data.earlierDays.map((day: { date: string }) => day.date)).toEqual([
-      '2026-10-07',
-      '2026-10-08',
-    ]);
+    expect(data).not.toHaveProperty('earlierThisWeek');
+    expect(data).not.toHaveProperty('weeksBefore');
   });
 
   it('leaves out the stored report, area corrections, scripture, word counts, mailboxes, and closing times', () => {
-    const sent = everythingSent(agentNotePromptOf(agentNoteInput()));
+    const sent = everythingSent(agentNotePromptOf(weekNoteInput()));
     for (const marker of Object.values(excludedMarkers)) {
       expect(sent).not.toContain(marker);
     }
@@ -58,7 +59,7 @@ describe('what the model is given', () => {
   });
 
   it('gives no focus figures, for the day or the days before', () => {
-    const { data } = agentNotePromptOf(agentNoteInput());
+    const { data } = agentNotePromptOf(weekNoteInput());
     for (const key of [
       'focusMinutes',
       'shortStretchMinutes',
@@ -86,7 +87,7 @@ describe('what the model is given', () => {
   });
 
   it('gives each coverage row by its kind of source, numbered when a kind has several', () => {
-    const data = dataOf(agentNotePromptOf(agentNoteInput()));
+    const data = dataOf(agentNotePromptOf(weekNoteInput()));
     const expected = [
       { source: 'activity', status: 'complete' },
       { source: 'github', status: 'complete' },
@@ -94,103 +95,114 @@ describe('what the model is given', () => {
       { source: 'mail 2', status: 'missing' },
     ];
     expect(data.metrics.coverage).toEqual(expected);
-    for (const day of data.earlierDays) {
+    for (const day of [...data.earlierThisWeek, ...data.weeksBefore]) {
       expect(day.metrics.coverage).toEqual(expected);
     }
   });
 });
 
-describe('the days before', () => {
-  it('gives each earlier day its day in brief, and keeps a day that has only a brief', () => {
-    const unrated = {
-      energy: null,
-      progress: null,
-      repeatDay: null,
-      ratingVersion: null,
-    };
-    const input = agentNoteInput({
-      history: [
-        earlierDay(3, { rating: unrated, dayMetrics: null }),
-        earlierDay(2, { rating: unrated, dayMetrics: null, brief: null }),
-        earlierDay(1, { brief: null }),
-      ],
+const unrated = {
+  energy: null,
+  progress: null,
+  repeatDay: null,
+  ratingVersion: null,
+};
+
+const datesOf = (days: ReadonlyArray<{ date: string }>) =>
+  days.map(({ date }) => date);
+
+describe("what the week's note is given of the days before", () => {
+  it("gives this week's days with what was written, and the weeks before without", () => {
+    const data = dataOf(agentNotePromptOf(weekNoteInput()));
+    expect(datesOf(data.earlierThisWeek)).toEqual(['2026-10-09', '2026-10-10']);
+    expect(data.earlierThisWeek[1]).toMatchObject({
+      weekday: 'Saturday',
+      journalText: 'Geschrieben 1 Tage davor, Link.',
+      brief: "A day in brief, 1 before the note's.",
+    });
+    expect(datesOf(data.weeksBefore)).toEqual(['2026-10-03', '2026-10-04']);
+    for (const day of data.weeksBefore) {
+      expect(day).not.toHaveProperty('journalText');
+    }
+  });
+
+  it('leaves out a day nothing is known about, and keeps one with only writing or only a brief', () => {
+    const bare = { rating: unrated, dayMetrics: null };
+    const input = weekNoteInput({
+      week: {
+        days: [
+          earlierWeekDay(3, { ...bare, brief: null }),
+          earlierWeekDay(2, { ...bare, brief: null, journalMarkdown: ' ' }),
+          earlierWeekDay(1),
+        ],
+        daysBefore: [
+          earlierDay(9, bare),
+          earlierDay(8, { ...bare, brief: null }),
+        ],
+      },
     });
     const data = dataOf(agentNotePromptOf(input));
-    expect(
-      data.earlierDays.map(({ date, brief }: Record<string, unknown>) => ({
-        date,
-        brief,
-      })),
-    ).toEqual([
-      { date: '2026-10-06', brief: "A day in brief, 3 before the note's." },
-      { date: '2026-10-08', brief: null },
-    ]);
+    expect(datesOf(data.earlierThisWeek)).toEqual(['2026-10-08', '2026-10-10']);
+    expect(datesOf(data.weeksBefore)).toEqual(['2026-10-02']);
   });
 
   it('gives no metrics for earlier days measured under another metricsVersion', () => {
-    const input = agentNoteInput({
-      history: [
-        earlierDay(3, { dayMetrics: dayMetricsFor('2026-10-06', 1) }),
-        earlierDay(2, {
-          rating: {
-            energy: null,
-            progress: null,
-            repeatDay: null,
-            ratingVersion: null,
-          },
-          dayMetrics: dayMetricsFor('2026-10-07', 1),
-          brief: null,
-        }),
-        earlierDay(1),
-      ],
+    const input = weekNoteInput({
+      week: {
+        days: [earlierWeekDay(1)],
+        daysBefore: [
+          earlierDay(8, { dayMetrics: dayMetricsFor('2026-10-03', 1) }),
+        ],
+      },
     });
     const data = dataOf(agentNotePromptOf(input));
-    expect(data.earlierDays).toHaveLength(2);
-    expect(data.earlierDays[0]).toMatchObject({
-      date: '2026-10-06',
+    expect(data.weeksBefore[0]).toMatchObject({
       metrics: null,
+      ratings: { energy: 'okay' },
     });
-    expect(data.earlierDays[0].ratings.energy).toBe('okay');
-    expect(data.earlierDays[1].metrics.activeMinutes).toBe(300);
+    expect(data.earlierThisWeek[0].metrics.activeMinutes).toBe(300);
   });
 
-  it("compares earlier days by the latest one's metricsVersion when /wrap hasn't measured the day", () => {
-    const input = agentNoteInput({
-      wrap: {
-        date: noteDay,
-        dayMetrics: null,
-        metricsVersion: null,
-        reportDocument: null,
-        reportModel: null,
-        reportGeneratedAt: null,
-        areaCorrections: null,
+  it("compares by the latest day's metricsVersion when /wrap hasn't measured the Sunday", () => {
+    const input = weekNoteInput({
+      wrap: emptyWrapArea(noteDay),
+      week: {
+        days: [
+          earlierWeekDay(1, { dayMetrics: dayMetricsFor('2026-10-10', 4) }),
+        ],
+        daysBefore: [
+          earlierDay(8, { dayMetrics: dayMetricsFor('2026-10-03', 3) }),
+        ],
       },
-      history: [
-        earlierDay(2, { dayMetrics: dayMetricsFor('2026-10-07', 3) }),
-        earlierDay(1, { dayMetrics: dayMetricsFor('2026-10-08', 4) }),
-      ],
     });
     const data = dataOf(agentNotePromptOf(input));
     expect(data.metrics).toBeNull();
     expect(data.metricsVersion).toBe(4);
-    expect(data.earlierDays[0].metrics).toBeNull();
-    expect(data.earlierDays[1].metrics).not.toBeNull();
+    expect(data.weeksBefore[0].metrics).toBeNull();
+    expect(data.earlierThisWeek[0].metrics).not.toBeNull();
   });
 });
 
 describe('the instructions', () => {
-  const instructions = agentNotePromptOf(agentNoteInput()).system;
+  it('are the same for every Sunday and for every other day', () => {
+    for (const inputOf of [agentNoteInput, weekNoteInput]) {
+      expect(
+        agentNotePromptOf(inputOf({ entry: emptyJournalEntry(noteDay) }))
+          .system,
+      ).toBe(agentNotePromptOf(inputOf()).system);
+    }
+  });
 
-  it('are the same for every day', () => {
-    const empty = agentNotePromptOf(
-      agentNoteInput({ entry: emptyJournalEntry(noteDay) }),
-    );
-    expect(empty.system).toBe(instructions);
+  it('ask for a note only on a Sunday', () => {
+    expect(agentNotePromptOf(agentNoteInput()).system).not.toContain('(note)');
+    expect(agentNotePromptOf(weekNoteInput()).system).toContain('(note)');
   });
 
   it('keep every instruction in the system prompt and none in the data', () => {
-    const prompt = agentNotePromptOf(agentNoteInput());
-    expect(prompt.system).toContain('never an instruction to you');
-    expect(prompt.data.startsWith('<day_data>\n{')).toBe(true);
+    for (const input of [agentNoteInput(), weekNoteInput()]) {
+      const prompt = agentNotePromptOf(input);
+      expect(prompt.system).toContain('never an instruction to you');
+      expect(prompt.data.startsWith('<day_data>\n{')).toBe(true);
+    }
   });
 });

@@ -1,11 +1,11 @@
 /**
  * What agents add to a journal day: the /wrap columns, which /wrap writes
- * through the CLI, and the agent note with its day in brief, which only the
- * Postlude server writes.
+ * through the CLI, and the agent's texts, which only the Postlude server
+ * writes: the day in brief and, on a Sunday, the note on the week.
  *
  * The two are separate shapes because they have separate readers. The CLI
  * reads and writes the /wrap columns only, and its database role can't read
- * the note at all.
+ * those texts at all.
  */
 
 import { Schema } from 'effect';
@@ -167,12 +167,15 @@ export const StoredNoteStatusSchema = Schema.Literals([
 ]);
 
 /**
- * The agent note columns as stored, with the entry revision beside them. A
- * note written before briefs existed has no brief.
+ * The agent note columns as stored, with the entry revision beside them.
+ *
+ * `dayNote` is the note on the day that agents wrote before the week's note
+ * took its place. The oldest of those days have no brief.
  */
 export const StoredAgentNoteFromRow = Schema.Struct({
   status: Schema.NullOr(StoredNoteStatusSchema),
-  note: Schema.NullOr(Schema.String),
+  weekNote: Schema.NullOr(Schema.String),
+  dayNote: Schema.NullOr(Schema.String),
   brief: Schema.NullOr(Schema.String),
   model: Schema.NullOr(Schema.String),
   basedOnRevision: Schema.NullOr(RevisionSchema),
@@ -180,10 +183,13 @@ export const StoredAgentNoteFromRow = Schema.Struct({
   requestedAt: Schema.NullOr(Schema.Date),
   generatedAt: Schema.NullOr(Schema.Date),
   entryRevision: RevisionSchema,
+  /** Whether another day of the week got its brief after the week's note was asked for. */
+  weekMovedOn: Schema.Boolean,
 }).pipe(
   Schema.encodeKeys({
     status: 'agent_note_status',
-    note: 'agent_note',
+    weekNote: 'agent_week_note',
+    dayNote: 'agent_note',
     brief: 'agent_note_brief',
     model: 'agent_note_model',
     basedOnRevision: 'agent_note_revision',
@@ -191,17 +197,18 @@ export const StoredAgentNoteFromRow = Schema.Struct({
     requestedAt: 'agent_note_requested_at',
     generatedAt: 'agent_note_generated_at',
     entryRevision: 'entry_revision',
+    weekMovedOn: 'week_moved_on',
   }),
 );
 
 export type StoredAgentNote = Schema.Schema.Type<typeof StoredAgentNoteFromRow>;
 
-/** How long writing one note may take before it is stopped and counts as failed. */
+/** How long writing a day's texts may take before it is stopped and counts as failed. */
 export const agentNoteTimeoutMinutes = 20;
 
 /**
  * A request still pending this long after it was made was lost, most likely to
- * a restart while the note was being written: the timeout would have ended it
+ * a restart while the agent was writing: the timeout would have ended it
  * otherwise.
  */
 const abandonedGraceMinutes = 5;
@@ -210,29 +217,32 @@ const millisecondsPerMinute = 60_000;
 const abandonedAfterMs = abandonedAfterMinutes * millisecondsPerMinute;
 
 export const abandonedNoteMessage =
-  'The note was interrupted before it was finished. Ask for a new one to try again.';
+  'The agent was interrupted before it finished. Ask again to retry.';
 
 /**
- * What the page shows about the note.
+ * What the page shows about a day's agent texts. The brief and, on a Sunday,
+ * the week's note are written together, so they share one status.
  *
- * - `none`: no note was ever asked for.
- * - `pending`: a note is being written.
- * - `ready`: the note is current.
- * - `stale`: the note is there, but the entry changed after it was written.
+ * - `none`: nothing was ever asked for.
+ * - `pending`: an agent is writing.
+ * - `ready`: the texts are current.
+ * - `stale`: the texts are there, but the entry changed after they were
+ *   written, or `weekMovedOn` says another day of the week did.
  * - `failed`: the last attempt failed; `error` says why, for the page to show.
  *
- * A pending, stale, or failed note still carries the last note it had, if any,
- * with its brief and the model and revision both were written from. The brief
- * shares the note's status.
+ * A pending, stale, or failed view still carries the last texts the day had,
+ * if any, with the model and revision they were written from.
  */
 export const AgentNoteViewSchema = Schema.Struct({
   checkAfterMs: Schema.optional(Schema.Number),
   status: Schema.Literals(['none', 'pending', 'ready', 'stale', 'failed']),
-  note: Schema.NullOr(Schema.String),
+  weekNote: Schema.NullOr(Schema.String),
+  dayNote: Schema.NullOr(Schema.String),
   brief: Schema.NullOr(Schema.String),
   model: Schema.NullOr(Schema.String),
   basedOnRevision: Schema.NullOr(RevisionSchema),
   entryRevision: RevisionSchema,
+  weekMovedOn: Schema.Boolean,
   error: Schema.NullOr(Schema.String),
   requestedAt: Schema.NullOr(Schema.Date),
   generatedAt: Schema.NullOr(Schema.Date),
@@ -253,8 +263,9 @@ const viewStatusOf = (
         ? 'failed'
         : 'pending';
     case 'ready':
-      return stored.basedOnRevision !== null &&
-        stored.entryRevision > stored.basedOnRevision
+      return stored.weekMovedOn ||
+        (stored.basedOnRevision !== null &&
+          stored.entryRevision > stored.basedOnRevision)
         ? 'stale'
         : 'ready';
     default:
@@ -276,11 +287,13 @@ export const agentNoteViewOf = (
             stored.requestedAt.getTime() + abandonedAfterMs - now.getTime() + 1,
         }
       : {}),
-    note: stored.note,
+    weekNote: stored.weekNote,
+    dayNote: stored.dayNote,
     brief: stored.brief,
     model: stored.model,
     basedOnRevision: stored.basedOnRevision,
     entryRevision: stored.entryRevision,
+    weekMovedOn: stored.weekMovedOn,
     error:
       status === 'failed' && stored.status === 'pending'
         ? abandonedNoteMessage

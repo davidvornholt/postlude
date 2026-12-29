@@ -59,7 +59,9 @@ export type SeedDay = {
   readonly note?:
     | {
         readonly status: 'ready';
-        readonly note: string;
+        readonly weekNote?: string | null;
+        /** A note on the day, from before agents wrote one a week. */
+        readonly dayNote?: string;
         readonly brief: string;
         readonly model: string;
         readonly basedOnRevision: number;
@@ -131,12 +133,13 @@ const noteColumnsOf = (note: SeedDay['note']) => {
   const failed = note?.status === 'failed' ? note : undefined;
   return {
     noteStatus: note?.status ?? null,
-    note: ready?.note ?? null,
+    weekNote: ready?.weekNote ?? null,
+    dayNote: ready?.dayNote ?? null,
     brief: ready?.brief ?? null,
     noteModel: ready?.model ?? null,
     noteRevision: ready?.basedOnRevision ?? null,
     noteError: failed?.error ?? null,
-    noteRequestedAt: failed?.requestedAt ?? null,
+    noteRequestedAt: failed?.requestedAt ?? ready?.generatedAt ?? null,
     noteGeneratedAt: ready?.generatedAt ?? null,
   };
 };
@@ -193,13 +196,13 @@ export const seedAgentArea = (day: SeedDay) =>
       insert into agent_area (
         entry_date, day_metrics, metrics_version, report_document, report_text,
         report_text_version, report_model, report_generated_at,
-        agent_note_status, agent_note, agent_note_brief, agent_note_model,
+        agent_note_status, agent_note, agent_week_note, agent_note_brief, agent_note_model,
         agent_note_revision, agent_note_error, agent_note_requested_at,
         agent_note_generated_at
       ) values (
         ${day.date}, ${area.metrics}::jsonb, ${area.metricsVersion},
         ${area.document}::jsonb, ${area.text}, ${area.textVersion}, ${area.model},
-        ${area.generatedAt}, ${area.noteStatus}, ${area.note}, ${area.brief},
+        ${area.generatedAt}, ${area.noteStatus}, ${area.dayNote}, ${area.weekNote}, ${area.brief},
         ${area.noteModel}, ${area.noteRevision}, ${area.noteError},
         ${area.noteRequestedAt}, ${area.noteGeneratedAt}
       )

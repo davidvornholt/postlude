@@ -10,7 +10,8 @@
 import type { JournalDate } from '../journal-day.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { Energy, Progress, RepeatDay } from '../schemas/day-rating.ts';
-import { sampleAgentNote, sampleDayBrief } from './sample-agent-note.ts';
+import { endsWeek } from '../week.ts';
+import { sampleDayBrief, sampleWeekNote } from './sample-agent-note.ts';
 import { instantAt } from './sample-clock.ts';
 import type { Random } from './sample-random.ts';
 import {
@@ -50,7 +51,8 @@ export type SampleWrap = {
 export type SampleNote =
   | {
       readonly status: 'ready';
-      readonly note: string;
+      /** The note on the week, on its Sunday. */
+      readonly weekNote: string | null;
       readonly brief: string;
       readonly basedOnRevision: number;
       readonly requestedAt: Date;
@@ -109,7 +111,7 @@ export const ratedAt = (
   closedAt: closed ? updatedAt : null,
 });
 
-/** /wrap runs before the day is closed, so the note can read its numbers. */
+/** /wrap runs before the day is closed, so the brief can read its numbers. */
 export const wrapFor = (
   context: DayContext,
   metricsVersion: 1 | 2,
@@ -126,7 +128,8 @@ export const wrapFor = (
 });
 
 /**
- * The note and the day in brief closing the day asked for, written a minute
+ * The day in brief, and on a Sunday the week's note, that closing the day
+ * asked for, written a minute
  * later from the entry as it was then: its first revision, or revision 0 when
  * nothing was written.
  */
@@ -137,7 +140,7 @@ export const readyNote = (
   entry: SampleEntry | undefined,
 ): SampleNote => ({
   status: 'ready',
-  note: sampleAgentNote(context.random, rating),
+  weekNote: endsWeek(context.date) ? sampleWeekNote(context.random) : null,
   brief: sampleDayBrief(context.date, rating, entry?.topics ?? []),
   basedOnRevision: entry === undefined ? 0 : 1,
   requestedAt,

@@ -18,7 +18,7 @@ export const ratingsNeededMessage =
   'Answer all three ratings before closing the day.';
 
 export const closedDayNeededMessage =
-  'Close the day before asking for a new note.';
+  'Close the day before asking an agent to write about it.';
 
 export const notConfiguredMessage =
   'No agent note generator is set up yet, so no note was written.';

@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  agentNoteCharacterLimit,
-  agentNoteTextOf,
   dayBriefCharacterLimit,
   dayBriefTextOf,
+  weekNoteCharacterLimit,
+  weekNoteTextOf,
 } from './agent-note-text.ts';
 
 describe('the note as stored', () => {
   it('keeps plain text as it is', () => {
     const answer =
       'Du hast deine Energie als erschöpft bewertet.\n\nDie Fokuszeit war hoch.';
-    expect(agentNoteTextOf(answer)).toBe(answer);
+    expect(weekNoteTextOf(answer)).toBe(answer);
   });
 
   it('takes out Markdown marks and web addresses', () => {
@@ -22,7 +22,7 @@ describe('the note as stored', () => {
       '> Zitat',
       '![Bild](https://example.test/image.png)',
     ].join('\n');
-    expect(agentNoteTextOf(answer)).toBe(
+    expect(weekNoteTextOf(answer)).toBe(
       [
         'Notiz',
         'Energie: niedrig, aber 180 Minuten Fokus.',
@@ -33,7 +33,7 @@ describe('the note as stored', () => {
   });
 
   it('removes control characters and collapses blank lines', () => {
-    expect(agentNoteTextOf('Eins.\r\n\r\n\r\n\u0007Zwei.\u0000')).toBe(
+    expect(weekNoteTextOf('Eins.\r\n\r\n\r\n\u0007Zwei.\u0000')).toBe(
       'Eins.\n\nZwei.',
     );
   });
@@ -41,31 +41,31 @@ describe('the note as stored', () => {
   it('cuts a long answer at the last sentence that fits', () => {
     const sentence = 'Das ist ein Satz mit etwas Inhalt. ';
     const answer = sentence.repeat(
-      Math.ceil((agentNoteCharacterLimit * 2) / sentence.length),
+      Math.ceil((weekNoteCharacterLimit * 2) / sentence.length),
     );
-    const note = agentNoteTextOf(answer);
-    expect(note?.length).toBeLessThanOrEqual(agentNoteCharacterLimit);
+    const note = weekNoteTextOf(answer);
+    expect(note?.length).toBeLessThanOrEqual(weekNoteCharacterLimit);
     expect(note?.endsWith('Inhalt.')).toBe(true);
   });
 
   it('cuts a long answer before a decimal that straddles the limit', () => {
     const sentence = 'Das ist ein Satz mit etwas Inhalt. ';
     const opening = sentence.repeat(
-      Math.ceil(agentNoteCharacterLimit / 2 / sentence.length),
+      Math.ceil(weekNoteCharacterLimit / 2 / sentence.length),
     );
     const decimal = '3.14';
     const beforeDecimal = opening.padEnd(
-      agentNoteCharacterLimit - decimal.indexOf('.') - 1,
+      weekNoteCharacterLimit - decimal.indexOf('.') - 1,
       'Wort ',
     );
     const answer = `${beforeDecimal}${decimal} ist ungefähr Pi.`;
-    expect(agentNoteTextOf(answer)).toBe(opening.trimEnd());
+    expect(weekNoteTextOf(answer)).toBe(opening.trimEnd());
   });
 
   it('is no note when nothing is left or no sentence ends early enough', () => {
-    expect(agentNoteTextOf('')).toBeUndefined();
-    expect(agentNoteTextOf('**  **\n\n`` ``')).toBeUndefined();
-    expect(agentNoteTextOf('a'.repeat(agentNoteCharacterLimit + 1))).toBe(
+    expect(weekNoteTextOf('')).toBeUndefined();
+    expect(weekNoteTextOf('**  **\n\n`` ``')).toBeUndefined();
+    expect(weekNoteTextOf('a'.repeat(weekNoteCharacterLimit + 1))).toBe(
       undefined,
     );
   });
