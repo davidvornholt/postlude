@@ -1,6 +1,6 @@
 /**
  * The day in brief, as the calendar and the memories of earlier years show it:
- * the text an agent wrote with the day's note, and the language it is in.
+ * the text an agent wrote when the day was closed, and the language it is in.
  */
 
 import { agentTextLanguage } from './journal-language.ts';

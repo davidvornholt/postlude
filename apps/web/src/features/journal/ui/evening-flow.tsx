@@ -1,13 +1,13 @@
 /**
- * The ratings and the day's report above the writing, and the close and the
- * agent note below it, in the order the evening is spent.
+ * The ratings and the day's report above the writing, and the close and, on a
+ * Sunday, the week's note below it, in the order the evening is spent.
  *
  * /wrap is started first, and the day is rated while it works. Its report
  * opens only once all three ratings are in, so its numbers can't colour any of
  * them. The report logs the time at the computer, so the writing after it is
  * for what the report can't know: why, what was thought and felt, and what
  * happened away from the screen. Closing needs the three ratings too and asks
- * an agent for its note.
+ * an agent for the day in brief, and on a Sunday for the note on the week.
  *
  * The day is closed by pressing and holding its control, which lets a blind
  * down over the page (`use-close-hold.ts`). A closed day shows each of these
@@ -23,6 +23,7 @@ import { type RefObject, useId, useLayoutEffect, useRef } from 'react';
 
 import { Button } from '#/shared/ui/action.tsx';
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
+import { briefStateOf, weekNoteStateOf } from '../agent-note-state.ts';
 import { closedSinceLabel } from '../clock-time.ts';
 import {
   energyOptions,
@@ -32,7 +33,8 @@ import {
 } from '../evening-labels.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { type DayRating, isDayRated } from '../schemas/day-rating.ts';
-import { AgentNote } from './agent-note.tsx';
+import { endsWeek } from '../week.ts';
+import { AgentStatus, DayNoteText, WeekNoteText } from './agent-note.tsx';
 import { DayReport } from './day-report.tsx';
 import { DayRow } from './day-row.tsx';
 import { MiniWindow } from './day-window.tsx';
@@ -256,7 +258,7 @@ const ratingsIntro =
   'Rate it before you read the report, so its numbers can’t sway how the day felt.';
 
 const unavailableMessage =
-  'The ratings, report and agent note could not be loaded. Your writing is not affected. Reload the page to try again.';
+  'The ratings, the report and what agents wrote could not be loaded. Your writing is not affected. Reload the page to try again.';
 
 export const EveningRatings = ({
   begun,
@@ -443,8 +445,16 @@ export const EveningClosing = ({
   /** The zone the journal keeps its clock in, when it is known. */
   readonly timeZone: string | undefined;
 }) => {
-  const { rating, busy } = evening;
+  const { rating, busy, agentNote } = evening;
   const closed = rating.closedAt !== null;
+  const sunday = endsWeek(date);
+  const asking = {
+    blocked: busy !== undefined && busy !== 'regenerating',
+    closed,
+    onRegenerate: evening.regenerate,
+    regenerating: busy === 'regenerating',
+    status: agentNote.status,
+  };
   const reopenRef = useRef<HTMLButtonElement>(null);
   const noteReopening = usePlaceAcrossClosing(
     closed,
@@ -470,22 +480,38 @@ export const EveningClosing = ({
           <>
             <p className="text-ink-muted">
               When the writing is done, close the day.
+              {sunday ? null : ' An agent then writes the day in brief.'}
             </p>
             <CloseTile evening={evening} hold={hold} />
           </>
         )}
         <FailureLine failure={evening.failure} part="closing" />
+        {sunday ? null : (
+          <AgentStatus
+            {...asking}
+            className="mt-3"
+            state={briefStateOf(agentNote, closed)}
+          />
+        )}
       </DayRow>
-      <DayRow title="Agent note">
-        <AgentNote
-          blocked={busy !== undefined && busy !== 'regenerating'}
-          closed={closed}
-          journalIsEmpty={journalIsEmpty}
-          note={evening.agentNote}
-          onRegenerate={evening.regenerate}
-          regenerating={busy === 'regenerating'}
-        />
-      </DayRow>
+      {agentNote.dayNote === null ? null : (
+        <DayRow title="Agent note">
+          <DayNoteText
+            journalIsEmpty={journalIsEmpty}
+            text={agentNote.dayNote}
+          />
+        </DayRow>
+      )}
+      {sunday ? (
+        <DayRow title="Week note">
+          <AgentStatus
+            {...asking}
+            className={agentNote.weekNote === null ? '' : 'mb-4'}
+            state={weekNoteStateOf(agentNote, closed)}
+          />
+          <WeekNoteText note={agentNote} />
+        </DayRow>
+      ) : null}
     </>
   );
 };

@@ -111,12 +111,13 @@ export const closeDay = async (page: playwright.Page): Promise<void> => {
 export const closedLine = (page: playwright.Page): playwright.Locator =>
   page.getByText('This day is closed.');
 
+/** Whichever text the day gets: a journey's run can fall on a Sunday. */
 export const pendingNote = (page: playwright.Page): playwright.Locator =>
-  page.getByText('An agent is writing a note on this day.');
+  page.getByText('An agent is writing');
 
 /** What the page says where no note generator is set up, as in this suite. */
 export const notSetUp = (page: playwright.Page): playwright.Locator =>
-  page.getByText('Agent notes are not set up yet');
+  page.getByText('No agent is set up to write about your days yet.');
 
 const eveningFunctions = 'src/features/journal/services/evening-fns.ts';
 

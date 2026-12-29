@@ -80,7 +80,7 @@ const seedDayOf = ({
     ? {
         note: {
           status: 'ready',
-          note: note.note,
+          weekNote: note.weekNote,
           brief: note.brief,
           model: 'Browser journeys model',
           basedOnRevision: 1,

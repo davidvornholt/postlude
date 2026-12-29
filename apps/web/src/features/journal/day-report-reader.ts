@@ -9,7 +9,7 @@
  *
  * `reportPlainText` is the report's words, which Postlude stores beside the
  * document for search and, with less (`day-report-for-note.ts`), gives the
- * agent note as /wrap's account of the day. They include what the timeline
+ * agent that writes the day in brief as /wrap's account of the day. They include what the timeline
  * names, such as threads, pull requests, appointments, sent mail, moments and
  * the titles of windows, after the rest of the report. Apps and mailboxes stay out, because
  * they name the user's own tools and accounts, which no one searches for. A
@@ -287,7 +287,7 @@ const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [
 
 /**
  * The report's words in reading order, then what its timelines name, as one
- * line, for search and the agent note. Links keep their words and lose their
+ * line, for search and the day in brief. Links keep their words and lose their
  * addresses, as the text of a stored page did.
  */
 export const reportPlainText = (document: ReadDocument): string =>

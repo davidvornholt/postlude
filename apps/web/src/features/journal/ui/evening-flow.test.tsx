@@ -1,7 +1,7 @@
 /**
  * What the day page renders around the evening's writing, before any script
  * runs: the ratings and the folded report above it, the closing and the agent
- * note below it, in each state the server can hand over.
+ * agents' texts below it, in each state the server can hand over.
  */
 
 import { expect, it } from 'bun:test';
@@ -19,6 +19,7 @@ import {
   eveningWith,
   renderEvening,
   reportMarker,
+  sunday,
 } from './evening-test-support.tsx';
 
 const buttonAttributes = (html: string, label: string): string =>
@@ -26,7 +27,7 @@ const buttonAttributes = (html: string, label: string): string =>
 
 const disabledAttribute = /\sdisabled=""/u;
 const germanNote = /<p[^>]*lang="de"[^>]*>Ein &lt;b&gt;/u;
-const englishNote = /<p[^>]*lang="en"[^>]*>A quiet day/u;
+const weekNoteText = /<p[^>]*lang="de"[^>]*>Eine &lt;b&gt;/u;
 const germanBrief = /<p[^>]*lang="de"[^>]*>Ein Tag im Garten\./u;
 
 const isDisabled = (attributes: string): boolean =>
@@ -59,7 +60,6 @@ it('asks for the ratings above the writing and keeps the closing below it shut u
     'Day report',
     writingPlaceholder,
     'End of the day',
-    'Agent note',
   ].map((part) => text.indexOf(part));
 
   expect(inOrder).not.toContain(-1);
@@ -150,46 +150,101 @@ it('shows a closed day with its ratings as answers and a way to reopen it', asyn
   expect(text).toContain('This day is closed.Since 23:00Reopen the day');
   expect(buttonAttributes(html, 'Reopen the day')).not.toBe('');
   expect(closeControl(html)).toBe('');
-  expect(text).toContain('An agent is writing a note on this day.');
+  expect(text).toContain('An agent is writing this day in brief.');
+  expect(text).not.toContain('Week note');
 });
 
-it('marks the note as an agent’s, names the model and keeps it plain text in the entry’s language', async () => {
+const readyWeek = {
+  status: 'ready',
+  weekNote: 'Eine <b>ruhige</b> Woche.',
+  brief: 'Ein ruhiger Tag.',
+  model: 'Synthetic Model 2',
+  basedOnRevision: 2,
+  generatedAt: closedAt,
+} as const;
+
+const closedRating = { energy: 'okay', progress: 'little', closedAt } as const;
+
+it('shows the week’s note on its Sunday as an agent’s, names the model and keeps it plain text', async () => {
+  const html = await renderEvening(
+    eveningWith({ rating: closedRating, agentNote: readyWeek }),
+    '',
+    sunday,
+  );
+
+  expect(plainText(html)).toContain(
+    'Week noteWritten by an agent, Synthetic Model 2',
+  );
+  expect(html).not.toContain('<b>ruhige</b>');
+  // The week's note is in the journal's language even when Sunday is empty.
+  expect(html).toMatch(weekNoteText);
+  expect(buttonAttributes(html, 'Ask for a new note')).toBe('');
+});
+
+it('says on an open Sunday what closing it asks for', async () => {
+  const text = plainText(await renderEvening(eveningWith(), '', sunday));
+
+  expect(text).toContain('When you close this Sunday, an agent writes a note');
+  expect(text).not.toContain('An agent then writes the day in brief.');
+});
+
+it('offers a note for a closed Sunday that has only its brief', async () => {
   const html = await renderEvening(
     eveningWith({
-      rating: { energy: 'okay', progress: 'little', closedAt },
+      rating: closedRating,
+      agentNote: { ...readyWeek, weekNote: null },
+    }),
+    '',
+    sunday,
+  );
+
+  expect(plainText(html)).toContain('This week has no note yet.');
+  expect(buttonAttributes(html, 'Ask for a note')).not.toBe('');
+});
+
+it.each([
+  [
+    'the writing',
+    { basedOnRevision: 1 },
+    'The writing changed after this note was written.',
+  ],
+  [
+    'another day',
+    { status: 'stale', weekMovedOn: true },
+    'Another day of this week was closed after this note was written.',
+  ],
+] as const)(
+  'says when %s moved past the week’s note and offers a new one',
+  async (_, moved, line) => {
+    const html = await renderEvening(
+      eveningWith({
+        rating: closedRating,
+        agentNote: { ...readyWeek, ...moved },
+      }),
+      '',
+      sunday,
+    );
+
+    expect(plainText(html)).toContain(line);
+    expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
+  },
+);
+
+it('keeps a note an agent wrote on the day itself', async () => {
+  const html = await renderEvening(
+    eveningWith({
+      rating: closedRating,
       agentNote: {
-        status: 'ready',
-        note: 'Ein <b>ruhiger</b> Tag.',
-        brief: 'Ein ruhiger Tag.',
-        model: 'Synthetic Model 2',
-        basedOnRevision: 2,
-        generatedAt: closedAt,
+        ...readyWeek,
+        weekNote: null,
+        dayNote: 'Ein <b>ruhiger</b> Tag.',
       },
     }),
     'Ein ruhiger Tag.',
   );
 
-  expect(plainText(html)).toContain('Written by an agent, Synthetic Model 2');
-  expect(html).toContain('Ein &lt;b&gt;ruhiger&lt;/b&gt; Tag.');
-  expect(html).not.toContain('<b>ruhiger</b>');
+  expect(plainText(html)).toContain('Agent noteWritten by an agentEin');
   expect(html).toMatch(germanNote);
-  expect(buttonAttributes(html, 'Ask for a new note')).toBe('');
-});
-
-it('writes the note of an empty entry in English', async () => {
-  const html = await renderEvening(
-    eveningWith({
-      rating: { energy: 'okay', progress: 'little', closedAt },
-      agentNote: {
-        status: 'ready',
-        note: 'A quiet day with nothing written.',
-        model: 'Synthetic Model 2',
-        basedOnRevision: 2,
-      },
-    }),
-  );
-
-  expect(html).toMatch(englishNote);
 });
 
 it('opens the day with the brief, marked as an agent’s and in the entry’s language', async () => {
@@ -198,7 +253,6 @@ it('opens the day with the brief, marked as an agent’s and in the entry’s la
       rating: { energy: 'okay', progress: 'little', closedAt },
       agentNote: {
         status: 'ready',
-        note: 'Ein ruhiger Tag.',
         brief: 'Ein Tag im Garten.',
         model: 'Synthetic Model 2',
         basedOnRevision: 2,
@@ -217,13 +271,12 @@ it('opens the day with the brief, marked as an agent’s and in the entry’s la
   expect(html).toMatch(germanBrief);
 });
 
-it('sets the brief back as an earlier one while a new note is written', async () => {
+it('sets the brief back as an earlier one while a new one is written', async () => {
   const html = await renderEvening(
     eveningWith({
       rating: { energy: 'okay', progress: 'little', closedAt },
       agentNote: {
         status: 'pending',
-        note: 'An earlier note.',
         brief: 'An earlier brief.',
         model: 'Synthetic Model 2',
         basedOnRevision: 1,
@@ -243,7 +296,7 @@ it('opens the day without a brief when its note was written before briefs', asyn
       rating: { energy: 'okay', progress: 'little', closedAt },
       agentNote: {
         status: 'ready',
-        note: 'A note from before briefs.',
+        dayNote: 'A note from before briefs.',
         model: 'Synthetic Model 2',
         basedOnRevision: 2,
       },
@@ -252,16 +305,17 @@ it('opens the day without a brief when its note was written before briefs', asyn
 
   expect(plainText(html)).toContain('A note from before briefs.');
   expect(plainText(html)).not.toContain('In brief');
-  expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
+  expect(plainText(html)).toContain('This day has no brief yet.');
+  expect(buttonAttributes(html, 'Ask for a brief')).not.toBe('');
 });
 
-it('says when the writing moved past the note and offers a new one', async () => {
+it('says when the writing moved past the brief and offers a new one', async () => {
   const html = await renderEvening(
     eveningWith({
       rating: { energy: 'okay', progress: 'little', closedAt },
       agentNote: {
         status: 'ready',
-        note: 'An earlier note.',
+        brief: 'An earlier brief.',
         model: 'Synthetic Model 2',
         basedOnRevision: 1,
       },
@@ -269,9 +323,9 @@ it('says when the writing moved past the note and offers a new one', async () =>
   );
 
   expect(plainText(html)).toContain(
-    'The writing changed after this note was written.',
+    'The writing changed after the day in brief was written.',
   );
-  expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
+  expect(buttonAttributes(html, 'Ask for a new brief')).not.toBe('');
 });
 
 it('words a note generator that is not set up calmly, as nothing wrong with the day', async () => {
@@ -283,12 +337,12 @@ it('words a note generator that is not set up calmly, as nothing wrong with the 
   );
   const text = plainText(html);
 
-  expect(text).toContain('Agent notes are not set up yet');
+  expect(text).toContain('No agent is set up to write about your days yet.');
   expect(text).not.toContain(notConfiguredMessage);
-  expect(buttonAttributes(html, 'Ask for a note')).not.toBe('');
+  expect(buttonAttributes(html, 'Ask for a brief')).not.toBe('');
 });
 
-it('gives the stored reason when a note could not be written', async () => {
+it('gives the stored reason when the brief could not be written', async () => {
   const html = await renderEvening(
     eveningWith({
       rating: { energy: 'okay', progress: 'little', closedAt },
@@ -297,14 +351,14 @@ it('gives the stored reason when a note could not be written', async () => {
   );
 
   expect(plainText(html)).toContain('The model took too long.');
-  expect(buttonAttributes(html, 'Ask for a new note')).not.toBe('');
+  expect(buttonAttributes(html, 'Ask for a new brief')).not.toBe('');
 });
 
 it('keeps the writing usable when the evening could not be read', async () => {
   const html = await renderEvening(undefined);
 
   expect(plainText(html)).toContain(
-    'The ratings, report and agent note could not be loaded. Your writing is not affected.',
+    'The ratings, the report and what agents wrote could not be loaded. Your writing is not affected.',
   );
   expect(html).not.toContain('type="radio"');
   expect(plainText(html)).not.toContain('End of the day');

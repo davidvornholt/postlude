@@ -1,7 +1,8 @@
 /**
- * Rating a past day, closing it, and the agent note that follows: written,
- * outrun by the writing, or not written because no note generator is set up,
- * which in this suite it never is. Notes that were written are seeded.
+ * Rating a past day, closing it, and what an agent writes about it, a Sunday's
+ * note on its week included: written, outrun by the writing, or not written
+ * because no agent is set up, which in this suite none ever is. Texts that were
+ * written are seeded.
  */
 
 import { expect, test } from '@playwright/test';
@@ -27,11 +28,24 @@ const noteLanguage = agentTextLanguage(false);
 
 const needsAllThree = 'Answer all three ratings above to close the day.';
 const noteModel = 'Browser journeys note model';
-const noteText = 'A made-up note about a made-up day.';
+const dayNoteText = 'A made-up note about a made-up day.';
+const weekNoteText = 'A made-up note about a made-up week.';
 const briefText = 'A made-up brief of a made-up day.';
 const closedAt = '2020-03-20T21:00:00.000Z';
+const closed = {
+  energy: 'okay',
+  progress: 'solid',
+  repeatDay: 'partly',
+  closedAt,
+} as const;
+const readyNote = {
+  status: 'ready',
+  brief: briefText,
+  model: noteModel,
+  generatedAt: closedAt,
+} as const;
 
-test('a day is rated from the keyboard and the pointer, closed, and told its note could not be written', async ({
+test('a day is rated from the keyboard and the pointer, closed, and told its brief could not be written', async ({
   page,
 }, testInfo) => {
   const day = runDayOf('2020-03-02', testInfo);
@@ -105,7 +119,7 @@ test('a day is rated from the keyboard and the pointer, closed, and told its not
     ]);
   await scan(page);
 
-  // The closed day is stored, and reopening it keeps its note.
+  // The closed day is stored, and reopening it keeps what is said about its brief.
   await page.reload();
   await expect(closedLine(page)).toBeVisible();
   await expect(notSetUp(page)).toBeVisible();
@@ -116,32 +130,19 @@ test('a day is rated from the keyboard and the pointer, closed, and told its not
   await expect(notSetUp(page)).toBeVisible();
 });
 
-test("a closed day's note reads as written, as outrun by the writing, or as not set up, in both colour schemes", async ({
+test('what an agent wrote about a closed day reads as written, as outrun by the writing, or as not set up, in both colour schemes', async ({
   page,
 }) => {
   const written = '2020-03-20';
   const outrun = '2020-03-21';
   const notConfigured = '2020-03-22';
-  const closed = {
-    energy: 'okay',
-    progress: 'solid',
-    repeatDay: 'partly',
-    closedAt,
-  } as const;
-  const readyNote = {
-    status: 'ready',
-    note: noteText,
-    brief: briefText,
-    model: noteModel,
-    generatedAt: closedAt,
-  } as const;
   await signIn(page);
   await seedDays(page, [
     {
       date: written,
       entry: { journalMarkdown: 'A made-up evening.' },
       rating: closed,
-      note: { ...readyNote, basedOnRevision: 1 },
+      note: { ...readyNote, dayNote: dayNoteText, basedOnRevision: 1 },
     },
     {
       date: outrun,
@@ -163,10 +164,11 @@ test("a closed day's note reads as written, as outrun by the writing, or as not 
 
   await openDay(page, written);
   await expect(closedLine(page)).toBeVisible();
-  await expect(page.getByText(noteText)).toHaveAttribute('lang', noteLanguage);
-  await expect(
-    page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
-  ).toBeVisible();
+  // A day keeps the note agents wrote before they wrote one a week.
+  await expect(page.getByText(dayNoteText)).toHaveAttribute(
+    'lang',
+    noteLanguage,
+  );
   await expect(
     page.getByText(`In brief, written by an agent, ${noteModel}`),
   ).toBeVisible();
@@ -191,18 +193,18 @@ test("a closed day's note reads as written, as outrun by the writing, or as not 
 
   await openDay(page, outrun);
   await expect(
-    page.getByText('The writing changed after this note was written.'),
+    page.getByText('The writing changed after the day in brief was written.'),
   ).toBeVisible();
-  await expect(page.getByText(noteText)).toBeVisible();
+  await expect(page.getByText(briefText)).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Ask for a new note' }),
+    page.getByRole('button', { name: 'Ask for a new brief' }),
   ).toBeVisible();
   await scan(page);
   await page.emulateMedia({ colorScheme: 'light' });
   await scan(page);
 
-  // A day closed before notes were set up reads calmly, and asking again
-  // waits on the note and then says the same.
+  // A Sunday closed before an agent was set up reads calmly, and asking again
+  // waits on the agent and then says the same.
   await openDay(page, notConfigured);
   await expect(notSetUp(page)).toBeVisible();
   await expect(closedLine(page)).toBeVisible();
@@ -220,4 +222,34 @@ test("a closed day's note reads as written, as outrun by the writing, or as not 
   await completion.releaseAll();
   await expect(notSetUp(page)).toBeVisible();
   await expect.poll(() => calls).toEqual(['regenerate', 'read']);
+});
+
+test("a week's note stands on the Sunday that ends the week, in both colour schemes", async ({
+  page,
+}) => {
+  const sunday = '2020-03-29';
+  await signIn(page);
+  await seedDays(page, [
+    {
+      date: sunday,
+      entry: { journalMarkdown: 'A made-up Sunday.' },
+      rating: closed,
+      note: { ...readyNote, weekNote: weekNoteText, basedOnRevision: 1 },
+    },
+  ]);
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await openDay(page, sunday);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Week note' }),
+  ).toBeVisible();
+  await expect(page.getByText(weekNoteText)).toHaveAttribute(
+    'lang',
+    noteLanguage,
+  );
+  await expect(
+    page.getByText(`Written by an agent, ${noteModel}`, { exact: true }),
+  ).toBeVisible();
+  await scan(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await scan(page);
 });

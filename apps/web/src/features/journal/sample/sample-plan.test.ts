@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Schema } from 'effect';
 
-import { agentNoteTextOf, dayBriefTextOf } from '../agent-note-text.ts';
+import { dayBriefTextOf, weekNoteTextOf } from '../agent-note-text.ts';
 import { journalDateAt, shiftJournalDate } from '../journal-day.ts';
 import {
   parseJournalMarkdown,
@@ -12,6 +12,7 @@ import {
   formatScriptureReference,
   parseScriptureReference,
 } from '../scripture-reference.ts';
+import { endsWeek } from '../week.ts';
 import { sampleReferences } from './sample-morning.ts';
 import { historyDays, samplePlan } from './sample-plan.ts';
 
@@ -32,8 +33,10 @@ const onTheDay = (instant: Date | null, date: string) =>
 const measured = plan.days.flatMap(({ date, wrap }) =>
   wrap === undefined ? [] : [{ date, wrap }],
 );
-const readyNotes = plan.days.flatMap(({ note }) =>
-  note?.status === 'ready' ? [note.note] : [],
+const weekNotes = plan.days.flatMap(({ date, note }) =>
+  note?.status === 'ready' && note.weekNote !== null
+    ? [{ date, text: note.weekNote }]
+    : [],
 );
 const readyBriefs = plan.days.flatMap(({ note }) =>
   note?.status === 'ready' ? [note.brief] : [],
@@ -187,9 +190,11 @@ describe('what the sample journal stores', () => {
     ).toEqual(measured.map(({ date }) => [date, date, date]));
   });
 
-  it('keeps every note and brief as the app would store it', () => {
-    expect(readyNotes.length).toBeGreaterThan(0);
-    expect(readyNotes.map(agentNoteTextOf)).toEqual(readyNotes);
+  it('keeps every note and brief as the app would store it, notes on Sundays only', () => {
+    const texts = weekNotes.map(({ text }) => text);
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.map(weekNoteTextOf)).toEqual(texts);
+    expect(weekNotes.every(({ date }) => endsWeek(date))).toBe(true);
     expect(readyBriefs.map(dayBriefTextOf)).toEqual(readyBriefs);
   });
 });

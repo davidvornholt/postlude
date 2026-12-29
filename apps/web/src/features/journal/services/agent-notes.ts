@@ -1,17 +1,20 @@
 /**
- * When an agent note is asked for, and what becomes of the answer.
+ * When an agent is asked to write, and what becomes of the answer.
  *
- * Closing a day asks for a note, and so does asking for a new one on a closed
- * day. Either marks the day's note pending and returns at once; the note is
- * written after the response has gone, by `AgentNoteGenerator`, and stored only
- * if no newer request for the day came in meanwhile. A failure is stored too,
- * with its message, so the page never waits on a note that isn't coming. The
- * previous note stays on the row through all of this, until a new one replaces
- * it.
+ * Closing a day asks for its day in brief, and closing a Sunday for the note on
+ * the week with it. Asking for a new one on a closed day does the same. The two
+ * are asked for, written and stored together, so "the note" in this module
+ * stands for both. Either request marks the day's note pending and returns at
+ * once; the note is written after the response has gone, by
+ * `AgentNoteGenerator`, and stored only if no newer request for the day came in
+ * meanwhile. A failure is stored too, with its message, so the page never waits
+ * on a note that isn't coming. The previous note stays on the row through all
+ * of this, until a new one replaces it.
  *
  * Reopening a day doesn't touch its note. Editing the entry afterwards makes
  * the note stale rather than removing it, and closing the day again asks for a
- * new one.
+ * new one. A week's note also goes stale when another day of its week gets its
+ * brief later, as a day closed late does.
  */
 
 import { Cause, Clock, Context, Effect, Layer } from 'effect';
@@ -27,6 +30,7 @@ import { closedDayNeededMessage } from '../evening-messages.ts';
 import { shiftJournalDate } from '../journal-day.ts';
 import { agentNoteViewOf } from '../schemas/agent-area.ts';
 import { emptyJournalEntry } from '../schemas/entry.ts';
+import { daysPerWeek, endsWeek } from '../week.ts';
 import {
   AgentAreaRepository,
   type NoteRequest,
@@ -34,17 +38,18 @@ import {
 import {
   AgentNoteGenerator,
   type AgentNoteInput,
-  agentNoteHistoryDays,
   agentNoteTimeout,
+  type WeekInput,
+  weekNoteEarlierDays,
 } from './agent-note-generator.ts';
 import { DayRatingRepository } from './day-rating-repository.ts';
 import { EntryRepository } from './entry-repository.ts';
 import { inRepeatableReadSnapshot } from './read-snapshot.ts';
 
 export const timedOutMessage =
-  'Writing the note took too long, so it was stopped. Ask for a new one to try again.';
+  'The agent took too long, so it was stopped. Ask again to retry.';
 export const unexpectedFailureMessage =
-  'The note could not be written. Ask for a new one to try again.';
+  'The agent could not finish writing. Ask again to retry.';
 
 /**
  * What the page says about a note that failed. Only the generator's own
@@ -97,6 +102,71 @@ const closeWithRequest = (
     ),
   );
 
+/** The week that ends with `date`, and the weeks before it. */
+const weekEndingWith =
+  (
+    areas: AgentAreaRepository['Service'],
+    entries: EntryRepository['Service'],
+  ) =>
+  (date: string) => {
+    const monday = shiftJournalDate(date, 1 - daysPerWeek);
+    const from = shiftJournalDate(monday, -weekNoteEarlierDays);
+    const to = shiftJournalDate(date, -1);
+    return Effect.gen(function* () {
+      const briefs = yield* areas.listBriefs(from, to);
+      const briefOf = new Map(briefs.map((row) => [row.date, row.brief]));
+      const earlier = (yield* areas.listDays(from, to)).map((day) => ({
+        ...day,
+        brief: briefOf.get(day.date) ?? null,
+      }));
+      const days = yield* Effect.forEach(
+        earlier.filter((day) => day.date >= monday),
+        (day) =>
+          entries.read(day.date).pipe(
+            Effect.map((entry) => ({
+              ...day,
+              journalMarkdown: entry?.journalMarkdown ?? '',
+            })),
+          ),
+      );
+      return {
+        days,
+        daysBefore: earlier.filter((day) => day.date < monday),
+      } satisfies WeekInput;
+    });
+  };
+
+/** Everything the texts of `date` may be written from. */
+const inputWith =
+  (
+    sql: SqlClient.SqlClient,
+    ratings: DayRatingRepository['Service'],
+    areas: AgentAreaRepository['Service'],
+    entries: EntryRepository['Service'],
+  ) =>
+  (date: string) =>
+    inRepeatableReadSnapshot(
+      sql,
+      Effect.all({
+        entry: entries
+          .read(date)
+          .pipe(Effect.map((entry) => entry ?? emptyJournalEntry(date))),
+        rating: ratings.read(date),
+        wrap: areas.readWrap(date),
+        week: endsWeek(date)
+          ? weekEndingWith(areas, entries)(date)
+          : Effect.succeed(null),
+      }),
+    ).pipe(
+      Effect.map(
+        (parts): AgentNoteInput => ({
+          date,
+          ...parts,
+          dayReport: dayReportForNote(parts.wrap.reportDocument),
+        }),
+      ),
+    );
+
 const makeAgentNotes = (launch: Launch) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -105,36 +175,7 @@ const makeAgentNotes = (launch: Launch) =>
     const entries = yield* EntryRepository;
     const generator = yield* AgentNoteGenerator;
     const close = closeWithRequest(sql, ratings, areas);
-
-    const inputFor = (date: string) => {
-      const from = shiftJournalDate(date, -agentNoteHistoryDays);
-      const to = shiftJournalDate(date, -1);
-      return inRepeatableReadSnapshot(
-        sql,
-        Effect.all({
-          entry: entries
-            .read(date)
-            .pipe(Effect.map((entry) => entry ?? emptyJournalEntry(date))),
-          rating: ratings.read(date),
-          wrap: areas.readWrap(date),
-          days: areas.listDays(from, to),
-          briefs: areas.listBriefs(from, to),
-        }),
-      ).pipe(
-        Effect.map(({ days, briefs, ...parts }): AgentNoteInput => {
-          const briefOf = new Map(briefs.map((row) => [row.date, row.brief]));
-          return {
-            date,
-            ...parts,
-            dayReport: dayReportForNote(parts.wrap.reportDocument),
-            history: days.map((day) => ({
-              ...day,
-              brief: briefOf.get(day.date) ?? null,
-            })),
-          };
-        }),
-      );
-    };
+    const inputFor = inputWith(sql, ratings, areas, entries);
 
     const recordFailure = (
       date: string,
@@ -154,7 +195,7 @@ const makeAgentNotes = (launch: Launch) =>
           .generate(input)
           .pipe(Effect.timeout(agentNoteTimeout));
         yield* areas.recordNote(date, request, {
-          note: draft.note,
+          weekNote: draft.weekNote,
           brief: draft.brief,
           model: draft.model,
           basedOnRevision: input.entry.revision,

@@ -8,11 +8,13 @@ import type { WeekView } from '../services/week-fns.ts';
 
 export const noAgentNote = (entryRevision = 0): AgentNoteView => ({
   status: 'none',
-  note: null,
+  weekNote: null,
+  dayNote: null,
   brief: null,
   model: null,
   basedOnRevision: null,
   entryRevision,
+  weekMovedOn: false,
   error: null,
   requestedAt: null,
   generatedAt: null,

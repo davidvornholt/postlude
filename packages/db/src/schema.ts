@@ -271,11 +271,14 @@ export const agentArea = pgTable(
       withTimezone: true,
     }),
     areaCorrections: jsonb('area_corrections'),
-    agentNote: text('agent_note'),
     /**
-     * A short account of the day for reading it again years later, written in
-     * the same answer as the note and replaced with it.
+     * The note agents wrote on every closed day until the week's note took its
+     * place. Nothing writes it any more; the days that have one keep it.
      */
+    agentNote: text('agent_note'),
+    /** The note on the week that ends with this day, so only a Sunday has one. */
+    agentWeekNote: text('agent_week_note'),
+    /** A short account of the day for reading it again years later. */
     agentNoteBrief: text('agent_note_brief'),
     agentNoteModel: text('agent_note_model'),
     agentNoteRevision: integer('agent_note_revision'),
@@ -345,11 +348,11 @@ export const agentArea = pgTable(
     ),
     check(
       'agent_area_note_without_status',
-      sql`${table.agentNoteStatus} is not null or num_nonnulls(${table.agentNote}, ${table.agentNoteBrief}, ${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteError}, ${table.agentNoteRequestedAt}, ${table.agentNoteGeneratedAt}) = 0`,
+      sql`${table.agentNoteStatus} is not null or num_nonnulls(${table.agentNote}, ${table.agentWeekNote}, ${table.agentNoteBrief}, ${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteError}, ${table.agentNoteRequestedAt}, ${table.agentNoteGeneratedAt}) = 0`,
     ),
     check(
-      'agent_area_brief_with_note',
-      sql`${table.agentNoteBrief} is null or ${table.agentNote} is not null`,
+      'agent_area_week_note_on_sunday',
+      sql`${table.agentWeekNote} is null or extract(isodow from ${table.entryDate}) = 7`,
     ),
     check(
       'agent_area_note_pending',
@@ -357,7 +360,7 @@ export const agentArea = pgTable(
     ),
     check(
       'agent_area_note_ready',
-      sql`${table.agentNoteStatus} is distinct from 'ready' or num_nonnulls(${table.agentNote}, ${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteGeneratedAt}) = 4`,
+      sql`${table.agentNoteStatus} is distinct from 'ready' or (num_nonnulls(${table.agentNoteBrief}, ${table.agentNote}) >= 1 and num_nonnulls(${table.agentNoteModel}, ${table.agentNoteRevision}, ${table.agentNoteGeneratedAt}) = 3)`,
     ),
     check(
       'agent_area_note_failed',

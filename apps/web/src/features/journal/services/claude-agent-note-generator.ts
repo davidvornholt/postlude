@@ -1,6 +1,6 @@
 /**
- * Writes the agent note and the day in brief with Claude Opus 5.6 through the
- * Claude API, both in one answer.
+ * Writes the day in brief, and on a Sunday the week's note with it in the same
+ * answer, with Claude Opus 5.6 through the Claude API.
  *
  * The endpoint is fixed here rather than taken from the environment, so a
  * stray `ANTHROPIC_BASE_URL` can't send the journal text anywhere else.
@@ -22,7 +22,7 @@ import {
 } from 'effect';
 
 import { agentNotePromptOf } from '../agent-note-prompt.ts';
-import { agentNoteTextOf, dayBriefTextOf } from '../agent-note-text.ts';
+import { dayBriefTextOf, weekNoteTextOf } from '../agent-note-text.ts';
 import { AgentNoteGenerationError } from '../errors/journal-errors.ts';
 import { notConfiguredMessage } from '../evening-messages.ts';
 import {
@@ -34,7 +34,7 @@ const requestedModel = 'claude-opus-5-6';
 
 /**
  * Lets the API retry a policy decline on the fallback model it picks for the
- * kind of decline, so the note doesn't fail on a false refusal.
+ * kind of decline, so the texts don't fail on a false refusal.
  */
 const serverSideFallbackBeta = 'server-side-fallback-2026-07-01';
 
@@ -49,8 +49,8 @@ const modelNames = new Map([
 const modelNameOf = (model: string) => modelNames.get(model) ?? model;
 
 /**
- * High effort, because the note judges the day and looks for patterns across
- * the earlier days, which is where more thinking pays.
+ * High effort, because the week's note looks for patterns across four weeks,
+ * which is where more thinking pays.
  */
 const effort = 'high';
 
@@ -74,29 +74,35 @@ const retrySchedule = Schedule.max([
   Schedule.recurs(1),
 ]);
 
+const text = { type: 'string' } as const;
+
 /** The answer's shape, which the API holds the model to. */
-const answerFormat = {
-  type: 'json_schema',
-  schema: {
-    type: 'object',
-    properties: { note: { type: 'string' }, brief: { type: 'string' } },
-    required: ['note', 'brief'],
-    additionalProperties: false,
-  },
-} as const;
+const answerFormatOf = (withNote: boolean) =>
+  ({
+    type: 'json_schema',
+    schema: {
+      type: 'object',
+      properties: withNote ? { note: text, brief: text } : { brief: text },
+      required: withNote ? ['note', 'brief'] : ['brief'],
+      additionalProperties: false,
+    },
+  }) as const;
 
 const decodeAnswer = Schema.decodeUnknownOption(
   Schema.fromJsonString(
-    Schema.Struct({ note: Schema.String, brief: Schema.String }),
+    Schema.Struct({
+      note: Schema.optionalKey(Schema.String),
+      brief: Schema.String,
+    }),
   ),
 );
 
 export const accessDeniedMessage =
-  'The model service refused access, so no note was written. Its spending limit may have been reached, or its credentials need attention.';
+  'The model service refused access, so nothing was written. Its spending limit may have been reached, or its credentials need attention.';
 export const requestFailedMessage =
-  'The model service could not write the note just now. Ask for a new one to try again.';
+  'The model service could not answer just now. Ask again to retry.';
 export const unusableAnswerMessage =
-  "The model's answer could not be used as a note. Ask for a new one to try again.";
+  "The model's answer could not be used. Ask again to retry.";
 
 export type MessageRequest =
   Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
@@ -188,7 +194,7 @@ const requestOf = (input: AgentNoteInput): MessageRequest => {
     model: requestedModel,
     max_tokens: outputTokens,
     thinking: { type: 'adaptive' },
-    output_config: { effort, format: answerFormat },
+    output_config: { effort, format: answerFormatOf(input.week !== null) },
     system: prompt.system,
     messages: [
       { role: 'user', content: [{ type: 'text', text: prompt.data }] },
@@ -199,9 +205,8 @@ const requestOf = (input: AgentNoteInput): MessageRequest => {
 };
 
 /**
- * The note and the brief of a finished turn, each usable as Postlude stores
- * it. A refusal, which the fallback model declined too, or an answer cut off by
- * the token cap gives neither. A fallback that took over mid-answer leaves no
+ * The texts of a finished turn. A refusal, which the fallback model declined too, or an answer cut off by
+ * the token cap gives none. A fallback that took over mid-answer leaves no
  * part of the declined answer in a response that isn't streamed, so every text
  * block is the answering model's.
  */
@@ -215,18 +220,19 @@ const textsOf = (response: Anthropic.Beta.BetaMessage) => {
   return Option.getOrUndefined(decodeAnswer(answer));
 };
 
-const draftOf = (response: Anthropic.Beta.BetaMessage) => {
+/** The answer as Postlude stores it, if every text asked for is usable. */
+const draftOf = (response: Anthropic.Beta.BetaMessage, withNote: boolean) => {
   const texts = textsOf(response);
-  const note = texts === undefined ? undefined : agentNoteTextOf(texts.note);
-  const brief = texts === undefined ? undefined : dayBriefTextOf(texts.brief);
-  return note === undefined || brief === undefined
+  const weekNote = withNote ? weekNoteTextOf(texts?.note ?? '') : null;
+  const brief = dayBriefTextOf(texts?.brief ?? '');
+  return weekNote === undefined || brief === undefined
     ? Effect.fail(
         new AgentNoteGenerationError({
           message: unusableAnswerMessage,
           cause: { stopReason: response.stop_reason },
         }),
       )
-    : Effect.succeed({ note, brief, model: modelNameOf(response.model) });
+    : Effect.succeed({ weekNote, brief, model: modelNameOf(response.model) });
 };
 
 export const claudeAgentNoteGenerator = (createMessage: CreateMessage) =>
@@ -245,7 +251,7 @@ export const claudeAgentNoteGenerator = (createMessage: CreateMessage) =>
           while: (failure) => failure.kind === 'transient',
         }),
         Effect.mapError(generationErrorOf),
-        Effect.flatMap(draftOf),
+        Effect.flatMap((response) => draftOf(response, input.week !== null)),
       ),
   });
 

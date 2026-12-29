@@ -20,7 +20,7 @@ export type EntryPreview = {
   readonly scriptureReference?: ScriptureReference;
   readonly scriptureTopic?: string;
   readonly scriptureWordCount: number;
-  /** The day in brief an agent wrote with the day's note, if there is one. */
+  /** The day in brief an agent wrote when the day was closed, if there is one. */
   readonly brief?: string;
 };
 

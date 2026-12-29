@@ -1,9 +1,9 @@
 /**
  * David's ratings of a day, and closing and reopening it.
  *
- * A closed day keeps its ratings: the agent note was written from them, so a
+ * A closed day keeps its ratings: the day in brief was written from them, so a
  * rating changes only after the day is reopened, and closing it again asks for
- * a new note. Closing needs all three ratings; the database refuses a closed
+ * a new brief. Closing needs all three ratings; the database refuses a closed
  * day without them too, so this is checked twice rather than trusted once.
  */
 

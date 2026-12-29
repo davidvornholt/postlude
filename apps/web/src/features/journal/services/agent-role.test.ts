@@ -296,6 +296,7 @@ it('cannot read or write the agent note', async () => {
       yield* asAgent(sql);
       return yield* Effect.all([
         refusalOf(sql, sql`select agent_note from agent_area`),
+        refusalOf(sql, sql`select agent_week_note from agent_area`),
         refusalOf(sql, sql`select * from agent_area`),
         refusalOf(
           sql,

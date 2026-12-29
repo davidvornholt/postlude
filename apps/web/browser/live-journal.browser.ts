@@ -15,12 +15,11 @@ import { scan } from './pages.ts';
 import { reportDay } from './report-drawing.ts';
 import { seedDays, signIn } from './sign-in.ts';
 
-test('a report, note and brief arrive during writing and update the open calendar', async ({
+test('a report and a brief arrive during writing and update the open calendar', async ({
   page,
 }, testInfo) => {
   const date = runDayOf('2020-11-02', testInfo);
   const day = reportDay(date, false);
-  const note = 'The afternoon was quieter.';
   const brief = 'A day spent reading.';
   const original = 'Started at the library.';
   await signIn(page);
@@ -56,7 +55,6 @@ test('a report, note and brief arrive during writing and update the open calenda
         model: 'Browser journeys model',
         basedOnRevision: 1,
         generatedAt: `${date}T22:00:00Z`,
-        note,
         brief,
       },
     },
@@ -65,7 +63,6 @@ test('a report, note and brief arrive during writing and update the open calenda
   await expect(
     page.getByRole('button', { name: 'Show the report' }),
   ).toBeEnabled();
-  await expect(page.getByText(note)).toBeVisible();
   await expect(page.getByText(brief)).toBeVisible();
   await expect(editor).toBeFocused();
   await page.keyboard.type(' until noon.');

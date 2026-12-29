@@ -80,12 +80,12 @@ const insights = await renderInRouter(
  * of the blind and the date, and then one for each row and for each of the two
  * bars of writing tools: the morning's tools and the morning scripture, the
  * ratings, the day report, the evening's tools and the evening, the end of the
- * day, the agent note, and the same date in earlier years. Each sets its own
+ * day, and the same date in earlier years. Each sets its own
  * rather than sharing one around the page, which is the whole reason the shell
  * sets none: the room's ground has to reach the viewport edges, and cannot do
  * it from inside a frame.
  */
-const writingPageFrames = 12;
+const writingPageFrames = 11;
 
 it('wraps the writing page in the shared frame', () => {
   expect(countRecipe(today, expectedPageFrame)).toBe(writingPageFrames);

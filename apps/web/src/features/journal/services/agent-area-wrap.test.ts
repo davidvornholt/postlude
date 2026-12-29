@@ -103,7 +103,7 @@ it('replaces only the metrics and their version', async () => {
       yield* areas.putWrap(day, wrapFor(day, 1));
       const request = yield* areas.markNotePending(day);
       yield* areas.recordNote(day, request, {
-        note: 'A note.',
+        weekNote: null,
         brief: 'A brief.',
         model: 'note-model',
         basedOnRevision: 0,
@@ -136,7 +136,6 @@ it('replaces only the metrics and their version', async () => {
     metricsVersion: 2,
   });
   expect(outcome.textAfter).toEqual(outcome.textBefore);
-  expect(outcome.note.note).toBe('A note.');
   expect(outcome.note.brief).toBe('A brief.');
 });
 

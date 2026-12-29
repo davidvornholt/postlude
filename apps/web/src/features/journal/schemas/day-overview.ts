@@ -1,8 +1,7 @@
 /**
  * One day of a date range as `postlude days list` returns it: the ratings, the
  * word counts, and the day metrics, without any prose. /wrap draws its trend
- * lines from these, and the agent note reads the days before the one it is
- * written for.
+ * lines from these, and the week's note reads the days before its Sunday.
  */
 
 import { Schema, SchemaGetter } from 'effect';

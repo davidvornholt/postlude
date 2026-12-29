@@ -261,7 +261,6 @@ it('keeps entry headings below the page and section headings', async () => {
     'h3: Evening thought',
     'h4: What stayed',
     'h2: End of the day',
-    'h2: Agent note',
     'h2: On this day',
   ]);
   expect(html).toContain('<strong>clear</strong>');

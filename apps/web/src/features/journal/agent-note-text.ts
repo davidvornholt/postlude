@@ -1,8 +1,8 @@
 /**
- * The most characters a note may have: about 800 German words, well above the
+ * The most characters the week's note may have: about 800 German words, well above the
  * 300 to 600 the prompt asks for, so only a runaway answer is cut.
  */
-export const agentNoteCharacterLimit = 6000;
+export const weekNoteCharacterLimit = 6000;
 
 /**
  * The most characters the day in brief may have: about 130 German words, a
@@ -65,9 +65,9 @@ const withinLimit = (text: string, limit: number): string | undefined => {
   return text.length <= limit ? text : cutAtSentenceEnd(text, limit);
 };
 
-/** The answer as the note Postlude stores, or undefined if it can't be one. */
-export const agentNoteTextOf = (answer: string): string | undefined =>
-  withinLimit(plainTextOf(answer), agentNoteCharacterLimit);
+/** The answer as the week's note Postlude stores, or undefined if it can't be one. */
+export const weekNoteTextOf = (answer: string): string | undefined =>
+  withinLimit(plainTextOf(answer), weekNoteCharacterLimit);
 
 /**
  * The answer as the day in brief Postlude stores, or undefined if it can't be

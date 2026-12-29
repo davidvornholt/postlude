@@ -13,7 +13,7 @@ import {
   type AgentNoteDraft,
   AgentNoteGenerator,
   type AgentNoteInput,
-  agentNoteHistoryDays,
+  weekNoteEarlierDays,
 } from './agent-note-generator.ts';
 import { AgentNotes, unexpectedFailureMessage } from './agent-notes.ts';
 import {
@@ -25,7 +25,9 @@ import {
 
 const { withEvening } = journalDatabase();
 
+/** A Friday, and the Sunday that ends its week. */
 const day = '2026-10-09';
+const sunday = '2026-10-11';
 /** The day's three ratings, which closing it needs. */
 const rated = {
   date: day,
@@ -57,24 +59,27 @@ const notConfiguredNotes = notesWith(
   agentNoteGeneratorFor(undefined, claudeCreateMessage).generate,
 );
 
-const writing = (note: string) => () =>
-  Effect.succeed({ note, brief: `In brief: ${note}`, model: 'note-model' });
+const writing = (brief: string) => () =>
+  Effect.succeed({ weekNote: null, brief, model: 'note-model' });
 
 const steadyDay = {
-  note: 'A steady day.',
+  weekNote: null,
   brief: 'A walk, then work.',
   model: 'note-model',
 };
 
-/** `AgentNotes` that writes `steadyDay` and keeps each input it is given. */
+/** `AgentNotes` that writes `steadyDay`, with a note on a Sunday, and keeps each input. */
 const recordingNotes = (inputs: Array<AgentNoteInput>) =>
   notesWith((input) => {
     inputs.push(input);
-    return Effect.succeed(steadyDay);
+    return Effect.succeed({
+      ...steadyDay,
+      weekNote: input.week === null ? null : 'A steady week.',
+    });
   });
 
 describe('closing a day', () => {
-  it('writes the note from the day, its ratings, /wrap, and the days before', async () => {
+  it('writes the brief from the day, its ratings and /wrap alone', async () => {
     const inputs: Array<AgentNoteInput> = [];
     const outcome = await withEvening(({ entries, ratings }) =>
       Effect.gen(function* () {
@@ -91,12 +96,11 @@ describe('closing a day', () => {
     expect(given?.rating.energy).toBe('okay');
     expect(given?.wrap.dayMetrics).toBeNull();
     expect(given?.dayReport).toBeNull();
-    expect(given?.history).toHaveLength(agentNoteHistoryDays);
-    expect(given?.history.at(-1)?.date).toBe('2026-10-08');
+    expect(given?.week).toBeNull();
     expect(outcome.closed.rating.closedAt).toBeInstanceOf(Date);
     expect(outcome.closed.agentNote).toMatchObject({
       status: 'ready',
-      note: 'A steady day.',
+      weekNote: null,
       brief: 'A walk, then work.',
       model: 'note-model',
       basedOnRevision: outcome.entry.revision,
@@ -105,27 +109,7 @@ describe('closing a day', () => {
     });
   });
 
-  it("gives the note each earlier day's brief", async () => {
-    const inputs: Array<AgentNoteInput> = [];
-    const yesterday = shiftJournalDate(day, -1);
-    await withEvening(({ ratings }) =>
-      Effect.gen(function* () {
-        const notes = yield* recordingNotes(inputs);
-        yield* ratings.save({ ...rated, date: yesterday });
-        yield* notes.closeDay(yesterday);
-        yield* ratings.save(rated);
-        yield* notes.closeDay(day);
-      }),
-    );
-    const history = inputs.at(-1)?.history ?? [];
-    expect(history.at(-1)).toMatchObject({
-      date: yesterday,
-      brief: steadyDay.brief,
-    });
-    expect(history.at(-2)?.brief).toBeNull();
-  });
-
-  it('writes a note for a day with no entry from revision 0', async () => {
+  it('writes a brief for a day with no entry from revision 0', async () => {
     const closed = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         const notes = yield* notesWith(writing('Nothing written.'));
@@ -167,7 +151,7 @@ describe('closing a day', () => {
     );
     expect(outcome.error._tag).toBe('JournalWriteError');
     expect(outcome.rating.closedAt).toBeNull();
-    expect(outcome.retried.agentNote.note).toBe('A steady day.');
+    expect(outcome.retried.agentNote.brief).toBe('A steady day.');
   });
 
   it('does not ask again for a day closed already', async () => {
@@ -184,6 +168,95 @@ describe('closing a day', () => {
       }),
     );
     expect(calls).toBe(1);
+  });
+});
+
+describe('closing a Sunday', () => {
+  it('writes the note from what was written that week and the briefs of the weeks before', async () => {
+    const inputs: Array<AgentNoteInput> = [];
+    const lastSunday = shiftJournalDate(sunday, -7);
+    const closed = await withEvening(({ entries, ratings }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes(inputs);
+        yield* entries.save(draft(lastSunday, 'Written the week before.'));
+        yield* entries.save(draft(day, 'Written on Friday.'));
+        for (const date of [lastSunday, day, sunday]) {
+          yield* ratings.save({ ...rated, date });
+        }
+        yield* notes.closeDay(lastSunday);
+        yield* notes.closeDay(day);
+        return yield* notes.closeDay(sunday);
+      }),
+    );
+    expect(closed.agentNote).toMatchObject({
+      status: 'ready',
+      weekNote: 'A steady week.',
+      brief: steadyDay.brief,
+    });
+    const week = inputs.at(-1)?.week;
+    expect(week?.days.map(({ date }) => date)).toEqual([
+      '2026-10-05',
+      '2026-10-06',
+      '2026-10-07',
+      '2026-10-08',
+      day,
+      '2026-10-10',
+    ]);
+    expect(week?.days.find(({ date }) => date === day)).toMatchObject({
+      journalMarkdown: 'Written on Friday.',
+      brief: steadyDay.brief,
+    });
+    expect(week?.days[0]).toMatchObject({ journalMarkdown: '', brief: null });
+    expect(week?.daysBefore).toHaveLength(weekNoteEarlierDays);
+    expect(week?.daysBefore.at(-1)).toMatchObject({
+      date: lastSunday,
+      brief: steadyDay.brief,
+    });
+    expect(JSON.stringify(week)).not.toContain('Written the week before.');
+  });
+
+  it('makes the note stale when another day of the week gets its brief later', async () => {
+    const outcome = await withEvening(({ ratings, sql }) =>
+      Effect.gen(function* () {
+        const notes = yield* recordingNotes([]);
+        yield* ratings.save({ ...rated, date: sunday });
+        yield* ratings.save(rated);
+        yield* notes.closeDay(sunday);
+        const before = yield* notes.read(sunday);
+        yield* notes.closeDay(day);
+        // The test's transaction has one time for all it stores.
+        yield* sql`
+          update agent_area set agent_note_generated_at = clock_timestamp()
+          where entry_date = ${day}
+        `;
+        const after = yield* notes.read(sunday);
+        return { before, after, friday: yield* notes.read(day) };
+      }),
+    );
+    expect(outcome.before.status).toBe('ready');
+    expect(outcome.after).toMatchObject({ status: 'stale', weekMovedOn: true });
+    expect(outcome.friday.status).toBe('ready');
+  });
+});
+
+describe('a day with a note from before the notes on weeks', () => {
+  it('keeps it when its brief is written again', async () => {
+    const note = await withEvening(({ ratings, sql }) =>
+      Effect.gen(function* () {
+        const notes = yield* notesWith(writing('A new brief.'));
+        yield* ratings.save(rated);
+        yield* notes.closeDay(day);
+        yield* sql`
+          update agent_area set agent_note = 'A note on the day.'
+          where entry_date = ${day}
+        `;
+        return yield* notes.regenerate(day);
+      }),
+    );
+    expect(note).toMatchObject({
+      dayNote: 'A note on the day.',
+      brief: 'A new brief.',
+    });
   });
 });
 
@@ -229,7 +302,6 @@ describe("the day's report as the model is given it", () => {
       `Day report 09:00–10:00 ${marker} on ${day}.`,
     );
     expect(given?.wrap.dayMetrics?.day).toBe(day);
-    expect(given?.history.at(-1)?.dayMetrics?.day).toBe(earlier);
     expect(JSON.stringify(inputs)).not.toContain(`${marker} on ${earlier}`);
   });
 
@@ -288,7 +360,7 @@ describe('a failed note', () => {
     const note = await withEvening(({ ratings }) =>
       Effect.gen(function* () {
         yield* ratings.save(rated);
-        const first = yield* notesWith(writing('The first note.'));
+        const first = yield* notesWith(writing('The first brief.'));
         yield* first.closeDay(day);
         const failing = yield* notesWith(() =>
           Effect.fail(
@@ -300,8 +372,7 @@ describe('a failed note', () => {
     );
     expect(note.status).toBe('failed');
     expect(note.error).toBe('The model is busy.');
-    expect(note.note).toBe('The first note.');
-    expect(note.brief).toBe('In brief: The first note.');
+    expect(note.brief).toBe('The first brief.');
   });
 
   it('stores a generic message when the generator dies', async () => {
@@ -371,14 +442,14 @@ describe('regenerating', () => {
     expect(error.message).toBe(closedDayNeededMessage);
   });
 
-  it('replaces a stale note with one from the current entry', async () => {
+  it('replaces a stale brief with one from the current entry', async () => {
     const outcome = await withEvening(({ entries, ratings }) =>
       Effect.gen(function* () {
         let version = 0;
         const notes = yield* notesWith(() => {
           version += 1;
           return Effect.succeed({
-            note: `Note ${version}.`,
+            weekNote: null,
             brief: `Brief ${version}.`,
             model: 'note-model',
           });
@@ -393,10 +464,8 @@ describe('regenerating', () => {
       }),
     );
     expect(outcome.stale.status).toBe('stale');
-    expect(outcome.stale.note).toBe('Note 1.');
     expect(outcome.stale.brief).toBe('Brief 1.');
     expect(outcome.renewed.status).toBe('ready');
-    expect(outcome.renewed.note).toBe('Note 2.');
     expect(outcome.renewed.brief).toBe('Brief 2.');
     expect(outcome.renewed.basedOnRevision).toBe(outcome.renewed.entryRevision);
   });
@@ -412,6 +481,6 @@ describe('regenerating', () => {
       }),
     );
     expect(note.status).toBe('ready');
-    expect(note.note).toBe('Kept.');
+    expect(note.brief).toBe('Kept.');
   });
 });

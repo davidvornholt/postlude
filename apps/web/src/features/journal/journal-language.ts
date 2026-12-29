@@ -11,8 +11,9 @@ export const journalLanguage = 'de';
 export const interfaceLanguage = 'en';
 
 /**
- * The language an agent writes a day's note and brief in: the journal's, or
- * English when the day's journal text is empty.
+ * The language an agent writes about a single day in: the journal's, or English
+ * when the day's journal text is empty. A week's note is always in the
+ * journal's.
  */
 export const agentTextLanguage = (journalIsEmpty: boolean): string =>
   journalIsEmpty ? interfaceLanguage : journalLanguage;

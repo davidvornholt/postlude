@@ -6,6 +6,7 @@ import { notConfiguredMessage } from '../evening-messages.ts';
 import {
   agentNoteInput,
   excludedMarkers,
+  weekNoteInput,
 } from '../testing/agent-note-input.ts';
 import {
   answer,
@@ -56,11 +57,12 @@ const silentModel = () => {
 const generateWith = (
   createMessage: CreateMessage,
   elapsed: Duration.Input = '0 seconds',
+  input = weekNoteInput(),
 ) =>
   Effect.runPromiseExit(
     Effect.gen(function* () {
       const fiber = yield* claudeAgentNoteGenerator(createMessage)
-        .generate(agentNoteInput())
+        .generate(input)
         .pipe(Effect.forkChild);
       yield* TestClock.adjust(elapsed);
       return yield* Fiber.join(fiber);
@@ -91,6 +93,30 @@ describe('the request', () => {
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
     });
+  });
+
+  it('asks for the brief alone on a day that ends no week', async () => {
+    const model = fakeModel(
+      reply({ content: [text(JSON.stringify({ brief: quietBrief }))] }),
+    );
+    const exit = await generateWith(
+      model.createMessage,
+      '0 seconds',
+      agentNoteInput(),
+    );
+    expect(model.requests[0]?.output_config?.format).toMatchObject({
+      schema: {
+        properties: { brief: { type: 'string' } },
+        required: ['brief'],
+      },
+    });
+    expect(exit).toEqual(
+      Exit.succeed({
+        weekNote: null,
+        brief: quietBrief,
+        model: 'Claude Opus 5.6',
+      }),
+    );
   });
 
   it('asks for the note and the brief as JSON with nothing else', async () => {
@@ -143,7 +169,7 @@ describe('a finished answer', () => {
     const exit = await generateWith(model.createMessage);
     expect(exit).toEqual(
       Exit.succeed({
-        note: 'Energie war niedrig, Fokus hoch.\n\nMorgen früher anfangen.',
+        weekNote: 'Energie war niedrig, Fokus hoch.\n\nMorgen früher anfangen.',
         brief: 'Ein langer Tag am Code. Abends ein Spaziergang am Kanal.',
         model: 'Claude Opus 5.6',
       }),
@@ -174,7 +200,7 @@ describe('a finished answer', () => {
       const exit = await generateWith(model.createMessage);
       expect(exit).toEqual(
         Exit.succeed({
-          note: 'Ein ruhiger Tag.',
+          weekNote: 'Ein ruhiger Tag.',
           brief: quietBrief,
           model: name,
         }),
@@ -195,7 +221,7 @@ describe('a finished answer', () => {
     const exit = await generateWith(model.createMessage);
     expect(exit).toEqual(
       Exit.succeed({
-        note: 'Ein ruhiger Tag.',
+        weekNote: 'Ein ruhiger Tag.',
         brief: quietBrief,
         model: 'Claude Opus 5.6',
       }),
@@ -211,6 +237,10 @@ describe('a finished answer', () => {
     ['an empty note', answer('  ')],
     ['an empty brief', answer('Ein ruhiger Tag.', '**  **')],
     ['not JSON', reply({ content: [text('Ein ruhiger Tag.')] })],
+    [
+      'JSON without the note',
+      reply({ content: [text(JSON.stringify({ brief: quietBrief }))] }),
+    ],
     [
       'JSON without a brief',
       reply({ content: [text(JSON.stringify({ note: 'Ein ruhiger Tag.' }))] }),

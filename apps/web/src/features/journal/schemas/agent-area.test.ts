@@ -9,13 +9,15 @@ import {
 describe('the note as the page shows it', () => {
   const stored: StoredAgentNote = {
     status: 'pending',
-    note: null,
+    weekNote: null,
+    dayNote: null,
     brief: null,
     model: null,
     basedOnRevision: null,
     error: null,
     requestedAt: new Date('2026-10-09T20:00:00Z'),
     generatedAt: null,
+    weekMovedOn: false,
     entryRevision: 3,
   };
 

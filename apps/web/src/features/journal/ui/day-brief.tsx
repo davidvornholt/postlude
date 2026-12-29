@@ -1,8 +1,8 @@
 /**
- * The day in brief: a short account of a closed day that an agent writes with
- * its note, for reading the day again years later.
+ * The day in brief: a short account of a closed day that an agent writes when
+ * the day is closed, for reading the day again years later.
  *
- * Like the note, it is never mistaken for the writer's own words. It is set
+ * Like the week's note, it is never mistaken for the writer's own words. It is set
  * in the sans face under a line that says an agent wrote it, and it is shown
  * as plain text exactly as stored.
  *
@@ -79,9 +79,9 @@ export const CompactDayBrief = ({
 );
 
 /**
- * The brief at the top of the day's room. It follows the note: a brief written
- * with a note that is being replaced, or whose replacement failed, is shown as
- * the earlier brief it is, and the new one takes its place when it is written.
+ * The brief at the top of the day's room. A brief that is being replaced, or
+ * whose replacement failed, is shown as the earlier brief it is, and the new
+ * one takes its place when it is written.
  */
 export const DayBriefLead = ({
   note,

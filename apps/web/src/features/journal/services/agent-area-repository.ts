@@ -75,10 +75,11 @@ export type NoteRequest = string;
 
 /** What a finished note generation stores. */
 export type GeneratedNote = {
-  readonly note: string;
+  /** The note on the week, which only its Sunday has. */
+  readonly weekNote: string | null;
   readonly brief: string;
   readonly model: string;
-  /** The entry revision the note and its brief were written from. */
+  /** The entry revision the texts were written from. */
   readonly basedOnRevision: number;
 };
 
@@ -140,11 +141,16 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
           Effect.mapError(journalReadError),
         );
 
-      /** The stored note and the entry's current revision, to tell if it is stale. */
+      /**
+       * The stored note, with what tells whether it is stale: the entry's
+       * current revision, and whether another day of the week got its brief
+       * after the week's note was asked for.
+       */
       const readNote = (date: string) =>
         sql`
           select
             agent_area.agent_note_status,
+            agent_area.agent_week_note,
             agent_area.agent_note,
             agent_area.agent_note_brief,
             agent_area.agent_note_model,
@@ -152,7 +158,12 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
             agent_area.agent_note_error,
             agent_area.agent_note_requested_at,
             agent_area.agent_note_generated_at,
-            coalesce((select revision from entry where entry_date = ${date}), 0) as entry_revision
+            coalesce((select revision from entry where entry_date = ${date}), 0) as entry_revision,
+            agent_area.agent_week_note is not null and exists (
+              select from agent_area as other
+              where other.entry_date between day.entry_date - 6 and day.entry_date - 1
+                and other.agent_note_generated_at > agent_area.agent_note_requested_at
+            ) as week_moved_on
           from (select ${date}::date as entry_date) as day
           left join agent_area on agent_area.entry_date = day.entry_date
         `.pipe(
@@ -207,7 +218,7 @@ export class AgentAreaRepository extends Context.Service<AgentAreaRepository>()(
         sql`
           update agent_area set
             agent_note_status = 'ready',
-            agent_note = ${generated.note},
+            agent_week_note = ${generated.weekNote},
             agent_note_brief = ${generated.brief},
             agent_note_model = ${generated.model},
             agent_note_revision = ${generated.basedOnRevision},

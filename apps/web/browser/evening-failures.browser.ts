@@ -20,7 +20,8 @@ import {
 import { scan } from './pages.ts';
 import { signIn } from './sign-in.ts';
 
-const unreadable = 'The ratings, report and agent note could not be loaded.';
+const unreadable =
+  'The ratings, the report and what agents wrote could not be loaded.';
 
 test('a lost rating falls back and says why, and an evening that could not be read comes and goes around the writing', async ({
   page,
@@ -57,7 +58,7 @@ test('a lost rating falls back and says why, and an evening that could not be re
   await page.unroute(eveningCallUrl('rate'));
 
   // The day read again without its evening leaves out the ratings, the
-  // report and the note, and only those.
+  // report and what agents wrote, and only those.
   await page.route(eveningCallUrl('read'), (route) => route.abort());
   await weekWindowOf(page, day).click();
   await expect(page.getByText(unreadable)).toBeVisible();
