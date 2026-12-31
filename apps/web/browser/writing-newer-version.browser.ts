@@ -305,7 +305,9 @@ test('an image that uploads while newer text arrives still gets in', async ({
   });
   await expect(form).toHaveCount(0);
   await expect(
-    field(page, 'Evening journal').locator('img[src*="journal-images"]'),
+    field(page, 'Evening journal').getByRole('button', {
+      name: 'Enlarge image',
+    }),
   ).toHaveCount(1);
   await expect(paragraphs(page).first()).toContainText(fromPhone);
   await expect(allSaved(page)).toBeVisible();
