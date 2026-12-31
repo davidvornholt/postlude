@@ -4,9 +4,9 @@
  * The day may be written on another device while this page is hidden, asleep
  * or out of focus. When the writer comes back, the page asks for the current
  * text at once and holds back typing until the answer is there, so nobody
- * writes on in a copy that is about to be replaced. That wait ends early when
- * the read fails, and after a few seconds in any case, because writing must
- * not depend on the connection. A page with unsaved words is never held back.
+ * writes on in a copy that is about to be replaced. That wait ends when the
+ * read succeeds, fails or times out, or when the writer chooses not to wait.
+ * A page with unsaved words is never held back.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -20,30 +20,25 @@ export type ServerCopy = {
   readonly checking: boolean;
   /** The same as `checking`, right from the event that began it. */
   readonly isChecking: () => boolean;
+  /** Lets the writer write before the answer is there. */
+  readonly stopChecking: () => void;
   /** The newer text a refused save needs could not be read. */
   readonly unavailable: boolean;
   /** Asks for the newer text again. */
   readonly retry: () => void;
 };
 
-const longestCheckMs = 3000;
-
-/** Holds typing back from `begin` until `end`, or for the longest check. */
 const useCheck = () => {
   const [checking, setChecking] = useState(false);
   const checkingRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const end = useCallback(() => {
-    clearTimeout(timerRef.current);
     checkingRef.current = false;
     setChecking(false);
   }, []);
   const begin = useCallback(() => {
-    clearTimeout(timerRef.current);
     checkingRef.current = true;
     setChecking(true);
-    timerRef.current = setTimeout(end, longestCheckMs);
-  }, [end]);
+  }, []);
   const isChecking = useCallback(() => checkingRef.current, []);
   return { begin, checking, end, isChecking };
 };
@@ -114,6 +109,7 @@ export const useServerCopy = ({
     checking,
     isChecking,
     retry: fetchNewer,
+    stopChecking: end,
     unavailable: wanted && unavailable,
   };
 };

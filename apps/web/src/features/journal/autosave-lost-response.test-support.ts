@@ -61,6 +61,7 @@ export const fakeServer = (start: EntryDraft = original) => {
   let delayNextResponse = false;
   let holdNextResponse = false;
   let openTab = 0;
+  let attempts = 0;
   let expiredSessionStatus: number | undefined;
   const answer = (
     response: () => Promise<SaveConfirmation>,
@@ -76,6 +77,7 @@ export const fakeServer = (start: EntryDraft = original) => {
   /** A closed tab gets no answers, though its saves still commit. */
   const save = (draft: EntryDraft): Promise<SaveConfirmation> => {
     const sentFrom = openTab;
+    attempts += 1;
     return new Promise((resolve, reject) => {
       const whileOpen =
         <A>(deliver: (value: A) => void) =>
@@ -135,6 +137,8 @@ export const fakeServer = (start: EntryDraft = original) => {
     held: () => held,
     /** Every journal text the server has held, the current one last. */
     history: (): ReadonlyArray<string> => history,
+    /** How many saves were sent, refused ones included. */
+    attempts: () => attempts,
     loseNextResponse: () => {
       loseNextResponse = true;
     },

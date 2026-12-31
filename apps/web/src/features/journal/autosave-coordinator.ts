@@ -145,6 +145,32 @@ const sendSave = (
   );
 };
 
+const createQuietTimer = (periodMs: number, onQuiet: () => void) => {
+  let scheduled: Fiber.Fiber<void, never> | undefined;
+  return {
+    running: (): boolean => scheduled !== undefined,
+    cancel: (): void => {
+      const pending = scheduled;
+      scheduled = undefined;
+      if (pending !== undefined) {
+        Effect.runFork(Fiber.interrupt(pending));
+      }
+    },
+    start: (): void => {
+      scheduled = Effect.runFork(
+        Effect.sleep(periodMs).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              scheduled = undefined;
+              onQuiet();
+            }),
+          ),
+        ),
+      );
+    },
+  };
+};
+
 export const createAutosaveCoordinator = ({
   stored,
   save,
@@ -162,20 +188,17 @@ export const createAutosaveCoordinator = ({
   // A server copy that arrived while a save was in flight, weighed once the
   // save settles, because its answer may be the conflict this copy resolves.
   let deferredServerState: ConfirmedDraft | undefined;
-  let scheduled: Fiber.Fiber<void, never> | undefined;
+  const quiet = createQuietTimer(quietPeriodMs, () =>
+    dispatch({ _tag: 'quiet' }),
+  );
+  // After `onIdle`, the day's next page has a coordinator of its own, and a read
+  // that answers late must not clear the recovery copy the two share.
+  let released = false;
   const listeners = new Set<() => void>();
 
   const publish = (): void => {
     for (const listener of listeners) {
       listener();
-    }
-  };
-
-  const cancelScheduled = (): void => {
-    const pending = scheduled;
-    scheduled = undefined;
-    if (pending !== undefined) {
-      Effect.runFork(Fiber.interrupt(pending));
     }
   };
 
@@ -194,9 +217,8 @@ export const createAutosaveCoordinator = ({
     return true;
   };
 
-  /** Weigh a server copy, then save on whatever base it left. */
   const receive = (nextStored: ConfirmedDraft): void => {
-    if (acceptServerState(nextStored)) {
+    if (!released && acceptServerState(nextStored)) {
       dispatch({ _tag: 'flush' });
     }
   };
@@ -213,28 +235,20 @@ export const createAutosaveCoordinator = ({
   const reportIdle = (): void => {
     if (
       listeners.size === 0 &&
-      scheduled === undefined &&
+      !quiet.running() &&
       saveStatus(state) === 'saved'
     ) {
+      released = true;
       onIdle?.();
     }
   };
 
   const runCommand = (command: AutosaveCommand): void => {
-    cancelScheduled();
+    quiet.cancel();
     if (command._tag === 'save') {
       sendSave(saving, command.draft, dispatch);
     } else if (command._tag === 'schedule') {
-      scheduled = Effect.runFork(
-        Effect.sleep(quietPeriodMs).pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              scheduled = undefined;
-              dispatch({ _tag: 'quiet' });
-            }),
-          ),
-        ),
-      );
+      quiet.start();
     }
   };
 
@@ -259,6 +273,7 @@ export const createAutosaveCoordinator = ({
   return {
     snapshot: () => state,
     subscribe: (listener) => {
+      released = false;
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -266,6 +281,7 @@ export const createAutosaveCoordinator = ({
       };
     },
     edit: (fields) => {
+      released = false;
       dispatch({ _tag: 'edited', draft: { ...state.draft, ...fields } });
     },
     flush: () => dispatch({ _tag: 'flush' }),

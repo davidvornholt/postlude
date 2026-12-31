@@ -3,6 +3,7 @@
 import { expect, it } from 'bun:test';
 
 import { newerVersionOf } from './autosave.ts';
+import { createAutosaveCoordinator } from './autosave-coordinator.ts';
 import {
   conflictKeeping,
   observe,
@@ -68,9 +69,12 @@ it('shows the newer text once it is read, and saves what the writer keeps', asyn
 });
 
 it('opens a reloaded refusal with both versions and sends nothing', async () => {
-  const reopened = reopenDay(await refusedDay());
+  const day = await refusedDay();
+  const attempts = day.server.attempts();
+  const reopened = reopenDay(day);
   expect(newerIn(reopened)).toBe(phoneText);
   await settleEffects();
+  expect(reopened.server.attempts()).toBe(attempts);
   expect(observe(reopened)).toEqual(conflictKeeping(deskText));
 
   await keepBoth(reopened);
@@ -99,6 +103,22 @@ it('weighs a choice again when a still newer text arrived before it', async () =
   expect(observe(day)).toEqual(conflictKeeping(chosen.journalMarkdown));
   expect(newerIn(day)).toBe('Newer still');
   expect(day.server.held().draft.journalMarkdown).toBe('Newer still');
+});
+
+it('ignores a read that answers after the day was opened again', async () => {
+  const day = openDay();
+  day.coordinator.subscribe(() => undefined)();
+  await saveFromAnotherTab(day.server, phoneText);
+  const next = createAutosaveCoordinator({
+    stored: { draft: original, revision: 1 },
+    save: day.server.save,
+    recovery: day.tab.recovery,
+    quietPeriodMs: 1000,
+  });
+  next.edit({ journalMarkdown: deskText });
+  day.coordinator.receive(day.server.held());
+  expect(day.tab.retained()?.journalMarkdown).toBe(deskText);
+  expect(day.tab.closingIsQuestioned()).toBe(true);
 });
 
 it('replaces the text of a page with nothing unsaved', async () => {

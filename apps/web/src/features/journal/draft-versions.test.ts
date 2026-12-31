@@ -38,18 +38,37 @@ it('keeps every word of both versions unless the writer chooses otherwise', () =
 });
 
 it('takes the longer text when one version only goes on from the other', () => {
-  expect(bothEvenings('Shared', 'Shared, and more')).toBe('Shared, and more');
-  expect(bothEvenings('Shared, and more', 'Shared')).toBe('Shared, and more');
+  expect(bothEvenings('Shared.', 'Shared. More.')).toBe('Shared. More.');
+  expect(bothEvenings('Shared. More.', 'Shared.')).toBe('Shared. More.');
+  expect(bothEvenings('- a', '- a\n- b')).toBe('- a\n- b');
   expect(bothEvenings('Only here', '')).toBe('Only here');
   expect(bothEvenings('', 'Only there')).toBe('Only there');
 });
 
-it('does not repeat a paragraph the newer version wrote on in', () => {
+it('does not repeat a paragraph that only one version wrote on in', () => {
   expect(bothEvenings('Shared.\n\nDesk.', 'Shared. Phone.')).toBe(
     'Shared. Phone.\n\nDesk.',
   );
-  // A word that only begins like another one is a word of its own.
-  expect(bothEvenings('Ja', 'Jakob kam.')).toBe('Jakob kam.\n\nJa');
+  expect(bothEvenings('Shared. Desk.\n\nEnd.', 'Shared.\n\nPhone.')).toBe(
+    'Shared. Desk.\n\nPhone.\n\nEnd.',
+  );
+  // The same paragraph is found before one that goes on from it.
+  expect(bothEvenings('A.\n\nA. B.', 'A. B.\n\nA.\n\nC.')).toBe(
+    'A. B.\n\nA.\n\nC.',
+  );
+});
+
+it('keeps a statement that only begins like another one', () => {
+  for (const [mine, theirs] of [
+    ['I can', 'I can’t'],
+    ['I can', 'I can not'],
+    ['I paid 10', 'I paid 10.50'],
+    ['I paid 10.', 'I paid 10.50'],
+    ['Ja', 'Jakob kam.'],
+  ]) {
+    expect(bothEvenings(mine, theirs)).toBe(`${theirs}\n\n${mine}`);
+    expect(bothEvenings(theirs, mine)).toBe(`${mine}\n\n${theirs}`);
+  }
 });
 
 it('never takes a code block apart', () => {

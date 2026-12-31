@@ -3,9 +3,10 @@
  * else: the newer text of each part that differs, and what to keep of it.
  *
  * The page's own text is in the editors above and stays editable, so it isn't
- * repeated here. Every choice starts on keeping both, which loses nothing, and
- * the page saves again only once the writer has pressed the button. The row
- * stands below the writing, so nothing being typed moves when it appears.
+ * repeated here. Every choice starts on keeping both, and the page saves again
+ * only once the writer has pressed the button. The row stands below the
+ * writing, so nothing being typed moves when it appears, and outside it, so a
+ * folded evening doesn't hide it.
  */
 
 import { useId, useState } from 'react';
@@ -105,6 +106,42 @@ const PartChoice = ({
   );
 };
 
+type Choice = {
+  readonly kept: KeptVersion;
+  /** The page's text when the writer chose. */
+  readonly pageText: string;
+};
+
+/** Taking the newer text gives up only the words the writer had then, not any written since. */
+const standingChoice = (
+  chosen: Readonly<Partial<Record<DraftPart, Choice>>>,
+  page: EntryDraft,
+  part: DraftPart,
+): KeptVersion => {
+  const choice = chosen[part];
+  return choice === undefined ||
+    (choice.kept === 'newer' && choice.pageText !== page[part])
+    ? 'both'
+    : choice.kept;
+};
+
+/** Stands in for the choice while the newer text could not be read. */
+export const NewerVersionUnavailable = ({
+  onLoad,
+}: {
+  readonly onLoad: () => void;
+}) => (
+  <DayRow title="Newer version">
+    <p className="text-pretty text-ink-muted">
+      This day was changed somewhere else, but the newer text could not be
+      loaded.
+    </p>
+    <Button className="mt-4" onClick={onLoad} variant="quiet">
+      Load the newer version
+    </Button>
+  </DayRow>
+);
+
 export const NewerVersion = ({
   page,
   newer,
@@ -116,7 +153,12 @@ export const NewerVersion = ({
   readonly newer: EntryDraft;
   readonly onKeep: (draft: EntryDraft) => void;
 }) => {
-  const [kept, setKept] = useState<Partial<Record<DraftPart, KeptVersion>>>({});
+  const [chosen, setChosen] = useState<Partial<Record<DraftPart, Choice>>>({});
+  const kept: Partial<Record<DraftPart, KeptVersion>> = {
+    journalMarkdown: standingChoice(chosen, page, 'journalMarkdown'),
+    scriptureMarkdown: standingChoice(chosen, page, 'scriptureMarkdown'),
+    scriptureReference: standingChoice(chosen, page, 'scriptureReference'),
+  };
   return (
     <DayRow title="Newer version">
       <p className="text-pretty text-ink-muted">
@@ -129,7 +171,10 @@ export const NewerVersion = ({
           kept={kept[part] ?? 'both'}
           key={part}
           onChoose={(choice) =>
-            setKept((current) => ({ ...current, [part]: choice }))
+            setChosen((current) => ({
+              ...current,
+              [part]: { kept: choice, pageText: page[part] },
+            }))
           }
           part={part}
           text={newer[part]}

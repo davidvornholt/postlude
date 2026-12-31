@@ -131,18 +131,55 @@ test('a newer text that could not be read is asked for again, and can replace th
   await editAndLeave(page, 'Evening journal', fromDesk);
   const load = page.getByRole('button', { name: 'Load the newer version' });
   await expect(load).toBeVisible();
-  await expect(newerVersion(page)).toHaveCount(0);
+  await expect(keep(page)).toHaveCount(0);
   await scan(page);
   failing = false;
   await load.click();
 
-  await newerVersion(page).getByText('Newer', { exact: true }).click();
+  const newer = newerVersion(page).getByText('Newer', { exact: true });
+  const checked = (name: string) =>
+    newerVersion(page).getByRole('radio', { name, exact: true, checked: true });
+  await newer.click();
+  await expect(checked('Newer')).toHaveCount(1);
+  // Words written after the choice were never given up.
+  await addParagraph(page, 'One more thing.');
+  await expect(checked('Keep both')).toHaveCount(1);
+  await newer.click();
   await keep(page).click();
   await expect(paragraphs(page)).toHaveText([fromPhone]);
   await expect(allSaved(page)).toBeVisible();
   await page.reload();
   await expect(paragraphs(page)).toHaveText([fromPhone]);
 });
+
+/** Holds back the page's reads until they are released. */
+const holdReads = async (page: playwright.Page) => {
+  const held: Array<playwright.Route> = [];
+  let holding = true;
+  await page.route('**/_serverFn/**', (route) => {
+    if (holding && route.request().method() === 'GET') {
+      held.push(route);
+      return;
+    }
+    return route.fallback();
+  });
+  return {
+    count: () => held.length,
+    release: async () => {
+      holding = false;
+      await Promise.all(held.map((route) => route.fallback()));
+    },
+  };
+};
+
+/** The computer sleeps: no event, only a gap in the page's time. */
+const sleep = (page: playwright.Page) =>
+  page.clock.pauseAt(new Date(Date.now() + 8 * 60 * 60 * 1000));
+
+const longWaitMs = 5000;
+
+const writeAnyway = (page: playwright.Page) =>
+  page.getByRole('button', { name: 'Write without waiting' });
 
 test('a page that slept shows the newer text before it can be written on', async ({
   page,
@@ -159,26 +196,19 @@ test('a page that slept shows the newer text before it can be written on', async
 
   const evening = field(page, 'Evening journal');
   await evening.focus();
-  // The page's reads wait, so that the time before the answer can be seen.
-  const held: Array<playwright.Route> = [];
-  let holding = true;
-  await page.route('**/_serverFn/**', (route) => {
-    if (holding && route.request().method() === 'GET') {
-      held.push(route);
-      return;
-    }
-    return route.fallback();
-  });
-  // The computer sleeps: no event, only a gap in the page's time.
-  await page.clock.pauseAt(new Date(Date.now() + 8 * 60 * 60 * 1000));
-  await expect.poll(() => held.length).toBeGreaterThan(0);
+  const reads = await holdReads(page);
+  await sleep(page);
+  await expect.poll(reads.count).toBeGreaterThan(0);
   await expect(evening).not.toBeEditable();
   await page.keyboard.type('Too early.');
   await expect(evening).toHaveText('');
   await expect(evening).toBeFocused();
+  // A slow answer still comes before the writing.
+  await page.clock.runFor(longWaitMs);
+  await expect(writeAnyway(page)).toBeVisible();
+  await expect(evening).not.toBeEditable();
 
-  holding = false;
-  await Promise.all(held.map((route) => route.fallback()));
+  await reads.release();
   await expect(evening).toHaveText(fromPhone);
   await expect(evening).toBeEditable();
   await page.clock.resume();
@@ -189,4 +219,35 @@ test('a page that slept shows the newer text before it can be written on', async
   await expect(allSaved(page)).toBeVisible();
   await expect(evening).toHaveText(`${fromPhone} And on.`);
   await scan(page);
+});
+
+test('a writer who does not wait for the newer text keeps their words beside it', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const date = runDayOf('2018-04-01', testInfo);
+  await signIn(page);
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDay(page, date);
+  await onAnotherDevice(browser, date, (phone) =>
+    editAndLeave(phone, 'Evening journal', fromPhone),
+  );
+  const reads = await holdReads(page);
+  await sleep(page);
+  await expect.poll(reads.count).toBeGreaterThan(0);
+  await page.clock.runFor(longWaitMs);
+  await writeAnyway(page).click();
+  await page.clock.resume();
+
+  const evening = field(page, 'Evening journal');
+  await expect(evening).toBeFocused();
+  await expect(evening).toBeEditable();
+  await page.keyboard.type(fromDesk);
+  await reads.release();
+  await expect(newerVersion(page)).toContainText(fromPhone);
+  await expect(evening).toHaveText(fromDesk);
+  await keep(page).click();
+  await expect(paragraphs(page)).toHaveText([fromPhone, fromDesk]);
+  await expect(allSaved(page)).toBeVisible();
 });

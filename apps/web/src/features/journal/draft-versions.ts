@@ -34,49 +34,69 @@ export const differingParts = (
 const blockGap = /\n{2,}/u;
 const codeFence = /^\s*(?:```|~~~)/mu;
 
-const insideWord = /^[\p{L}\p{N}]/u;
-
-/** Whether `longer` is `text`, or `text` with more written after it. */
-const goesOnFrom = (longer: string, text: string): boolean =>
-  longer.startsWith(text) &&
-  (text === '' || !insideWord.test(longer.slice(text.length)));
+const sentenceEnd = /[.!?…]["'”’»“‘)\]*_]*$/u;
 
 /**
- * The page's blocks that the newer text doesn't hold, each repeat counted. A
- * block the newer text only wrote on in is held by it.
+ * Whether `longer` holds all of `text` and only goes on after it. Text that
+ * breaks off mid-sentence may mean something else once more follows, as "I
+ * can" does in "I can't", so it only counts when its line ends there.
  */
-const blocksOnlyIn = (page: string, newer: string): string => {
-  // A blank line inside a code block separates nothing.
-  if (codeFence.test(page) || codeFence.test(newer)) {
-    return page;
+const goesOnFrom = (longer: string, text: string): boolean => {
+  if (text === '' || !longer.startsWith(text)) {
+    return false;
   }
-  const held = newer.split(blockGap);
-  return page
-    .split(blockGap)
-    .filter((block) => {
-      const position = held.findIndex((other) => goesOnFrom(other, block));
-      if (position === -1) {
-        return true;
-      }
-      held.splice(position, 1);
-      return false;
-    })
-    .join('\n\n');
+  const rest = longer.slice(text.length);
+  return (
+    rest === '' ||
+    rest.startsWith('\n') ||
+    (sentenceEnd.test(text) && rest.startsWith(' '))
+  );
 };
 
 /**
- * The newer text, followed by what only the page has. When one of them just
- * goes on from the other, the longer one already is both.
+ * The newer text, followed by the page's blocks that it doesn't hold, each
+ * repeat counted. Of a block that only one version wrote on in, the longer
+ * form is kept in the newer text's place.
  */
+const joinedBlocks = (page: string, newer: string): string => {
+  const joined = newer.split(blockGap);
+  const unmatched = new Set(joined.keys());
+  const match = (fits: (block: string) => boolean): number | undefined => {
+    const position = [...unmatched].find((index) => fits(joined[index]));
+    if (position !== undefined) {
+      unmatched.delete(position);
+    }
+    return position;
+  };
+  const added = page
+    .split(blockGap)
+    .filter((block) => match((other) => other === block) === undefined)
+    .filter((block) => {
+      const position = match(
+        (other) => goesOnFrom(other, block) || goesOnFrom(block, other),
+      );
+      if (position === undefined) {
+        return true;
+      }
+      if (block.length > joined[position].length) {
+        joined[position] = block;
+      }
+      return false;
+    });
+  return [...joined, ...added].filter((block) => block !== '').join('\n\n');
+};
+
 const bothProse = (page: string, newer: string): string => {
-  if (goesOnFrom(page, newer)) {
+  if (newer === '' || goesOnFrom(page, newer)) {
     return page;
   }
-  if (goesOnFrom(newer, page)) {
+  if (page === '' || goesOnFrom(newer, page)) {
     return newer;
   }
-  const added = blocksOnlyIn(page, newer);
-  return added === '' ? newer : `${newer}\n\n${added}`;
+  // A blank line inside a code block separates nothing.
+  return codeFence.test(page) || codeFence.test(newer)
+    ? `${newer}\n\n${page}`
+    : joinedBlocks(page, newer);
 };
 
 /** The morning's line holds one passage or topic, so two are kept as a topic. */

@@ -34,6 +34,9 @@ const slowSaveMs = 4000;
 /** Long enough that a usual check on returning to the page changes nothing. */
 const slowCheckMs = 400;
 
+/** Past this, the writer is offered to write without waiting. */
+const longCheckMs = 3000;
+
 /** Whether something has been going on for longer than it should take. */
 const useSlow = (active: boolean, afterMs: number): boolean => {
   const [slow, setSlow] = useState(false);
@@ -56,22 +59,14 @@ type SaveStatusProps = {
   readonly onRetry: () => void;
   /** Typing is held back while the page asks for newer text. */
   readonly checking?: boolean;
-  /** Given when the text that refused a save could not be read: asks again. */
-  readonly onLoadNewer?: (() => void) | undefined;
+  /** Lets the writer write before the check is done. */
+  readonly onStopChecking?: () => void;
 };
 
 const failureAction = (
   failure: AutosaveFailure | undefined,
   onRetry: () => void,
-  onLoadNewer: (() => void) | undefined,
 ) => {
-  if (failure?.kind === 'conflict' && onLoadNewer !== undefined) {
-    return (
-      <Button variant="quiet" onClick={onLoadNewer} type="button">
-        Load the newer version
-      </Button>
-    );
-  }
   if (failure?.kind === 'authentication') {
     return (
       <ActionAnchor variant="quiet" href="/login">
@@ -91,10 +86,11 @@ export const SaveStatusLine = ({
   failure,
   onRetry,
   checking = false,
-  onLoadNewer,
+  onStopChecking,
 }: SaveStatusProps) => {
   const slowSave = useSlow(status === 'saving', slowSaveMs);
   const slowCheck = useSlow(checking, slowCheckMs);
+  const longCheck = useSlow(checking, longCheckMs);
   if (status === 'failed') {
     return (
       <p
@@ -104,7 +100,7 @@ export const SaveStatusLine = ({
         <span aria-live="polite" className="text-critical">
           {failure?.message ?? 'This entry could not be saved.'}
         </span>
-        {failureAction(failure, onRetry, onLoadNewer)}
+        {failureAction(failure, onRetry)}
       </p>
     );
   }
@@ -119,12 +115,20 @@ export const SaveStatusLine = ({
     <p
       className={[
         eyebrowClass,
+        'flex items-baseline gap-4',
         slowSave || slowCheck ? 'text-ink' : 'text-ink-faint',
       ].join(' ')}
       data-save-status={status}
     >
       <span aria-hidden="true">{wording}</span>
-      <span className="sr-only">{assistiveWording[status]}</span>
+      <span className="sr-only">
+        {slowCheck ? 'Checking for newer text' : assistiveWording[status]}
+      </span>
+      {longCheck && onStopChecking !== undefined ? (
+        <Button variant="quiet" onClick={onStopChecking} type="button">
+          Write without waiting
+        </Button>
+      ) : null}
     </p>
   );
 };

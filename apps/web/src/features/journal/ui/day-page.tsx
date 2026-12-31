@@ -42,7 +42,7 @@ import { FoldedWords } from './day-row.tsx';
 import { EntryCounts } from './entry-counts.tsx';
 import { EveningClosing, EveningRatings } from './evening-flow.tsx';
 import { type EditorFocus, MarkdownEditor } from './markdown-editor.tsx';
-import { NewerVersion } from './newer-version.tsx';
+import { NewerVersion, NewerVersionUnavailable } from './newer-version.tsx';
 import { OnThisDay } from './on-this-day.tsx';
 import { SaveStatusLine } from './save-status.tsx';
 import { ScriptureRegister } from './scripture-register.tsx';
@@ -179,6 +179,7 @@ const EveningWriting = ({
   editorRef,
   fold,
   light,
+  onStopChecking,
   words,
 }: {
   readonly autosave: Autosave;
@@ -186,6 +187,7 @@ const EveningWriting = ({
   /** How a closed day's row is folded; undefined on a day that is open. */
   readonly fold: RowFoldState;
   readonly light: WindowLight;
+  readonly onStopChecking: () => void;
   readonly words: number;
 }) => {
   const { journalMarkdown } = autosave.draft;
@@ -237,10 +239,8 @@ const EveningWriting = ({
         <SaveStatusLine
           checking={autosave.server.checking}
           failure={autosave.failure}
-          onLoadNewer={
-            autosave.server.unavailable ? autosave.server.retry : undefined
-          }
           onRetry={autosave.flush}
+          onStopChecking={onStopChecking}
           status={autosave.status}
         />
       </div>
@@ -250,13 +250,18 @@ const EveningWriting = ({
 
 /** What to keep of a refused draft and the newer text, once that is known. */
 const RefusedWriting = ({
-  autosave: { draft, newer, resolve },
+  autosave: { draft, newer, resolve, server },
   onKept,
 }: {
   readonly autosave: Autosave;
   readonly onKept: () => void;
-}) =>
-  newer === undefined ? null : (
+}) => {
+  if (newer === undefined) {
+    return server.unavailable ? (
+      <NewerVersionUnavailable onLoad={server.retry} />
+    ) : null;
+  }
+  return (
     <NewerVersion
       key={newer.baseRevision}
       newer={newer}
@@ -267,6 +272,7 @@ const RefusedWriting = ({
       page={draft}
     />
   );
+};
 
 const useEntryAutosave = (
   entry: JournalEntry,
@@ -389,6 +395,10 @@ const DayBody = ({
           editorRef={eveningEditorRef}
           fold={folds.foldOf('evening')}
           light={light}
+          onStopChecking={() => {
+            autosave.server.stopChecking();
+            toWriting();
+          }}
           words={journalWords}
         />
 
