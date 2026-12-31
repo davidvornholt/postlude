@@ -53,37 +53,62 @@ const goesOnFrom = (longer: string, text: string): boolean => {
   );
 };
 
-/**
- * The newer text, followed by the page's blocks that it doesn't hold, each
- * repeat counted. Of a block that only one version wrote on in, the longer
- * form is kept in the newer text's place.
- */
-const joinedBlocks = (page: string, newer: string): string => {
-  const joined = newer.split(blockGap);
-  const unmatched = new Set(joined.keys());
-  const match = (fits: (block: string) => boolean): number | undefined => {
-    const position = [...unmatched].find((index) => fits(joined[index]));
-    if (position !== undefined) {
-      unmatched.delete(position);
-    }
-    return position;
-  };
-  const added = page
-    .split(blockGap)
-    .filter((block) => match((other) => other === block) === undefined)
-    .filter((block) => {
-      const position = match(
-        (other) => goesOnFrom(other, block) || goesOnFrom(block, other),
+/** How much text two blocks share when they are one block, written on in one version at most. */
+const sharedLength = (a: string, b: string): number =>
+  a === b || goesOnFrom(a, b) || goesOnFrom(b, a)
+    ? Math.min(a.length, b.length)
+    : 0;
+
+/** At [i][j], the most text the page from block i on and the newer text from block j on can share. */
+const mostShared = (
+  page: ReadonlyArray<string>,
+  newer: ReadonlyArray<string>,
+): ReadonlyArray<ReadonlyArray<number>> => {
+  const most = Array.from({ length: page.length + 1 }, () =>
+    new Array<number>(newer.length + 1).fill(0),
+  );
+  for (let i = page.length - 1; i >= 0; i -= 1) {
+    for (let j = newer.length - 1; j >= 0; j -= 1) {
+      const shared = sharedLength(page[i], newer[j]);
+      most[i][j] = Math.max(
+        most[i + 1][j],
+        most[i][j + 1],
+        shared === 0 ? 0 : shared + most[i + 1][j + 1],
       );
-      if (position === undefined) {
-        return true;
-      }
-      if (block.length > joined[position].length) {
-        joined[position] = block;
-      }
-      return false;
-    });
-  return [...joined, ...added].filter((block) => block !== '').join('\n\n');
+    }
+  }
+  return most;
+};
+
+/**
+ * Every block of both versions, each version in its own order, so an answer
+ * stays under its question. What both share stands once. Between that comes
+ * first what only the newer text has, then what only the page has. The blocks
+ * to share are chosen so that the most text is shared.
+ */
+const joinedBlocks = (
+  page: ReadonlyArray<string>,
+  newer: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
+  const most = mostShared(page, newer);
+  const joined: Array<string> = [];
+  let i = 0;
+  let j = 0;
+  while (i < page.length && j < newer.length) {
+    const shared = sharedLength(page[i], newer[j]);
+    if (shared > 0 && most[i][j] === shared + most[i + 1][j + 1]) {
+      joined.push(page[i].length > newer[j].length ? page[i] : newer[j]);
+      i += 1;
+      j += 1;
+    } else if (most[i][j] === most[i][j + 1]) {
+      joined.push(newer[j]);
+      j += 1;
+    } else {
+      joined.push(page[i]);
+      i += 1;
+    }
+  }
+  return [...joined, ...newer.slice(j), ...page.slice(i)];
 };
 
 const bothProse = (page: string, newer: string): string => {
@@ -96,7 +121,7 @@ const bothProse = (page: string, newer: string): string => {
   // A blank line inside a code block separates nothing.
   return codeFence.test(page) || codeFence.test(newer)
     ? `${newer}\n\n${page}`
-    : joinedBlocks(page, newer);
+    : joinedBlocks(page.split(blockGap), newer.split(blockGap)).join('\n\n');
 };
 
 /** The morning's line holds one passage or topic, so two are kept as a topic. */
@@ -120,7 +145,6 @@ const keptPart = (
     : bothProse(page, newer);
 };
 
-/** The draft with the writer's choice for each differing part, on the newer revision. */
 export const keepVersions = (
   page: EntryDraft,
   newer: EntryDraft,

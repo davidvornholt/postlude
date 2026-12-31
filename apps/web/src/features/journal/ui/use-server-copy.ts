@@ -11,20 +11,22 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type ConfirmedDraft, saveStatus } from '../autosave.ts';
+import {
+  type AutosaveFailure,
+  type ConfirmedDraft,
+  saveStatus,
+} from '../autosave.ts';
 import type { AutosaveCoordinator } from '../autosave-coordinator.ts';
+import { autosaveFailureOf } from '../autosave-error.ts';
 import { subscribeToJournal } from '../browser-journal-events.ts';
 
 export type ServerCopy = {
-  /** Typing is held back until the page knows the server's current text. */
   readonly checking: boolean;
-  /** The same as `checking`, right from the event that began it. */
+  /** The same as `checking`, but right from the event that began it. */
   readonly isChecking: () => boolean;
-  /** Lets the writer write before the answer is there. */
   readonly stopChecking: () => void;
-  /** The newer text a refused save needs could not be read. */
-  readonly unavailable: boolean;
-  /** Asks for the newer text again. */
+  /** Why the newer text a refused save needs could not be read. */
+  readonly unavailable: AutosaveFailure['kind'] | undefined;
   readonly retry: () => void;
 };
 
@@ -54,7 +56,7 @@ export const useServerCopy = ({
   readonly wanted: boolean;
 }): ServerCopy => {
   const { begin, checking, end, isChecking } = useCheck();
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState<ServerCopy['unavailable']>();
 
   useEffect(() => {
     if (coordinator === undefined) {
@@ -89,13 +91,13 @@ export const useServerCopy = ({
   }, [begin, coordinator, end, read]);
 
   const fetchNewer = useCallback(() => {
-    setUnavailable(false);
+    setUnavailable(undefined);
     read().then(
       (current) => {
         coordinator?.receive(current);
-        setUnavailable(true);
+        setUnavailable('network');
       },
-      () => setUnavailable(true),
+      (error) => setUnavailable(autosaveFailureOf(error).kind),
     );
   }, [coordinator, read]);
 
@@ -110,6 +112,6 @@ export const useServerCopy = ({
     isChecking,
     retry: fetchNewer,
     stopChecking: end,
-    unavailable: wanted && unavailable,
+    unavailable: wanted ? unavailable : undefined,
   };
 };

@@ -17,6 +17,7 @@ import {
   allSaved,
   editAndLeave,
   field,
+  opacityOf,
   openDay,
   saveLine,
 } from './writing-pages.ts';
@@ -115,7 +116,7 @@ test('a newer text that could not be read is asked for again, and can replace th
   browser,
 }, testInfo) => {
   const date = runDayOf('2018-02-01', testInfo);
-  await signIn(page);
+  const session = await signIn(page);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await openDay(page, date);
   await onAnotherDevice(browser, date, (phone) =>
@@ -134,7 +135,14 @@ test('a newer text that could not be read is asked for again, and can replace th
   await expect(keep(page)).toHaveCount(0);
   await scan(page);
   failing = false;
+  await session.end();
   await load.click();
+  await expect(
+    newerVersion(page).getByRole('link', { name: 'Sign in again' }),
+  ).toBeVisible();
+  await signIn(page);
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.reload();
 
   const newer = newerVersion(page).getByText('Newer', { exact: true });
   const checked = (name: string) =>
@@ -196,6 +204,9 @@ test('a page that slept shows the newer text before it can be written on', async
 
   const evening = field(page, 'Evening journal');
   await evening.focus();
+  // Written and taken back, so the page has receded and nothing is unsaved.
+  await page.keyboard.type('a');
+  await page.keyboard.press('Backspace');
   const reads = await holdReads(page);
   await sleep(page);
   await expect.poll(reads.count).toBeGreaterThan(0);
@@ -206,6 +217,7 @@ test('a page that slept shows the newer text before it can be written on', async
   // A slow answer still comes before the writing.
   await page.clock.runFor(longWaitMs);
   await expect(writeAnyway(page)).toBeVisible();
+  await expect.poll(() => opacityOf(writeAnyway(page))).toBe(1);
   await expect(evening).not.toBeEditable();
 
   await reads.release();
@@ -249,5 +261,52 @@ test('a writer who does not wait for the newer text keeps their words beside it'
   await expect(evening).toHaveText(fromDesk);
   await keep(page).click();
   await expect(paragraphs(page)).toHaveText([fromPhone, fromDesk]);
+  await expect(allSaved(page)).toBeVisible();
+});
+
+test('an image that uploads while newer text arrives still gets in', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const date = runDayOf('2018-05-01', testInfo);
+  await signIn(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDay(page, date);
+  await editAndLeave(page, 'Evening journal', start);
+  await expect(allSaved(page)).toBeVisible();
+  // The suite has no image store, so the upload waits for the test's answer.
+  const uploads: Array<playwright.Route> = [];
+  await page.route('**/api/journal-images/', (route) => {
+    uploads.push(route);
+  });
+  await field(page, 'Evening journal').click();
+  await page
+    .getByRole('toolbar', { name: 'Formatting Evening journal' })
+    .getByRole('button', { name: 'Add image', exact: true })
+    .click();
+  const form = page.getByRole('form', { name: 'Add image to Evening journal' });
+  await form.getByLabel('Image file').setInputFiles({
+    name: 'lake.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('made up'),
+  });
+  await form.getByRole('button', { name: 'Insert image' }).click();
+  await expect.poll(() => uploads.length).toBe(1);
+
+  await onAnotherDevice(browser, date, (phone) =>
+    editAndLeave(phone, 'Evening journal', fromPhone),
+  );
+  await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')));
+  await expect(paragraphs(page).first()).toContainText(fromPhone);
+  await uploads[0]?.fulfill({
+    json: {
+      src: '/api/journal-images/12345678-1234-4234-8234-123456789abc.png',
+    },
+  });
+  await expect(form).toHaveCount(0);
+  await expect(
+    field(page, 'Evening journal').locator('img[src*="journal-images"]'),
+  ).toHaveCount(1);
+  await expect(paragraphs(page).first()).toContainText(fromPhone);
   await expect(allSaved(page)).toBeVisible();
 });

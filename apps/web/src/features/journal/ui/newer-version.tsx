@@ -1,17 +1,12 @@
 /**
- * The way on after a save was refused because the day was changed somewhere
- * else: the newer text of each part that differs, and what to keep of it.
- *
- * The page's own text is in the editors above and stays editable, so it isn't
- * repeated here. Every choice starts on keeping both, and the page saves again
- * only once the writer has pressed the button. The row stands below the
- * writing, so nothing being typed moves when it appears, and outside it, so a
- * folded evening doesn't hide it.
+ * What stands under the writing while the page's text and the server's may
+ * differ. It never moves what is being typed there, and a folded evening
+ * doesn't hide it.
  */
 
 import { useId, useState } from 'react';
 
-import { Button } from '#/shared/ui/action.tsx';
+import { ActionAnchor, Button } from '#/shared/ui/action.tsx';
 import { focusRingClass } from '#/shared/ui/design-classes.ts';
 import {
   SegmentedTrack,
@@ -27,6 +22,7 @@ import { journalLanguage } from '../journal-language.ts';
 import type { EntryDraft } from '../schemas/entry.ts';
 import { DayRow } from './day-row.tsx';
 import { ReadOnlyMarkdown } from './read-only-markdown.tsx';
+import { useSlow } from './use-slow.ts';
 
 const partNames: Readonly<Record<DraftPart, string>> = {
   journalMarkdown: 'Evening',
@@ -128,19 +124,51 @@ const standingChoice = (
 /** Stands in for the choice while the newer text could not be read. */
 export const NewerVersionUnavailable = ({
   onLoad,
+  signedOut,
 }: {
   readonly onLoad: () => void;
+  readonly signedOut: boolean;
 }) => (
   <DayRow title="Newer version">
-    <p className="text-pretty text-ink-muted">
-      This day was changed somewhere else, but the newer text could not be
-      loaded.
+    <p className="mb-4 text-pretty text-ink-muted">
+      {signedOut
+        ? 'Your sign-in ended before the newer text could be loaded. Your words are kept in this tab.'
+        : 'This day was changed somewhere else, but the newer text could not be loaded.'}
     </p>
-    <Button className="mt-4" onClick={onLoad} variant="quiet">
-      Load the newer version
-    </Button>
+    {signedOut ? (
+      <ActionAnchor href="/login" variant="quiet">
+        Sign in again
+      </ActionAnchor>
+    ) : (
+      <Button onClick={onLoad} variant="quiet">
+        Load the newer version
+      </Button>
+    )}
   </DayRow>
 );
+
+/** A usual check is over long before this. */
+const longCheckMs = 3000;
+
+/** The way out of a check that holds typing back for long. */
+export const LongCheck = ({
+  checking,
+  onStop,
+}: {
+  readonly checking: boolean;
+  readonly onStop: () => void;
+}) =>
+  useSlow(checking, longCheckMs) ? (
+    <DayRow title="Newer version">
+      <p className="mb-4 text-pretty text-ink-muted">
+        The page is still checking whether this day was changed somewhere else.
+        You can write once it knows.
+      </p>
+      <Button onClick={onStop} variant="quiet">
+        Write without waiting
+      </Button>
+    </DayRow>
+  ) : null;
 
 export const NewerVersion = ({
   page,
@@ -163,8 +191,8 @@ export const NewerVersion = ({
     <DayRow title="Newer version">
       <p className="text-pretty text-ink-muted">
         Below is the newer text of each part that differs from this page. Choose
-        what to keep, and the page saves again. Keeping both puts what only this
-        page has after the newer text.
+        what to keep, and the page saves again. Keeping both leaves out nothing,
+        and puts the newer text first where the two differ.
       </p>
       {differingParts(page, newer).map((part) => (
         <PartChoice

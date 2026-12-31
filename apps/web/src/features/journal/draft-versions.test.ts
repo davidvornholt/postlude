@@ -52,10 +52,23 @@ it('does not repeat a paragraph that only one version wrote on in', () => {
   expect(bothEvenings('Shared. Desk.\n\nEnd.', 'Shared.\n\nPhone.')).toBe(
     'Shared. Desk.\n\nPhone.\n\nEnd.',
   );
-  // The same paragraph is found before one that goes on from it.
-  expect(bothEvenings('A.\n\nA. B.', 'A. B.\n\nA.\n\nC.')).toBe(
-    'A. B.\n\nA.\n\nC.',
+});
+
+it('keeps each answer under its question', () => {
+  const answers = (anna: string, ben: string) =>
+    `### Did I call Anna?\n\n${anna}\n\n### Did I call Ben?\n\n${ben}`;
+  expect(bothEvenings(answers('Yes.', 'No.'), answers('No.', 'Yes.'))).toBe(
+    answers('No.\n\nYes.', 'Yes.\n\nNo.'),
   );
+});
+
+it('puts what only this page has where it was written', () => {
+  expect(
+    bothEvenings(
+      'Morning.\n\nDesk.\n\nEvening.',
+      'Morning.\n\nPhone.\n\nEvening.\n\nNight.',
+    ),
+  ).toBe('Morning.\n\nPhone.\n\nDesk.\n\nEvening.\n\nNight.');
 });
 
 it('keeps a statement that only begins like another one', () => {

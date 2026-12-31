@@ -42,7 +42,11 @@ import { FoldedWords } from './day-row.tsx';
 import { EntryCounts } from './entry-counts.tsx';
 import { EveningClosing, EveningRatings } from './evening-flow.tsx';
 import { type EditorFocus, MarkdownEditor } from './markdown-editor.tsx';
-import { NewerVersion, NewerVersionUnavailable } from './newer-version.tsx';
+import {
+  LongCheck,
+  NewerVersion,
+  NewerVersionUnavailable,
+} from './newer-version.tsx';
 import { OnThisDay } from './on-this-day.tsx';
 import { SaveStatusLine } from './save-status.tsx';
 import { ScriptureRegister } from './scripture-register.tsx';
@@ -179,7 +183,6 @@ const EveningWriting = ({
   editorRef,
   fold,
   light,
-  onStopChecking,
   words,
 }: {
   readonly autosave: Autosave;
@@ -187,7 +190,6 @@ const EveningWriting = ({
   /** How a closed day's row is folded; undefined on a day that is open. */
   readonly fold: RowFoldState;
   readonly light: WindowLight;
-  readonly onStopChecking: () => void;
   readonly words: number;
 }) => {
   const { journalMarkdown } = autosave.draft;
@@ -240,7 +242,6 @@ const EveningWriting = ({
           checking={autosave.server.checking}
           failure={autosave.failure}
           onRetry={autosave.flush}
-          onStopChecking={onStopChecking}
           status={autosave.status}
         />
       </div>
@@ -248,18 +249,29 @@ const EveningWriting = ({
   );
 };
 
-/** What to keep of a refused draft and the newer text, once that is known. */
-const RefusedWriting = ({
+const NewerVersionRow = ({
   autosave: { draft, newer, resolve, server },
-  onKept,
+  onGoOn,
 }: {
   readonly autosave: Autosave;
-  readonly onKept: () => void;
+  /** Takes the writer back to the writing. */
+  readonly onGoOn: () => void;
 }) => {
   if (newer === undefined) {
-    return server.unavailable ? (
-      <NewerVersionUnavailable onLoad={server.retry} />
-    ) : null;
+    return server.unavailable === undefined ? (
+      <LongCheck
+        checking={server.checking}
+        onStop={() => {
+          server.stopChecking();
+          onGoOn();
+        }}
+      />
+    ) : (
+      <NewerVersionUnavailable
+        onLoad={server.retry}
+        signedOut={server.unavailable === 'authentication'}
+      />
+    );
   }
   return (
     <NewerVersion
@@ -267,7 +279,7 @@ const RefusedWriting = ({
       newer={newer}
       onKeep={(kept) => {
         resolve(kept);
-        onKept();
+        onGoOn();
       }}
       page={draft}
     />
@@ -395,14 +407,10 @@ const DayBody = ({
           editorRef={eveningEditorRef}
           fold={folds.foldOf('evening')}
           light={light}
-          onStopChecking={() => {
-            autosave.server.stopChecking();
-            toWriting();
-          }}
           words={journalWords}
         />
 
-        <RefusedWriting autosave={autosave} onKept={toWriting} />
+        <NewerVersionRow autosave={autosave} onGoOn={toWriting} />
 
         {evening === undefined ? null : (
           <EveningClosing

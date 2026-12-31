@@ -65,7 +65,11 @@ export const useImageUpload = (editor: Editor, label: string) => {
       .setMeta(passesWritingLock, true)
       .focus()
       .command(({ tr }) => {
-        tr.setSelection(selection);
+        // Newer text from the server replaces the document, and the insertion
+        // point with it. The caret stands in for it then.
+        if (selection.$from.doc === tr.doc) {
+          tr.setSelection(selection);
+        }
         return true;
       })
       .setImage({ src: result.src, alt: description.trim() })
