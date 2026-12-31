@@ -58,6 +58,7 @@ const today = await renderInRouter(
     entry={emptyDay}
     evening={emptyEvening(emptyDay.date)}
     eveningActions={unansweredEveningActions}
+    readEntry={neverSaves}
     save={neverSaves}
     today={emptyDay.date}
     week={emptyWeek}

@@ -23,11 +23,14 @@ import {
   loadAfterConfirmedRevision,
   loadClassifiedAfterConfirmedRevision,
 } from '../confirmed-revision-loader.ts';
+import { rejectFailedResponse } from '../evening-failure.ts';
 import { type JournalDate, journalDateAt } from '../journal-day.ts';
 import { decodeSaveConfirmation } from '../save-confirmation.ts';
 import {
   type EntryDraft,
   EntryDraftSchema,
+  emptyJournalEntry,
+  type JournalEntry,
   type SaveConfirmation,
 } from '../schemas/entry.ts';
 import { EntryRepository } from './entry-repository.ts';
@@ -94,6 +97,30 @@ export const readDatedJournalDay = (input: {
     },
   );
 };
+
+/** One day's entry alone, for a page that is already open on it. */
+export const readEntryFn = createServerFn({ method: 'GET' })
+  .middleware([sessionRequired])
+  .validator((input: unknown) => decodeReadDatedEntryInput(input))
+  .handler(
+    ({ data }): Promise<JournalEntry> =>
+      runJournalEffect(
+        Effect.gen(function* () {
+          const entries = yield* EntryRepository;
+          return (
+            (yield* entries.read(data.date)) ?? emptyJournalEntry(data.date)
+          );
+        }),
+      ),
+  );
+
+const readEntryTimeoutMs = 10_000;
+
+export const readEntry = (date: JournalDate): Promise<JournalEntry> =>
+  readEntryFn({
+    data: { date },
+    signal: AbortSignal.timeout(readEntryTimeoutMs),
+  }).then(rejectFailedResponse);
 
 /**
  * Saves a day and returns the database-issued revision of that write. The

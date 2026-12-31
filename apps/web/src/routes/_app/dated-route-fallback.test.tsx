@@ -30,6 +30,8 @@ if (isFallbackProbeProcess) {
       reads += 1;
       return Promise.reject(new Error('The database is unavailable.'));
     },
+    readEntry: () =>
+      Promise.reject(new Error('This route test does not read.')),
     saveDraft: () =>
       Promise.reject(new Error('This route test does not save.')),
   }));

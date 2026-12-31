@@ -61,6 +61,7 @@ if (isRouteProbeProcess) {
       todayReadCount += 1;
       return Promise.resolve(loadedDay);
     },
+    readEntry: () => Promise.reject(new Error('A route test does not read.')),
     saveDraft: () => Promise.reject(new Error('A route test does not save.')),
   }));
   mock.module('#/features/journal/services/week-fns.ts', () => ({

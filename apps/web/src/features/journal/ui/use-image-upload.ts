@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { uploadJournalImage } from '../upload-image.ts';
 import { useFormattingToolbar } from './formatting-context.ts';
+import { passesWritingLock } from './writing-lock.ts';
 
 export const useImageUpload = (editor: Editor, label: string) => {
   const [open, setOpen] = useState(false);
@@ -61,6 +62,7 @@ export const useImageUpload = (editor: Editor, label: string) => {
     // setEditable is restored after the batch; commands still transact while input is locked.
     const inserted = editor
       .chain()
+      .setMeta(passesWritingLock, true)
       .focus()
       .command(({ tr }) => {
         tr.setSelection(selection);

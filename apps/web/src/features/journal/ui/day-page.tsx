@@ -21,8 +21,9 @@
  * to another day (`week-floor.tsx`, `day-header.tsx`).
  */
 
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import type { Anniversary } from '../anniversary.ts';
+import type { ConfirmedDraft } from '../autosave.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { journalCountLabel } from '../journal-labels.ts';
 import { journalLanguage } from '../journal-language.ts';
@@ -41,6 +42,7 @@ import { FoldedWords } from './day-row.tsx';
 import { EntryCounts } from './entry-counts.tsx';
 import { EveningClosing, EveningRatings } from './evening-flow.tsx';
 import { type EditorFocus, MarkdownEditor } from './markdown-editor.tsx';
+import { NewerVersion } from './newer-version.tsx';
 import { OnThisDay } from './on-this-day.tsx';
 import { SaveStatusLine } from './save-status.tsx';
 import { ScriptureRegister } from './scripture-register.tsx';
@@ -61,6 +63,8 @@ type DayPageProps = {
    * day needs nothing the database needs; the routes hand over the real one.
    */
   readonly save: SaveDraft;
+  /** Reads the day's entry again while the page is open on it. */
+  readonly readEntry: (date: JournalDate) => Promise<JournalEntry>;
   /**
    * The day's ratings, report and agent note, as the server has them, or
    * undefined when they couldn't be read, so the writing still shows.
@@ -90,6 +94,11 @@ const draftOf = (entry: JournalEntry): EntryDraft => ({
   scriptureMarkdown: entry.scriptureMarkdown,
   scriptureReference: scriptureLineOf(entry),
   baseRevision: entry.revision,
+});
+
+const storedOf = (entry: JournalEntry): ConfirmedDraft => ({
+  draft: draftOf(entry),
+  revision: entry.revision,
 });
 
 /** The evening's line: its opening words in the day's ink while it is folded, and how much was written. */
@@ -205,8 +214,10 @@ const EveningWriting = ({
           editor and what stands in for it before it loads both inherit. */}
       <div className={dayInkClass[light]}>
         <MarkdownEditor
+          checking={autosave.server.checking}
           focusHandle={editorRef}
           initialMarkdown={journalMarkdown}
+          isChecking={autosave.server.isChecking}
           label="Evening journal"
           onChange={(markdown) => autosave.edit({ journalMarkdown: markdown })}
           onLeave={autosave.flush}
@@ -224,7 +235,11 @@ const EveningWriting = ({
       >
         <EntryCounts markdown={journalMarkdown} />
         <SaveStatusLine
+          checking={autosave.server.checking}
           failure={autosave.failure}
+          onLoadNewer={
+            autosave.server.unavailable ? autosave.server.retry : undefined
+          }
           onRetry={autosave.flush}
           status={autosave.status}
         />
@@ -233,19 +248,50 @@ const EveningWriting = ({
   );
 };
 
+/** What to keep of a refused draft and the newer text, once that is known. */
+const RefusedWriting = ({
+  autosave: { draft, newer, resolve },
+  onKept,
+}: {
+  readonly autosave: Autosave;
+  readonly onKept: () => void;
+}) =>
+  newer === undefined ? null : (
+    <NewerVersion
+      key={newer.baseRevision}
+      newer={newer}
+      onKeep={(kept) => {
+        resolve(kept);
+        onKept();
+      }}
+      page={draft}
+    />
+  );
+
+const useEntryAutosave = (
+  entry: JournalEntry,
+  save: SaveDraft,
+  readEntry: DayPageProps['readEntry'],
+): Autosave => {
+  const { date } = entry;
+  const readStored = useCallback(
+    () => readEntry(date).then(storedOf),
+    [date, readEntry],
+  );
+  return useAutosave(storedOf(entry), save, readStored);
+};
+
 const DayBody = ({
   entry,
   today,
   save,
+  readEntry,
   evening: eveningView,
   eveningActions,
   anniversaries,
   week,
 }: DayPageProps) => {
-  const autosave = useAutosave(
-    { draft: draftOf(entry), revision: entry.revision },
-    save,
-  );
+  const autosave = useEntryAutosave(entry, save, readEntry);
   const eveningEditorRef = useRef<EditorFocus>(null);
   const { openDay } = useDaySteps(entry.date, today);
   const begun = entry.date <= today;
@@ -317,8 +363,10 @@ const DayBody = ({
         </DayHeader>
 
         <ScriptureRegister
+          checking={autosave.server.checking}
           fold={folds.foldOf('scripture')}
           initialMarkdown={scriptureMarkdown}
+          isChecking={autosave.server.isChecking}
           onLeave={autosave.flush}
           onMarkdownChange={(markdown) =>
             autosave.edit({ scriptureMarkdown: markdown })
@@ -343,6 +391,8 @@ const DayBody = ({
           light={light}
           words={journalWords}
         />
+
+        <RefusedWriting autosave={autosave} onKept={toWriting} />
 
         {evening === undefined ? null : (
           <EveningClosing

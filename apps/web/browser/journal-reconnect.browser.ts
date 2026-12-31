@@ -67,7 +67,8 @@ test('a visible day stops retrying when the session has ended', async ({
       return checks;
     })
     .toBe(1);
-  await page.clock.fastForward('02:00');
+  // Two minutes awake: a jump in time would be a sleep, which reconnects.
+  await page.clock.runFor('02:00');
   await scan(page);
   expect(attempts).toBe(1);
   expect(checks).toBe(1);

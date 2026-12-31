@@ -44,6 +44,7 @@ import {
 import { ImageNodeView } from './image-node-view.tsx';
 import { ImageUploadControl } from './image-upload-control.tsx';
 import { ReadOnlyMarkdown } from './read-only-markdown.tsx';
+import { passesWritingLock, writingLock } from './writing-lock.ts';
 
 /** What the page may ask of an editor from outside it. */
 export type EditorFocus = {
@@ -77,6 +78,10 @@ type MarkdownEditorProps = {
    */
   readonly size: 'entry' | 'notes';
   readonly focusHandle?: Ref<EditorFocus>;
+  /** Typing is held back while the page asks for newer text. */
+  readonly checking: boolean;
+  /** The same as `checking`, right from the event that began it. */
+  readonly isChecking: () => boolean;
 };
 
 /**
@@ -140,12 +145,25 @@ const useFollowedMarkdown = (editor: Editor | null, markdown: string) => {
     editor
       .chain()
       .setMeta('addToHistory', false)
+      .setMeta(passesWritingLock, true)
       .setContent(markdown, {
         contentType: 'markdown',
         emitUpdate: false,
       })
       .run();
   }, [editor, markdown]);
+};
+
+/** Tells assistive technology that typing is held back for the moment. */
+const useCheckingState = (editor: Editor | null, checking: boolean) => {
+  useEffect(() => {
+    if (editor === null || editor.isDestroyed || !checking) {
+      return;
+    }
+    const { dom } = editor.view;
+    dom.setAttribute('aria-readonly', 'true');
+    return () => dom.removeAttribute('aria-readonly');
+  }, [checking, editor]);
 };
 
 /**
@@ -203,6 +221,8 @@ export const MarkdownEditor = ({
   proseClass,
   size,
   focusHandle,
+  checking,
+  isChecking,
 }: MarkdownEditorProps) => {
   const areaClass = [
     proseClass,
@@ -233,6 +253,7 @@ export const MarkdownEditor = ({
             })
           : extension,
       ),
+      writingLock(isChecking),
     ],
     content: initialMarkdown,
     contentType: 'markdown',
@@ -285,6 +306,7 @@ export const MarkdownEditor = ({
   );
 
   useFollowedMarkdown(editor, initialMarkdown);
+  useCheckingState(editor, checking);
 
   const prompt = (
     <WritingPrompt

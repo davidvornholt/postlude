@@ -6,7 +6,8 @@
  * still promise "Autosave on", in the faintest ink, while a draft waits, saves
  * and settles; nothing on it moves while the words are being written. Only a
  * save that is still on its way after a few seconds changes the line, to say
- * so in the full ink, and a save that failed says why and what to do. The
+ * so in the full ink, and so does a check for newer text that holds typing
+ * back noticeably long. A save that failed says why and what to do. The
  * exact state remains available to assistive technology without becoming a
  * live announcement on every pause in writing.
  *
@@ -30,32 +31,47 @@ const assistiveWording: Record<Exclude<SaveStatus, 'failed'>, string> = {
 /** Long enough for a save on a slow connection; past it, the wait is news. */
 const slowSaveMs = 4000;
 
-/** Whether a save has been on its way for longer than a save should take. */
-const useSlowSave = (saving: boolean): boolean => {
+/** Long enough that a usual check on returning to the page changes nothing. */
+const slowCheckMs = 400;
+
+/** Whether something has been going on for longer than it should take. */
+const useSlow = (active: boolean, afterMs: number): boolean => {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (!saving) {
+    if (!active) {
       return;
     }
-    const timer = setTimeout(() => setSlow(true), slowSaveMs);
+    const timer = setTimeout(() => setSlow(true), afterMs);
     return () => {
       clearTimeout(timer);
       setSlow(false);
     };
-  }, [saving]);
-  return saving && slow;
+  }, [active, afterMs]);
+  return active && slow;
 };
 
 type SaveStatusProps = {
   readonly status: SaveStatus;
   readonly failure: AutosaveFailure | undefined;
   readonly onRetry: () => void;
+  /** Typing is held back while the page asks for newer text. */
+  readonly checking?: boolean;
+  /** Given when the text that refused a save could not be read: asks again. */
+  readonly onLoadNewer?: (() => void) | undefined;
 };
 
 const failureAction = (
   failure: AutosaveFailure | undefined,
   onRetry: () => void,
+  onLoadNewer: (() => void) | undefined,
 ) => {
+  if (failure?.kind === 'conflict' && onLoadNewer !== undefined) {
+    return (
+      <Button variant="quiet" onClick={onLoadNewer} type="button">
+        Load the newer version
+      </Button>
+    );
+  }
   if (failure?.kind === 'authentication') {
     return (
       <ActionAnchor variant="quiet" href="/login">
@@ -74,8 +90,11 @@ export const SaveStatusLine = ({
   status,
   failure,
   onRetry,
+  checking = false,
+  onLoadNewer,
 }: SaveStatusProps) => {
-  const slow = useSlowSave(status === 'saving');
+  const slowSave = useSlow(status === 'saving', slowSaveMs);
+  const slowCheck = useSlow(checking, slowCheckMs);
   if (status === 'failed') {
     return (
       <p
@@ -85,17 +104,26 @@ export const SaveStatusLine = ({
         <span aria-live="polite" className="text-critical">
           {failure?.message ?? 'This entry could not be saved.'}
         </span>
-        {failureAction(failure, onRetry)}
+        {failureAction(failure, onRetry, onLoadNewer)}
       </p>
     );
   }
 
+  let wording = 'Autosave on';
+  if (slowCheck) {
+    wording = 'Checking for newer text …';
+  } else if (slowSave) {
+    wording = 'Still saving …';
+  }
   return (
     <p
-      className={[eyebrowClass, slow ? 'text-ink' : 'text-ink-faint'].join(' ')}
+      className={[
+        eyebrowClass,
+        slowSave || slowCheck ? 'text-ink' : 'text-ink-faint',
+      ].join(' ')}
       data-save-status={status}
     >
-      <span aria-hidden="true">{slow ? 'Still saving …' : 'Autosave on'}</span>
+      <span aria-hidden="true">{wording}</span>
       <span className="sr-only">{assistiveWording[status]}</span>
     </p>
   );
