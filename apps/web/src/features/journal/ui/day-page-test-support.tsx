@@ -46,6 +46,7 @@ export const renderDayWith = (
       entry={entry}
       evening={evening}
       eveningActions={unansweredEveningActions}
+      readEntry={neverSaves}
       save={neverSaves}
       today={today}
       week={week === 'unavailable' ? undefined : week}

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
   type AutosaveFailure,
   type ConfirmedDraft,
+  newerVersionOf,
   openAutosave,
   type SaveStatus,
   saveStatus,
@@ -21,6 +22,7 @@ import type {
 } from '../autosave-coordinator.ts';
 import { acquireBrowserAutosave } from '../browser-autosaves.ts';
 import type { EntryDraft } from '../schemas/entry.ts';
+import { type ServerCopy, useServerCopy } from './use-server-copy.ts';
 
 export type { SaveDraft } from '../autosave-coordinator.ts';
 
@@ -31,6 +33,11 @@ export type Autosave = {
   readonly edit: (fields: Partial<EntryDraft>) => void;
   /** Save now because the writer left a field or asked to retry. */
   readonly flush: () => void;
+  /** The server's newer text, while the draft is refused because of it. */
+  readonly newer: EntryDraft | undefined;
+  /** Goes on with what the writer kept of the draft and the newer text. */
+  readonly resolve: (draft: EntryDraft) => void;
+  readonly server: ServerCopy;
 };
 
 const coordinatorFor = (
@@ -45,6 +52,8 @@ const browserAvailable = (): boolean =>
 export const useAutosave = (
   stored: ConfirmedDraft,
   save: SaveDraft,
+  /** Reads the day's current text from the server. */
+  read: () => Promise<ConfirmedDraft>,
 ): Autosave => {
   const {
     draft: {
@@ -122,11 +131,21 @@ export const useAutosave = (
     };
   }, [coordinator]);
 
+  const newer = newerVersionOf(state);
+  const server = useServerCopy({
+    coordinator,
+    read,
+    wanted: state.failure?.kind === 'conflict' && newer === undefined,
+  });
+
   return {
     status: saveStatus(state),
     failure: state.failure,
     draft: state.draft,
     edit: coordinator?.edit ?? doNothing,
     flush: coordinator?.flush ?? doNothing,
+    newer,
+    resolve: coordinator?.resolve ?? doNothing,
+    server,
   };
 };

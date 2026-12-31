@@ -290,18 +290,13 @@ it('settles a refused save once the text matches the newer server text', async (
   expect(observe(day)).toEqual(savedAs('Other tab'));
 });
 
-/**
- * The tab reopened with unsaved words after another tab saved, and its next
- * save is on its way with an expired sign-in.
- */
+/** The tab reopened with unsaved words after another tab saved. */
 const reopenedOnStaleBase = async () => {
   const day = openDay();
   day.server.holdNextResponse();
   day.coordinator.edit({ journalMarkdown: 'One' });
   await settleEffects();
   await saveFromAnotherTab(day.server, 'Other tab');
-  day.server.expireSession(signInExpired);
-  day.server.holdNextResponse();
   const reopened = reopenDay(day);
   await settleEffects();
   return reopened;
@@ -310,9 +305,6 @@ const reopenedOnStaleBase = async () => {
 it('builds on the newer server text once the writer has typed it', async () => {
   const day = await reopenedOnStaleBase();
   day.coordinator.edit({ journalMarkdown: 'Other tab' });
-  day.server.releaseResponses();
-  await settleEffects();
-  day.server.signIn();
   day.coordinator.edit({ journalMarkdown: 'Other tab, and more' });
   await settleEffects();
   expect(observe(day)).toEqual(savedAs('Other tab, and more'));
@@ -320,15 +312,10 @@ it('builds on the newer server text once the writer has typed it', async () => {
 
 it('does not call a server text saved that a later read replaced', async () => {
   const day = await reopenedOnStaleBase();
-  day.server.releaseResponses();
-  await settleEffects();
-  day.server.signIn();
   await saveFromAnotherTab(day.server, 'Newer text');
-  day.server.holdNextResponse();
   reloadRoute(day);
   await settleEffects();
   day.coordinator.edit({ journalMarkdown: 'Other tab' });
-  day.server.releaseResponses();
   await settleEffects();
   expect(observe(day)).toEqual(conflictKeeping('Other tab'));
 });

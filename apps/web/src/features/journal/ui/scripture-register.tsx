@@ -35,6 +35,9 @@ type ScriptureRegisterProps = {
   readonly onMarkdownChange: (markdown: string) => void;
   /** Save now, because the writer has finished with a field. */
   readonly onLeave: () => void;
+  /** Typing is held back while the page asks for newer text. */
+  readonly checking: boolean;
+  readonly isChecking: () => boolean;
   /** Given on a closed day: whether the row is open, and the press that turns it. */
   readonly fold?: Pick<RowFold, 'open' | 'onToggle'>;
 };
@@ -107,6 +110,8 @@ export const ScriptureRegister = ({
   initialMarkdown,
   onMarkdownChange,
   onLeave,
+  checking,
+  isChecking,
   fold,
 }: ScriptureRegisterProps) => {
   const fieldId = useId();
@@ -142,8 +147,13 @@ export const ScriptureRegister = ({
           // Leaving the field is a save, the same as leaving either editor,
           // and Enter leaves it.
           onBlur={onLeave}
-          onValueChange={onReferenceChange}
+          onValueChange={(line) => {
+            if (!isChecking()) {
+              onReferenceChange(line);
+            }
+          }}
           placeholder="Proverbs 12:5-13, or a topic"
+          readOnly={checking}
           value={reference}
         />
         <p className="mt-2 min-h-6 text-sm">
@@ -155,7 +165,9 @@ export const ScriptureRegister = ({
           full for assistive technology. */}
       <div className="mt-6">
         <MarkdownEditor
+          checking={checking}
           initialMarkdown={initialMarkdown}
+          isChecking={isChecking}
           label="Morning scripture notes"
           onChange={onMarkdownChange}
           onLeave={onLeave}

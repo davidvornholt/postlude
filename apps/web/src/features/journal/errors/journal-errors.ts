@@ -16,7 +16,7 @@ import { Schema } from 'effect';
 export const journalWriteMessage =
   'This entry could not be saved. Your words are still here; check your connection.';
 export const journalWriteConflictMessage =
-  'This entry changed in another tab. Your unsaved words are still here; copy them before reloading.';
+  'This day was changed somewhere else, so your latest words are not saved yet. They are still on this page.';
 
 export class JournalReadError extends Schema.TaggedError<JournalReadError>()(
   'JournalReadError',

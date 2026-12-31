@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { uploadJournalImage } from '../upload-image.ts';
 import { useFormattingToolbar } from './formatting-context.ts';
+import { passesWritingLock } from './writing-lock.ts';
 
 export const useImageUpload = (editor: Editor, label: string) => {
   const [open, setOpen] = useState(false);
@@ -61,9 +62,14 @@ export const useImageUpload = (editor: Editor, label: string) => {
     // setEditable is restored after the batch; commands still transact while input is locked.
     const inserted = editor
       .chain()
+      .setMeta(passesWritingLock, true)
       .focus()
       .command(({ tr }) => {
-        tr.setSelection(selection);
+        // Newer text from the server replaces the document, and the insertion
+        // point with it. The caret stands in for it then.
+        if (selection.$from.doc === tr.doc) {
+          tr.setSelection(selection);
+        }
         return true;
       })
       .setImage({ src: result.src, alt: description.trim() })

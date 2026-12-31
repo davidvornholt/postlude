@@ -69,6 +69,7 @@ const privateServerFunctions = [
   ['evening-fns.ts', 'saveDayRatingFn'],
   ['insights-fns.ts', 'readInsightsFn'],
   ['journal-fns.ts', 'readDatedJournalDayFn'],
+  ['journal-fns.ts', 'readEntryFn'],
   ['journal-fns.ts', 'readTodayJournalDayFn'],
   ['journal-fns.ts', 'saveEntryFn'],
   ['search-fns.ts', 'searchJournalFn'],

@@ -25,6 +25,7 @@ import {
   type JournalDate,
 } from '#/features/journal/journal-day.ts';
 import { forgetSearchAtSignOut } from '#/features/journal/search-memory.ts';
+import { dayOfPath } from '#/features/journal/sign-in-return.ts';
 import { InsightsNavigationFailure } from '#/features/journal/ui/insights-navigation-failure.tsx';
 import { zoomOut } from '#/features/journal/ui/zoom.ts';
 import { authClient } from '#/shared/auth/auth-client.ts';
@@ -221,9 +222,13 @@ const AppShell = () => {
 };
 
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     if (!(await hasAuthorizedSessionFn())) {
-      throw redirect({ to: '/login' });
+      const date = dayOfPath(location.pathname);
+      throw redirect({
+        to: '/login',
+        search: date === undefined ? {} : { date },
+      });
     }
   },
   component: AppShell,

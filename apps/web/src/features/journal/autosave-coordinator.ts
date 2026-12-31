@@ -13,12 +13,14 @@ import {
   type AutosaveState,
   advanceAutosave,
   type ConfirmedDraft,
+  conflictFailure,
   hasStaleBase,
   hasUnconfirmedWrite,
   openAutosave,
   openRecovered,
   sameDraft,
   saveStatus,
+  withStoredLine,
 } from './autosave.ts';
 import { autosaveFailureOf } from './autosave-error.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
@@ -46,6 +48,10 @@ export type AutosaveCoordinator = {
   readonly leave: () => void;
   readonly visibilityChanged: () => void;
   readonly update: (stored: ConfirmedDraft, save: SaveDraft) => void;
+  /** Takes in a server copy read while the page is open. */
+  readonly receive: (stored: ConfirmedDraft) => void;
+  /** Saves what the writer kept of a refused draft and the newer text. */
+  readonly resolve: (draft: EntryDraft) => void;
 };
 
 const defaultQuietPeriodMs = 1200;
@@ -80,29 +86,28 @@ const reconcileServerState = (
     return undefined;
   }
   // After a conflict or a possibly committed write, or on a stale base, the old
-  // confirmed copy says nothing about the server. A fresh copy matching the screen settles it,
-  // and one that is this tab's own lost write becomes the base for it.
-  // Any other copy keeps the old base, so the next send is refused rather
-  // than overwriting a write this tab never saw.
-  if (
-    state.failure?.kind === 'conflict' ||
-    hasUnconfirmedWrite(state) ||
-    hasStaleBase(state)
-  ) {
-    if (sameDraft(state.draft, nextStored.draft)) {
-      return openAutosave(nextStored);
-    }
-    if (isOwnLostWrite(state, nextStored)) {
-      return {
-        ...openAutosave(nextStored),
-        draft: { ...state.draft, baseRevision: nextStored.revision },
-      };
-    }
-    return { ...state, stored: nextStored };
+  // confirmed copy says nothing about the server, so a draft that matches it
+  // can still be what the writer wants kept.
+  const nothingUnsaved =
+    state.failure?.kind !== 'conflict' &&
+    !hasUnconfirmedWrite(state) &&
+    !hasStaleBase(state) &&
+    sameDraft(state.draft, state.stored.draft);
+  if (nothingUnsaved || sameDraft(state.draft, nextStored.draft)) {
+    return openAutosave(nextStored);
   }
-  return sameDraft(state.draft, state.stored.draft)
+  if (isOwnLostWrite(state, nextStored)) {
+    return {
+      ...openAutosave(nextStored),
+      draft: { ...state.draft, baseRevision: nextStored.revision },
+    };
+  }
+  // The draft keeps its old base, so nothing overwrites a write this tab
+  // never saw until the writer has chosen what to keep.
+  const draft = withStoredLine(state.draft, nextStored.draft);
+  return sameDraft(draft, nextStored.draft)
     ? openAutosave(nextStored)
-    : undefined;
+    : { ...state, draft, stored: nextStored, failure: conflictFailure };
 };
 
 const newerServerState = (
@@ -140,6 +145,32 @@ const sendSave = (
   );
 };
 
+const createQuietTimer = (periodMs: number, onQuiet: () => void) => {
+  let scheduled: Fiber.Fiber<void, never> | undefined;
+  return {
+    running: (): boolean => scheduled !== undefined,
+    cancel: (): void => {
+      const pending = scheduled;
+      scheduled = undefined;
+      if (pending !== undefined) {
+        Effect.runFork(Fiber.interrupt(pending));
+      }
+    },
+    start: (): void => {
+      scheduled = Effect.runFork(
+        Effect.sleep(periodMs).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              scheduled = undefined;
+              onQuiet();
+            }),
+          ),
+        ),
+      );
+    },
+  };
+};
+
 export const createAutosaveCoordinator = ({
   stored,
   save,
@@ -157,20 +188,17 @@ export const createAutosaveCoordinator = ({
   // A server copy that arrived while a save was in flight, weighed once the
   // save settles, because its answer may be the conflict this copy resolves.
   let deferredServerState: ConfirmedDraft | undefined;
-  let scheduled: Fiber.Fiber<void, never> | undefined;
+  const quiet = createQuietTimer(quietPeriodMs, () =>
+    dispatch({ _tag: 'quiet' }),
+  );
+  // After `onIdle`, the day's next page has a coordinator of its own, and a read
+  // that answers late must not clear the recovery copy the two share.
+  let released = false;
   const listeners = new Set<() => void>();
 
   const publish = (): void => {
     for (const listener of listeners) {
       listener();
-    }
-  };
-
-  const cancelScheduled = (): void => {
-    const pending = scheduled;
-    scheduled = undefined;
-    if (pending !== undefined) {
-      Effect.runFork(Fiber.interrupt(pending));
     }
   };
 
@@ -189,47 +217,39 @@ export const createAutosaveCoordinator = ({
     return true;
   };
 
-  /** Weigh a deferred server copy, then save on whatever base it left. */
+  const receive = (nextStored: ConfirmedDraft): void => {
+    if (!released && acceptServerState(nextStored)) {
+      dispatch({ _tag: 'flush' });
+    }
+  };
+
   const acceptDeferredServerState = (): void => {
     const deferred = deferredServerState;
     if (deferred === undefined || state.inFlight !== undefined) {
       return;
     }
     deferredServerState = undefined;
-    if (acceptServerState(deferred)) {
-      dispatch({ _tag: 'flush' });
-    }
+    receive(deferred);
   };
 
   const reportIdle = (): void => {
     if (
       listeners.size === 0 &&
-      scheduled === undefined &&
+      !quiet.running() &&
       saveStatus(state) === 'saved'
     ) {
+      released = true;
       onIdle?.();
     }
   };
 
   const runCommand = (command: AutosaveCommand): void => {
-    cancelScheduled();
-    if (command._tag === 'cancel') {
-      return;
+    quiet.cancel();
+    if (command._tag === 'save') {
+      sendSave(saving, command.draft, dispatch);
+    } else if (command._tag === 'schedule') {
+      quiet.start();
     }
-    if (command._tag === 'schedule') {
-      scheduled = Effect.runFork(
-        Effect.sleep(quietPeriodMs).pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              scheduled = undefined;
-              dispatch({ _tag: 'quiet' });
-            }),
-          ),
-        ),
-      );
-      return;
-    }
-    sendSave(saving, command.draft, dispatch);
   };
 
   const dispatch = (event: AutosaveEvent): void => {
@@ -253,6 +273,7 @@ export const createAutosaveCoordinator = ({
   return {
     snapshot: () => state,
     subscribe: (listener) => {
+      released = false;
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -260,6 +281,7 @@ export const createAutosaveCoordinator = ({
       };
     },
     edit: (fields) => {
+      released = false;
       dispatch({ _tag: 'edited', draft: { ...state.draft, ...fields } });
     },
     flush: () => dispatch({ _tag: 'flush' }),
@@ -269,5 +291,7 @@ export const createAutosaveCoordinator = ({
       saving = nextSave;
       acceptServerState(nextStored);
     },
+    receive,
+    resolve: (draft) => dispatch({ _tag: 'resolved', draft }),
   };
 };

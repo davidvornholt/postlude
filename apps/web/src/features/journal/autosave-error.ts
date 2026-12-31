@@ -1,4 +1,4 @@
-import type { AutosaveFailure } from './autosave.ts';
+import { type AutosaveFailure, conflictFailure } from './autosave.ts';
 import {
   journalWriteConflictMessage,
   journalWriteMessage,
@@ -26,7 +26,7 @@ export const autosaveFailureOf = (error: unknown): AutosaveFailure => {
     typeof message === 'string' &&
     message.includes(journalWriteConflictMessage)
   ) {
-    return { kind: 'conflict', message: journalWriteConflictMessage };
+    return conflictFailure;
   }
 
   return { kind: 'network', message: journalWriteMessage };

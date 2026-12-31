@@ -1,4 +1,6 @@
+import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 import type { EntryDraft } from './schemas/entry.ts';
+import { storedScriptureLineOf } from './scripture-reference.ts';
 import { storableText } from './storable-text.ts';
 
 export type SaveStatus = 'saving' | 'failed' | 'unsaved' | 'saved';
@@ -7,6 +9,11 @@ export type AutosaveFailure = {
   /** `network` is any failure without a clear answer, so it may have committed. */
   readonly kind: 'authentication' | 'conflict' | 'network';
   readonly message: string;
+};
+
+export const conflictFailure: AutosaveFailure = {
+  kind: 'conflict',
+  message: journalWriteConflictMessage,
 };
 
 export type AutosaveState = {
@@ -40,6 +47,8 @@ export type AutosaveCommand =
 
 export type AutosaveEvent =
   | { readonly _tag: 'edited'; readonly draft: EntryDraft }
+  /** The writer chose what to keep of both versions, on the revision they saw. */
+  | { readonly _tag: 'resolved'; readonly draft: EntryDraft }
   | { readonly _tag: 'quiet' }
   | { readonly _tag: 'flush' }
   | { readonly _tag: 'stored'; readonly revision: number }
@@ -57,6 +66,23 @@ export const sameDraft = (a: EntryDraft, b: EntryDraft): boolean =>
   storedAlike(a.scriptureMarkdown, b.scriptureMarkdown) &&
   storedAlike(a.scriptureReference, b.scriptureReference);
 
+/** Whether the table would keep the same passage or topic for both lines. */
+export const sameScriptureLine = (a: string, b: string): boolean =>
+  storedScriptureLineOf(storableText(a)) ===
+  storedScriptureLineOf(storableText(b));
+
+/**
+ * The draft with the newer copy's passage line where both mean the same. The
+ * table keeps a passage in house style, which is no change by anyone.
+ */
+export const withStoredLine = (
+  draft: EntryDraft,
+  newer: EntryDraft,
+): EntryDraft =>
+  sameScriptureLine(draft.scriptureReference, newer.scriptureReference)
+    ? { ...draft, scriptureReference: newer.scriptureReference }
+    : draft;
+
 /** A page that has just opened: what is on screen is what the table holds. */
 export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({
   draft: stored.draft,
@@ -70,7 +96,8 @@ export const openAutosave = (stored: ConfirmedDraft): AutosaveState => ({
  * A page that opens with the tab's recovery copy. A save from before the
  * reload can still be on its way and commit while the revision both build on
  * is the current one. So whatever the writer wants next, an undo included, is
- * sent once more, and whichever commits second is refused.
+ * sent once more, and whichever commits second is refused. A copy on an older
+ * revision would only be refused again, so it opens as the conflict it is.
  */
 export const openRecovered = (
   stored: ConfirmedDraft,
@@ -80,9 +107,10 @@ export const openRecovered = (
   if (recovered.baseRevision === stored.revision) {
     return { ...opened, draft: recovered, unconfirmedWrites: [recovered] };
   }
-  return sameDraft(recovered, stored.draft)
+  const draft = withStoredLine(recovered, stored.draft);
+  return sameDraft(draft, stored.draft)
     ? opened
-    : { ...opened, draft: recovered };
+    : { ...opened, draft, failure: conflictFailure };
 };
 
 export const hasUnconfirmedWrite = (state: AutosaveState): boolean =>
@@ -110,6 +138,12 @@ const rememberUnconfirmedWrite = (
 /** The page has read a newer server copy than the one the draft builds on. */
 export const hasStaleBase = ({ draft, stored }: AutosaveState): boolean =>
   stored.revision > draft.baseRevision;
+
+/** The server's text that a refused draft has to be weighed against, once read. */
+export const newerVersionOf = (state: AutosaveState): EntryDraft | undefined =>
+  state.failure?.kind === 'conflict' && hasStaleBase(state)
+    ? state.stored.draft
+    : undefined;
 
 export const saveStatus = (state: AutosaveState): SaveStatus => {
   if (state.inFlight !== undefined) {
@@ -222,7 +256,7 @@ const settleFailed = (state: AutosaveState, failure: AutosaveFailure): Step => {
 const settling: Record<
   Exclude<
     AutosaveEvent,
-    { readonly _tag: 'edited' | 'failed' | 'stored' }
+    { readonly _tag: 'edited' | 'failed' | 'resolved' | 'stored' }
   >['_tag'],
   (state: AutosaveState) => Step
 > = {
@@ -248,12 +282,33 @@ const editDraft = (state: AutosaveState, draft: EntryDraft): Step => {
   return [edited, [{ _tag: 'schedule' }]];
 };
 
+/**
+ * Go on with what the writer chose to keep. No save sent on the old base can
+ * commit anymore. If the server's text moved on again after the revision the
+ * choice was made on, the choice itself is weighed against that newer text.
+ */
+const resolveConflict = (state: AutosaveState, draft: EntryDraft): Step => {
+  if (state.inFlight !== undefined) {
+    return [state, []];
+  }
+  if (sameDraft(draft, state.stored.draft)) {
+    return [openAutosave(state.stored), [{ _tag: 'cancel' }]];
+  }
+  const resolved = { ...openAutosave(state.stored), draft };
+  return hasStaleBase(resolved)
+    ? [{ ...resolved, failure: conflictFailure }, [{ _tag: 'cancel' }]]
+    : beginSave(resolved);
+};
+
 export const advanceAutosave = (
   state: AutosaveState,
   event: AutosaveEvent,
 ): Step => {
   if (event._tag === 'edited') {
     return editDraft(state, event.draft);
+  }
+  if (event._tag === 'resolved') {
+    return resolveConflict(state, event.draft);
   }
   if (event._tag === 'failed') {
     return settleFailed(state, event.failure);

@@ -136,7 +136,7 @@ test('a write from another tab and an ended sign-in each keep the words and say 
   await expect(saveLine(fresh)).toHaveText(authenticationMessage);
   await expect(
     fresh.getByRole('link', { name: 'Sign in again' }),
-  ).toHaveAttribute('href', '/login');
+  ).toHaveAttribute('href', `/login?date=${date}`);
   await expect(fresh.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   await scan(fresh);
 });

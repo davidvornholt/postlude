@@ -145,7 +145,8 @@ test('a failed deadline check retries when the completion read never returns', a
     checks += 1;
     return checks === 1 ? route.abort() : route.continue();
   });
-  await page.clock.fastForward('26:00');
+  // Run through rather than jumped over, which would be a sleep.
+  await page.clock.runFor('26:00');
   await expect(notSetUp(page)).toBeVisible();
   expect(checks).toBe(2);
   await completion.releaseAll();

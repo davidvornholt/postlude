@@ -4,6 +4,7 @@ import {
   readEveningWithDay,
 } from '#/features/journal/services/evening-fns.ts';
 import {
+  readEntry,
   readTodayJournalDay,
   saveDraft,
 } from '#/features/journal/services/journal-fns.ts';
@@ -31,6 +32,7 @@ const TodayRoute = () => {
       entry={entry}
       evening={evening}
       eveningActions={eveningActions}
+      readEntry={readEntry}
       save={saveDraft}
       today={today}
       week={week}
