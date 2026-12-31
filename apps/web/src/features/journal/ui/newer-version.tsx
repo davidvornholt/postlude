@@ -120,10 +120,9 @@ export const NewerVersion = ({
   return (
     <DayRow title="Newer version">
       <p className="text-pretty text-ink-muted">
-        This day was changed somewhere else. Below is the newer text of each
-        part that differs from this page. Choose what to keep, and the page
-        saves again. Keeping both puts what only this page has after the newer
-        text.
+        Below is the newer text of each part that differs from this page. Choose
+        what to keep, and the page saves again. Keeping both puts what only this
+        page has after the newer text.
       </p>
       {differingParts(page, newer).map((part) => (
         <PartChoice
