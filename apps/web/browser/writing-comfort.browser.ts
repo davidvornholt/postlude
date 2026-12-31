@@ -2,14 +2,17 @@ import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-confi
 import type * as playwright from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
+import { closeDay, closedLine, rateDay } from './evening-days.ts';
 import { scan } from './pages.ts';
 import { signIn } from './sign-in.ts';
 import {
   allSaved,
+  connectionMessage,
   field,
   opacityOf,
   openDay,
   routeSaves,
+  saveLine,
   writingDay,
 } from './writing-pages.ts';
 
@@ -186,7 +189,7 @@ test('the page recedes while the writer types, and returns when they turn to it 
   await expect.poll(shown).toEqual(all(1));
 });
 
-test('a save that fails while the writer types brings its state into sight, in the morning and under the evening', async ({
+test('a save that fails while the writer types brings its state into sight, in the morning, under the evening and on a closed day', async ({
   page,
 }, testInfo) => {
   const date = writingDay(testInfo, 13);
@@ -227,6 +230,25 @@ test('a save that fails while the writer types brings its state into sight, in t
   await expect.poll(() => opacityOf(retry)).toBe(1);
   await page.keyboard.type(' More.');
   expect(await opacityOf(retry)).toBe(1);
+
+  // Closing the day folds the evening, and the failure stays in sight.
+  await rateDay(page);
+  await closeDay(page);
+  await expect(closedLine(page)).toBeVisible();
+  await expect(field(page, 'Evening journal')).toBeHidden();
+  await expect(saveLine(page)).toHaveText(connectionMessage);
+  await expect(retry).toBeVisible();
+  await scan(page);
+  // Unfolded, the evening says it once, in its usual place.
+  await page.getByRole('button', { name: 'Show the evening' }).click();
+  await expect(retry).toHaveCount(1);
+  await expect(retry).toBeVisible();
+  await page.getByRole('button', { name: 'Hide the evening' }).click();
+  await expect(retry).toBeVisible();
+  saves.next('pass');
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  await expect(allSaved(page)).toHaveCount(1);
 });
 
 /**

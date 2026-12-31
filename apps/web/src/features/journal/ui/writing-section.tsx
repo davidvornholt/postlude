@@ -36,6 +36,8 @@ export type RowFold = {
   readonly onToggle: () => void;
   /** What the line says of the part. Words the open part shows itself go in `FoldedWords`. */
   readonly summary: ReactNode;
+  /** What has to be seen while the row is folded, under its line. */
+  readonly notice?: ReactNode;
   /** Such as "Show the evening" and "Hide the evening". */
   readonly show: string;
   readonly hide: string;
@@ -118,6 +120,9 @@ export const WritingSection = ({
               {children}
             </div>
           </Collapsible>
+          {fold?.notice === undefined ? null : (
+            <div className="pt-1 pb-4">{fold.notice}</div>
+          )}
         </RowColumns>
       </section>
     </FormattingToolbarProvider>
