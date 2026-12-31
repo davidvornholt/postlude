@@ -8,6 +8,7 @@ import { signIn } from './sign-in.ts';
 import {
   allSaved,
   connectionMessage,
+  editAndLeave,
   field,
   opacityOf,
   openDay,
@@ -231,10 +232,19 @@ test('a save that fails while the writer types brings its state into sight, in t
   await page.keyboard.type(' More.');
   expect(await opacityOf(retry)).toBe(1);
 
-  // Closing the day folds the evening, and the failure stays in sight.
+  // Closing the day folds the evening. A save of the morning that fails then
+  // still says so, and can be tried again there.
+  saves.next('pass');
+  await retry.click();
+  await expect(allSaved(page)).toBeVisible();
   await rateDay(page);
   await closeDay(page);
   await expect(closedLine(page)).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Show the morning scripture' })
+    .click();
+  saves.next('fail');
+  await editAndLeave(page, 'Morning scripture notes', 'A later thought.');
   await expect(field(page, 'Evening journal')).toBeHidden();
   await expect(saveLine(page)).toHaveText(connectionMessage);
   await expect(retry).toBeVisible();
