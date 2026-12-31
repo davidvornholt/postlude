@@ -176,7 +176,8 @@ const useFolds = (closed: boolean) => {
 /**
  * The evening's row: the writing in the ink of the day's light, and under it
  * how much was written and whether it is saved. A closed day folds the row to
- * its opening words.
+ * its opening words, and the save line stands under them while a save has
+ * failed, because the words that failed can be the morning's.
  */
 const EveningWriting = ({
   autosave,
@@ -193,6 +194,16 @@ const EveningWriting = ({
   readonly words: number;
 }) => {
   const { journalMarkdown } = autosave.draft;
+  const saving = {
+    checking: autosave.server.checking,
+    date: autosave.draft.date,
+    failure: autosave.failure,
+    onRetry: autosave.flush,
+    status: autosave.status,
+  };
+  // The failure stays while a retry is on its way, so the line does too.
+  const failedWhileFolded =
+    fold?.open === false && autosave.failure !== undefined;
   return (
     <WritingSection
       fold={
@@ -201,6 +212,9 @@ const EveningWriting = ({
           : {
               ...fold,
               hide: 'Hide the evening',
+              notice: failedWhileFolded ? (
+                <SaveStatusLine {...saving} />
+              ) : undefined,
               show: 'Show the evening',
               summary: (
                 <EveningSummary
@@ -238,13 +252,7 @@ const EveningWriting = ({
         data-recedes=""
       >
         <EntryCounts markdown={journalMarkdown} />
-        <SaveStatusLine
-          checking={autosave.server.checking}
-          date={autosave.draft.date}
-          failure={autosave.failure}
-          onRetry={autosave.flush}
-          status={autosave.status}
-        />
+        {failedWhileFolded ? null : <SaveStatusLine {...saving} />}
       </div>
     </WritingSection>
   );
