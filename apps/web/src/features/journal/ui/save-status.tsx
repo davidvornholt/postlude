@@ -19,6 +19,8 @@ import { ActionAnchor, Button } from '#/shared/ui/action.tsx';
 
 import { eyebrowClass } from '#/shared/ui/design-classes.ts';
 import type { AutosaveFailure, SaveStatus } from '../autosave.ts';
+import type { JournalDate } from '../journal-day.ts';
+import { signInHref } from '../sign-in-return.ts';
 import { useSlow } from './use-slow.ts';
 
 const assistiveWording: Record<Exclude<SaveStatus, 'failed'>, string> = {
@@ -34,6 +36,7 @@ const slowSaveMs = 4000;
 const slowCheckMs = 400;
 
 type SaveStatusProps = {
+  readonly date: JournalDate;
   readonly status: SaveStatus;
   readonly failure: AutosaveFailure | undefined;
   readonly onRetry: () => void;
@@ -42,12 +45,13 @@ type SaveStatusProps = {
 };
 
 const failureAction = (
+  date: JournalDate,
   failure: AutosaveFailure | undefined,
   onRetry: () => void,
 ) => {
   if (failure?.kind === 'authentication') {
     return (
-      <ActionAnchor variant="quiet" href="/login">
+      <ActionAnchor variant="quiet" href={signInHref(date)}>
         Sign in again
       </ActionAnchor>
     );
@@ -60,6 +64,7 @@ const failureAction = (
 };
 
 export const SaveStatusLine = ({
+  date,
   status,
   failure,
   onRetry,
@@ -76,7 +81,7 @@ export const SaveStatusLine = ({
         <span aria-live="polite" className="text-critical">
           {failure?.message ?? 'This entry could not be saved.'}
         </span>
-        {failureAction(failure, onRetry)}
+        {failureAction(date, failure, onRetry)}
       </p>
     );
   }

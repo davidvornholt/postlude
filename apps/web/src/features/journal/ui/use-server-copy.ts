@@ -19,6 +19,7 @@ import {
 import type { AutosaveCoordinator } from '../autosave-coordinator.ts';
 import { autosaveFailureOf } from '../autosave-error.ts';
 import { subscribeToJournal } from '../browser-journal-events.ts';
+import { createServerReads } from '../server-reads.ts';
 
 export type ServerCopy = {
   readonly checking: boolean;
@@ -62,30 +63,23 @@ export const useServerCopy = ({
     if (coordinator === undefined) {
       return;
     }
-    let latestReturn = 0;
-    const receive = async () => coordinator.receive(await read());
-    const unsubscribe = subscribeToJournal(
-      // An event that names a day is about what agents wrote, not the entry.
-      (changed) =>
-        changed === undefined ? receive() : Promise.resolve(undefined),
-      () => {
+    const reads = createServerReads({
+      receive: async () => coordinator.receive(await read()),
+      begin: () => {
         if (saveStatus(coordinator.snapshot()) === 'saved') {
           begin();
         }
-        latestReturn += 1;
-        const thisReturn = latestReturn;
-        receive()
-          .catch(() => undefined)
-          .finally(() => {
-            if (thisReturn === latestReturn) {
-              end();
-            }
-          });
       },
+      end,
+    });
+    const unsubscribe = subscribeToJournal(
+      // An event that names a day is about what agents wrote, not the entry.
+      (changed) =>
+        changed === undefined ? reads.refresh() : Promise.resolve(),
+      reads.returned,
     );
     return () => {
-      latestReturn += 1;
-      end();
+      reads.stop();
       unsubscribe();
     };
   }, [begin, coordinator, end, read]);

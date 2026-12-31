@@ -62,13 +62,21 @@ it('keeps each answer under its question', () => {
   );
 });
 
-it('puts what only this page has where it was written', () => {
+it('keeps the same sentence under each heading it was written under', () => {
+  const spoke = 'We spoke for an hour.';
+  expect(
+    bothEvenings(`# Anna\n\n${spoke}\n\n# Ben`, `# Anna\n\n# Ben\n\n${spoke}`),
+  ).toBe(`# Anna\n\n${spoke}\n\n# Ben\n\n${spoke}`);
   expect(
     bothEvenings(
-      'Morning.\n\nDesk.\n\nEvening.',
-      'Morning.\n\nPhone.\n\nEvening.\n\nNight.',
+      `# Anna\n\n## Call\n\n${spoke}`,
+      `# Ben\n\n## Call\n\n${spoke}`,
     ),
-  ).toBe('Morning.\n\nPhone.\n\nDesk.\n\nEvening.\n\nNight.');
+  ).toBe(`# Ben\n\n## Call\n\n${spoke}\n\n# Anna\n\n## Call\n\n${spoke}`);
+  // Without a heading the words before it can be what it belongs to.
+  expect(bothEvenings(`Anna:\n\n${spoke}`, `Ben:\n\n${spoke}`)).toBe(
+    `Ben:\n\n${spoke}\n\nAnna:\n\n${spoke}`,
+  );
 });
 
 it('keeps a statement that only begins like another one', () => {

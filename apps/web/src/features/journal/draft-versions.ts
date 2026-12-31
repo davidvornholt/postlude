@@ -53,62 +53,98 @@ const goesOnFrom = (longer: string, text: string): boolean => {
   );
 };
 
-/** How much text two blocks share when they are one block, written on in one version at most. */
-const sharedLength = (a: string, b: string): number =>
-  a === b || goesOnFrom(a, b) || goesOnFrom(b, a)
-    ? Math.min(a.length, b.length)
-    : 0;
+type Blocks = ReadonlyArray<string>;
 
-/** At [i][j], the most text the page from block i on and the newer text from block j on can share. */
-const mostShared = (
-  page: ReadonlyArray<string>,
-  newer: ReadonlyArray<string>,
+/**
+ * Both runs of blocks, with what they begin with alike standing once. After
+ * the first difference each version stays whole, the newer one first: a
+ * paragraph that both hold further on may say something else in each.
+ */
+const joinedRuns = (page: Blocks, newer: Blocks): Blocks => {
+  const begun: Array<string> = [];
+  while (begun.length < page.length && begun.length < newer.length) {
+    const mine = page[begun.length];
+    const theirs = newer[begun.length];
+    if (goesOnFrom(mine, theirs)) {
+      begun.push(mine);
+    } else if (goesOnFrom(theirs, mine)) {
+      begun.push(theirs);
+    } else {
+      break;
+    }
+  }
+  return [...begun, ...newer.slice(begun.length), ...page.slice(begun.length)];
+};
+
+const headingMark = /^#{1,6}(?=\s)/u;
+
+const headingLevel = (block: string): number =>
+  headingMark.exec(block)?.[0].length ?? Number.POSITIVE_INFINITY;
+
+/** What stands before the first heading of a level, then each such heading with all under it. */
+const sectionsAt = (level: number, blocks: Blocks): ReadonlyArray<Blocks> => {
+  const starts = [...blocks.keys()].filter(
+    (index) => headingLevel(blocks[index]) === level,
+  );
+  return [0, ...starts].map((start, index) =>
+    blocks.slice(start, starts[index]),
+  );
+};
+
+/** For sections i and j on, how many headings the page and the newer text can share in order. */
+const sharedHeadings = (
+  page: ReadonlyArray<Blocks>,
+  newer: ReadonlyArray<Blocks>,
 ): ReadonlyArray<ReadonlyArray<number>> => {
   const most = Array.from({ length: page.length + 1 }, () =>
     new Array<number>(newer.length + 1).fill(0),
   );
   for (let i = page.length - 1; i >= 0; i -= 1) {
     for (let j = newer.length - 1; j >= 0; j -= 1) {
-      const shared = sharedLength(page[i], newer[j]);
-      most[i][j] = Math.max(
-        most[i + 1][j],
-        most[i][j + 1],
-        shared === 0 ? 0 : shared + most[i + 1][j + 1],
-      );
+      most[i][j] =
+        page[i][0] === newer[j][0]
+          ? most[i + 1][j + 1] + 1
+          : Math.max(most[i + 1][j], most[i][j + 1]);
     }
   }
   return most;
 };
 
 /**
- * Every block of both versions, each version in its own order, so an answer
- * stays under its question. What both share stands once. Between that comes
- * first what only the newer text has, then what only the page has. The blocks
- * to share are chosen so that the most text is shared.
+ * Every block of both versions, each under the headings it was written
+ * under. A section that both have is joined, any other is kept as it is.
  */
-const joinedBlocks = (
-  page: ReadonlyArray<string>,
-  newer: ReadonlyArray<string>,
-): ReadonlyArray<string> => {
-  const most = mostShared(page, newer);
-  const joined: Array<string> = [];
+const joinedBlocks = (page: Blocks, newer: Blocks): Blocks => {
+  const level = Math.min(...[...page, ...newer].map(headingLevel));
+  if (level === Number.POSITIVE_INFINITY) {
+    return joinedRuns(page, newer);
+  }
+  const [pageStart, ...pageSections] = sectionsAt(level, page);
+  const [newerStart, ...newerSections] = sectionsAt(level, newer);
+  const joined = [...joinedBlocks(pageStart, newerStart)];
+  const most = sharedHeadings(pageSections, newerSections);
   let i = 0;
   let j = 0;
-  while (i < page.length && j < newer.length) {
-    const shared = sharedLength(page[i], newer[j]);
-    if (shared > 0 && most[i][j] === shared + most[i + 1][j + 1]) {
-      joined.push(page[i].length > newer[j].length ? page[i] : newer[j]);
+  while (i < pageSections.length && j < newerSections.length) {
+    const [heading, ...mine] = pageSections[i];
+    const [newerHeading, ...theirs] = newerSections[j];
+    if (heading === newerHeading) {
+      joined.push(heading, ...joinedBlocks(mine, theirs));
       i += 1;
       j += 1;
     } else if (most[i][j] === most[i][j + 1]) {
-      joined.push(newer[j]);
+      joined.push(...newerSections[j]);
       j += 1;
     } else {
-      joined.push(page[i]);
+      joined.push(...pageSections[i]);
       i += 1;
     }
   }
-  return [...joined, ...newer.slice(j), ...page.slice(i)];
+  return [
+    ...joined,
+    ...newerSections.slice(j).flat(),
+    ...pageSections.slice(i).flat(),
+  ];
 };
 
 const bothProse = (page: string, newer: string): string => {

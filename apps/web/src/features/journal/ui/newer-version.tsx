@@ -18,8 +18,10 @@ import {
   type KeptVersion,
   keepVersions,
 } from '../draft-versions.ts';
+import type { JournalDate } from '../journal-day.ts';
 import { journalLanguage } from '../journal-language.ts';
 import type { EntryDraft } from '../schemas/entry.ts';
+import { signInHref } from '../sign-in-return.ts';
 import { DayRow } from './day-row.tsx';
 import { ReadOnlyMarkdown } from './read-only-markdown.tsx';
 import { useSlow } from './use-slow.ts';
@@ -121,11 +123,12 @@ const standingChoice = (
     : choice.kept;
 };
 
-/** Stands in for the choice while the newer text could not be read. */
 export const NewerVersionUnavailable = ({
+  date,
   onLoad,
   signedOut,
 }: {
+  readonly date: JournalDate;
   readonly onLoad: () => void;
   readonly signedOut: boolean;
 }) => (
@@ -136,7 +139,7 @@ export const NewerVersionUnavailable = ({
         : 'This day was changed somewhere else, but the newer text could not be loaded.'}
     </p>
     {signedOut ? (
-      <ActionAnchor href="/login" variant="quiet">
+      <ActionAnchor href={signInHref(date)} variant="quiet">
         Sign in again
       </ActionAnchor>
     ) : (
@@ -147,10 +150,8 @@ export const NewerVersionUnavailable = ({
   </DayRow>
 );
 
-/** A usual check is over long before this. */
 const longCheckMs = 3000;
 
-/** The way out of a check that holds typing back for long. */
 export const LongCheck = ({
   checking,
   onStop,

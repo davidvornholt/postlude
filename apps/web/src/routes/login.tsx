@@ -1,6 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { type RefObject, useRef } from 'react';
+import type { JournalDate } from '#/features/journal/journal-day.ts';
+import {
+  dayOfSearch,
+  signInHref,
+  signInReturnPath,
+} from '#/features/journal/sign-in-return.ts';
 import { DayWindow } from '#/features/journal/ui/day-window.tsx';
 import type { WindowLight } from '#/features/journal/window-light.ts';
 import { authClient } from '#/shared/auth/auth-client.ts';
@@ -113,7 +119,7 @@ const HouseFront = () => (
 );
 
 const SignInPage = () => {
-  const { error } = Route.useSearch();
+  const { date, error } = Route.useSearch();
   // A ref rather than `isPending`: mutation state lands in a later render, so
   // two activations inside one React batch would both read "not pending" and
   // open the OAuth redirect twice. Flipping a ref before the call closes that
@@ -124,8 +130,8 @@ const SignInPage = () => {
       authClient.signIn
         .social({
           provider: 'github',
-          callbackURL: '/',
-          errorCallbackURL: '/login',
+          callbackURL: signInReturnPath(date),
+          errorCallbackURL: signInHref(date),
         })
         .then(rejectAuthError),
     onSettled: () => {
@@ -219,12 +225,22 @@ const SignInPage = () => {
 };
 
 export const Route = createFileRoute('/login')({
-  beforeLoad: async () => {
+  validateSearch: (
+    search,
+  ): { readonly date?: JournalDate; readonly error?: string } => {
+    const date = dayOfSearch(search);
+    return {
+      ...parseOAuthErrorSearch(search),
+      ...(date === undefined ? {} : { date }),
+    };
+  },
+  beforeLoad: async ({ search: { date } }) => {
     if (await hasAuthorizedSessionFn()) {
-      throw redirect({ to: '/' });
+      throw date === undefined
+        ? redirect({ to: '/' })
+        : redirect({ to: '/day/$date', params: { date } });
     }
   },
   component: SignInPage,
   head: () => ({ meta: [{ title: pageTitle('Sign in') }] }),
-  validateSearch: parseOAuthErrorSearch,
 });

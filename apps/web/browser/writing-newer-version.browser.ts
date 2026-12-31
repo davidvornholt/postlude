@@ -137,12 +137,25 @@ test('a newer text that could not be read is asked for again, and can replace th
   failing = false;
   await session.end();
   await load.click();
-  await expect(
-    newerVersion(page).getByRole('link', { name: 'Sign in again' }),
-  ).toBeVisible();
-  await signIn(page);
+  const signInAgain = newerVersion(page).getByRole('link', {
+    name: 'Sign in again',
+  });
   page.on('dialog', (dialog) => dialog.accept());
-  await page.reload();
+  await signInAgain.click();
+  await expect(page).toHaveURL(`/login?date=${date}`);
+  // GitHub stands outside the suite, so what it would do is done here: the
+  // session begins, and the way back is the one the page asked for.
+  const asked = page.waitForRequest('**/api/auth/sign-in/social');
+  await page.route('**/api/auth/sign-in/social', (route) =>
+    route.fulfill({ json: { redirect: false } }),
+  );
+  await page.getByRole('button', { name: 'Sign in with GitHub' }).click();
+  const { callbackURL } = (await asked).postDataJSON() as {
+    readonly callbackURL: string;
+  };
+  await signIn(page);
+  await page.goto(callbackURL);
+  await expect(paragraphs(page)).toHaveText([fromDesk]);
 
   const newer = newerVersion(page).getByText('Newer', { exact: true });
   const checked = (name: string) =>

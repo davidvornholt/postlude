@@ -240,6 +240,7 @@ const EveningWriting = ({
         <EntryCounts markdown={journalMarkdown} />
         <SaveStatusLine
           checking={autosave.server.checking}
+          date={autosave.draft.date}
           failure={autosave.failure}
           onRetry={autosave.flush}
           status={autosave.status}
@@ -268,6 +269,7 @@ const NewerVersionRow = ({
       />
     ) : (
       <NewerVersionUnavailable
+        date={draft.date}
         onLoad={server.retry}
         signedOut={server.unavailable === 'authentication'}
       />
