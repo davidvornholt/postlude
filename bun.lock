@@ -17,7 +17,7 @@
         "@aws-sdk/client-s3": "^3.1198.0",
         "@effect/sql-pg": "^4.2.2",
         "@fontsource-variable/signika": "^5.3.0",
-        "@fontsource-variable/vollkorn": "^5.3.0",
+        "@fontsource-variable/vollkorn": "^6.0.1",
         "@postlude/db": "workspace:*",
         "@postlude/ui": "workspace:*",
         "@smithy/fetch-http-handler": "^5.8.1",
@@ -294,7 +294,7 @@
 
     "@fontsource-variable/signika": ["@fontsource-variable/signika@5.3.1", "", {}, "sha512-pavWJtH2fsYqcc0dRcu4Yd8nVj9TetW5OL+nqMY0VYFgJU5BgbidKunBPVz9f8qszleaHpwVeGfYWL5ZhYghZA=="],
 
-    "@fontsource-variable/vollkorn": ["@fontsource-variable/vollkorn@5.3.1", "", {}, "sha512-9G+Ocm8MFIhivMRqUKsLvbgHFJAtAEpKMrf3O0Y9lOObfYy+Wxw06E1RBhWBS/+GnUY68JYu/1kimlLG0+4kCg=="],
+    "@fontsource-variable/vollkorn": ["@fontsource-variable/vollkorn@6.0.1", "", {}, "sha512-S3LFyBSyUDziz0BssmDhMWzUF9qFpg9xkkGmrUsiOPnODPzZ2wDPhdIeG+T8ilomscCynMGngHNUu9j7YETf9g=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
