@@ -1,8 +1,8 @@
 /**
  * A made-up day in brief for a rated day, and a made-up note on a week. Real
  * ones are written in the journal's language, so these are German: the note
- * speaks to David directly and says "du", and the brief records the day for a
- * later reader. They go through `weekNoteTextOf` and `dayBriefTextOf` like a model's answer
+ * speaks to David directly and says "du", and the brief records the day for him
+ * to read years later. They go through `weekNoteTextOf` and `dayBriefTextOf` like a model's answer
  * does, so they are stored exactly as real ones would be.
  */
 
