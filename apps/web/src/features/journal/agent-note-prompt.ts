@@ -445,7 +445,7 @@ const workingStyle =
   'David works by running several coding agents in parallel and moving between them, so short stretches on one thing are how he works, not a lack of focus.';
 
 const briefRules =
-  'The day in brief: up to 100 words that tell someone reading them years from now what this day was: what happened, away from the screen too, what mattered, and how it went. Write it as a record of the day in the third person, not as a message to David. Every sentence must earn its place.';
+  'The day in brief: up to 100 words that tell David, reading them years from now, what this day was: what happened, away from the screen too, what mattered, and how it went. Call him "du" in German and "you" in English, but write a record of the day, not a letter to him. Every sentence must earn its place.';
 
 /** Monday to Saturday: the brief alone. */
 const briefPrompt = `You write the day in brief for Postlude, David's private evening journal: a short record of one day.
