@@ -84,7 +84,7 @@ const FallbackPage = ({ heading, message }: FallbackContent) => {
   return useContext(MainLandmarkContext) ? (
     <PageFrame className="pt-6 pb-20 sm:pt-8">{body}</PageFrame>
   ) : (
-    <main className="flex min-h-svh flex-col justify-center bg-background py-16">
+    <main className="bg-background flex min-h-svh flex-col justify-center py-16">
       <PageFrame>{body}</PageFrame>
     </main>
   );

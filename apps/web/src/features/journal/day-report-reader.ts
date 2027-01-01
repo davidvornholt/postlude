@@ -265,7 +265,7 @@ const timelinesIn = (block: ReadBlock): ReadonlyArray<TimelineBlock> => {
 
 /** Text in compatibility forms, its white space collapsed to single spaces. */
 const foldedText = (text: string): string =>
-  text.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+  text.normalize('NFKC').replaceAll(/\s+/gu, ' ').trim();
 
 /** What the report's timelines name, each name once, in the order drawn. */
 const timelineNames = (document: ReadDocument): ReadonlyArray<string> => [

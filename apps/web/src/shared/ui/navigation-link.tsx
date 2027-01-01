@@ -28,7 +28,7 @@ export const NavigationLink = createLink(
         {selected ? (
           <span
             aria-hidden="true"
-            className="absolute top-1/2 -left-[1.1875rem] h-[9px] w-[13px] -translate-y-1/2 border border-pane bg-rating-middle"
+            className="border-pane bg-rating-middle absolute top-1/2 -left-[1.1875rem] h-[9px] w-[13px] -translate-y-1/2 border"
           />
         ) : null}
         {children}

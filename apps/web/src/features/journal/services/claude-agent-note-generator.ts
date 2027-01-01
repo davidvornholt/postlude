@@ -256,8 +256,8 @@ export const claudeAgentNoteGenerator = (createMessage: CreateMessage) =>
   });
 
 export const agentNoteGeneratorFor = (
-  apiKey: Redacted.Redacted<string> | undefined,
-  createMessageWith: (apiKey: Redacted.Redacted<string>) => CreateMessage,
+  apiKey: Redacted.Redacted | undefined,
+  createMessageWith: (apiKey: Redacted.Redacted) => CreateMessage,
 ) =>
   apiKey === undefined
     ? AgentNoteGenerator.of({
@@ -273,7 +273,7 @@ const apiBaseUrl = 'https://api.anthropic.com';
 
 /** Sends through the Anthropic SDK; tests pass a `fetch` for the network. */
 export const claudeCreateMessage = (
-  apiKey: Redacted.Redacted<string>,
+  apiKey: Redacted.Redacted,
   fetch?: typeof globalThis.fetch,
 ): CreateMessage => {
   const client = new Anthropic({

@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
 import { cardOf, cardText } from './day-report-timeline-cards.ts';
-import type {
-  InFront,
-  TimelineMark,
-  TimelineRow,
-} from './schemas/day-report-timeline.ts';
+import type { InFront, TimelineRow } from './schemas/day-report-timeline.ts';
 
 const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
 
 const cardFor = (row: TimelineRow, index = 0, areas?: ReadonlyArray<string>) =>
-  cardOf(row.marks[index] as TimelineMark, row, areas);
+  cardOf(row.marks[index], row, areas);
 
 const rowOf = (label: string, marks: TimelineRow['marks']): TimelineRow => ({
   label,

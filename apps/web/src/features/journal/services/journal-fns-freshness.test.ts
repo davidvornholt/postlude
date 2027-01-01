@@ -58,7 +58,6 @@ if (isServiceProbeProcess) {
     sessionRequired: {},
   }));
   mock.module('#/shared/env.ts', () => ({
-    // biome-ignore lint/style/useNamingConvention: Mirrors the validated environment contract.
     env: { JOURNAL_TIME_ZONE: 'UTC' },
   }));
   mock.module('./journal-runtime.ts', () => ({

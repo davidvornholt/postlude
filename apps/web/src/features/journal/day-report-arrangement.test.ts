@@ -85,7 +85,7 @@ describe('the arrangement of a report', () => {
     const folded: ReadBlock = {
       kind: 'section',
       heading: 'Numbers',
-      blocks: [tiles as never],
+      blocks: [tiles],
     };
     for (const blocks of [
       [opening, tiles, parts],

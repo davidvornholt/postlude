@@ -27,9 +27,9 @@ import { rejectFailedResponse } from '../evening-failure.ts';
 import { type JournalDate, journalDateAt } from '../journal-day.ts';
 import { decodeSaveConfirmation } from '../save-confirmation.ts';
 import {
+  emptyJournalEntry,
   type EntryDraft,
   EntryDraftSchema,
-  emptyJournalEntry,
   type JournalEntry,
   type SaveConfirmation,
 } from '../schemas/entry.ts';
@@ -102,16 +102,13 @@ export const readDatedJournalDay = (input: {
 export const readEntryFn = createServerFn({ method: 'GET' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeReadDatedEntryInput(input))
-  .handler(
-    ({ data }): Promise<JournalEntry> =>
-      runJournalEffect(
-        Effect.gen(function* () {
-          const entries = yield* EntryRepository;
-          return (
-            (yield* entries.read(data.date)) ?? emptyJournalEntry(data.date)
-          );
-        }),
-      ),
+  .handler(({ data }): Promise<JournalEntry> =>
+    runJournalEffect(
+      Effect.gen(function* () {
+        const entries = yield* EntryRepository;
+        return (yield* entries.read(data.date)) ?? emptyJournalEntry(data.date);
+      }),
+    ),
   );
 
 const readEntryTimeoutMs = 10_000;
@@ -130,15 +127,14 @@ export const readEntry = (date: JournalDate): Promise<JournalEntry> =>
 export const saveEntryFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDraft(input))
-  .handler(
-    ({ data }): Promise<SaveConfirmation> =>
-      runJournalEffect(
-        Effect.gen(function* () {
-          const entries = yield* EntryRepository;
-          const entry = yield* entries.save(data);
-          return { revision: entry.revision };
-        }),
-      ),
+  .handler(({ data }): Promise<SaveConfirmation> =>
+    runJournalEffect(
+      Effect.gen(function* () {
+        const entries = yield* EntryRepository;
+        const entry = yield* entries.save(data);
+        return { revision: entry.revision };
+      }),
+    ),
   );
 
 /**

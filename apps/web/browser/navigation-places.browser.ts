@@ -4,7 +4,7 @@
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -42,11 +42,11 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-const mainNavigation = (page: playwright.Page) =>
+const mainNavigation = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' });
 
 /** Watches the page's content for a frame in which it fades out. */
-const sampleContentOpacity = (page: playwright.Page): Promise<void> =>
+const sampleContentOpacity = (page: Page): Promise<void> =>
   page.locator('main').evaluate((main) => {
     main.dataset.minimumContentOpacity = '1';
     main.dataset.sampleContentOpacity = 'true';
@@ -66,7 +66,7 @@ const sampleContentOpacity = (page: playwright.Page): Promise<void> =>
     requestAnimationFrame(sample);
   });
 
-const lowestContentOpacity = (page: playwright.Page): Promise<number> =>
+const lowestContentOpacity = (page: Page): Promise<number> =>
   page.locator('main').evaluate(
     (main) =>
       new Promise<number>((resolve) => {
@@ -83,7 +83,7 @@ const lowestContentOpacity = (page: playwright.Page): Promise<number> =>
 
 /** Follows a place in the main navigation, and the page never blanks. */
 const goWithoutBlanking = async (
-  page: playwright.Page,
+  page: Page,
   place: string,
   heading: string,
 ): Promise<void> => {
@@ -98,7 +98,7 @@ const goWithoutBlanking = async (
 };
 
 /** Every place is on screen, and Insights stands on its neighbours' line. */
-const expectPlacesInLine = async (page: playwright.Page): Promise<void> => {
+const expectPlacesInLine = async (page: Page): Promise<void> => {
   const navigation = mainNavigation(page);
   const links = await navigation.getByRole('link').all();
   expect(links).toHaveLength(placeCount);
@@ -158,44 +158,50 @@ test('the main navigation keeps every place in line and on screen, and moves bet
 });
 
 for (const colorScheme of colorSchemes) {
-  test(`the day’s frame, room and writing column keep reading comfortable in ${colorScheme} mode`, {
-    tag: mobileDeviceTag,
-  }, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    const today = journalToday();
-    await openDay(page, today);
+  test(
+    `the day’s frame, room and writing column keep reading comfortable in ${colorScheme} mode`,
+    {
+      tag: mobileDeviceTag,
+    },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      const today = journalToday();
+      await openDay(page, today);
 
-    // The week stands on the wall, in the page's frame.
-    const week = weekNavigation(page);
-    await expectPageFrameGeometry(week.locator('..'));
-    // Under it the room runs from edge to edge, on a ground of its own.
-    const room = page.locator('[data-day-room]');
-    await expectViewportBandGeometry(room);
-    const grounds = await room.evaluate((element) => ({
-      room: getComputedStyle(element).backgroundColor,
-      wall: getComputedStyle(document.body).backgroundColor,
-    }));
-    expect(grounds.room).not.toBe(grounds.wall);
+      // The week stands on the wall, in the page's frame.
+      const week = weekNavigation(page);
+      await expectPageFrameGeometry(week.locator('..'));
+      // Under it the room runs from edge to edge, on a ground of its own.
+      const room = page.locator('[data-day-room]');
+      await expectViewportBandGeometry(room);
+      const grounds = await room.evaluate((element) => ({
+        room: getComputedStyle(element).backgroundColor,
+        wall: getComputedStyle(document.body).backgroundColor,
+      }));
+      expect(grounds.room).not.toBe(grounds.wall);
 
-    // The rows stand in the frame too, and the writing keeps to a column a
-    // line reads well in, inside the screen.
-    const date = page.getByRole('heading', { level: 1 });
-    await expectPageFrameGeometry(date.locator('xpath=ancestor::header/div'));
-    const evening = page.getByRole('textbox', { name: 'Evening journal' });
-    await expectContainedGeometry(evening, room);
-    const columnRem = await evening.evaluate(
-      (element) =>
-        element.getBoundingClientRect().width /
-        Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
-    );
-    expect(columnRem).toBeGreaterThan(0);
-    expect(columnRem).toBeLessThanOrEqual(writingColumnRem);
-    await expectKeyboardFocus(
-      page,
-      page.getByRole('button', { name: 'Copy day as Markdown' }),
-    );
-    await scan(page);
-  });
+      // The rows stand in the frame too, and the writing keeps to a column a
+      // line reads well in, inside the screen.
+      const date = page.getByRole('heading', { level: 1 });
+      await expectPageFrameGeometry(date.locator('xpath=ancestor::header/div'));
+      const evening = page.getByRole('textbox', { name: 'Evening journal' });
+      await expectContainedGeometry(evening, room);
+      const columnRem = await evening.evaluate(
+        (element) =>
+          element.getBoundingClientRect().width /
+          Number.parseFloat(
+            getComputedStyle(document.documentElement).fontSize,
+          ),
+      );
+      expect(columnRem).toBeGreaterThan(0);
+      expect(columnRem).toBeLessThanOrEqual(writingColumnRem);
+      await expectKeyboardFocus(
+        page,
+        page.getByRole('button', { name: 'Copy day as Markdown' }),
+      );
+      await scan(page);
+    },
+  );
 }
 
 test('Insights and search keep the shared frame and the reading measure, in light and dark mode', async ({

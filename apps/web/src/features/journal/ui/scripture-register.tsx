@@ -62,7 +62,7 @@ const MorningSummary = ({
       : formatScriptureReference(parsed);
   if (studied !== undefined) {
     return (
-      <FoldedWords className="font-medium text-ink" open={open}>
+      <FoldedWords className="text-ink font-medium" open={open}>
         {studied}
       </FoldedWords>
     );
@@ -137,12 +137,12 @@ export const ScriptureRegister = ({
       title="Morning scripture"
     >
       <div>
-        <label className="block text-ink-muted text-sm" htmlFor={fieldId}>
+        <label className="text-ink-muted block text-sm" htmlFor={fieldId}>
           Passage or topic
         </label>
         <WrappingTextField
           autoComplete="off"
-          className="mt-2 font-light text-xl"
+          className="mt-2 text-xl font-light"
           id={fieldId}
           // Leaving the field is a save, the same as leaving either editor,
           // and Enter leaves it.

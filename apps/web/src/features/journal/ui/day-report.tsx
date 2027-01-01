@@ -116,7 +116,7 @@ const FoldedReportLine = ({
       {opening}
     </FoldedWords>
     {wrap.reportModel === null ? null : (
-      <p className="max-w-[40%] shrink-0 truncate text-ink-muted text-sm">
+      <p className="text-ink-muted max-w-[40%] shrink-0 truncate text-sm">
         {wrap.reportModel}
       </p>
     )}
@@ -151,7 +151,7 @@ const OpenReportLine = ({
         )}
       </div>
       <Collapsible open={!unlocked} unmountWhenClosed={true}>
-        <p className="pb-2 text-ink-muted text-sm" id={lockId}>
+        <p className="text-ink-muted pb-2 text-sm" id={lockId}>
           Rate the day first. The report opens once all three ratings are in.
         </p>
       </Collapsible>

@@ -34,7 +34,7 @@ export const ImageUploadControl = ({
       {image.open ? (
         <dialog
           aria-labelledby={titleId}
-          className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-lg border border-border bg-background p-6 text-ink text-sm backdrop:bg-ink/50"
+          className="border-border bg-background text-ink backdrop:bg-ink/50 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-lg border p-6 text-sm"
           onCancel={(event) => {
             event.preventDefault();
             if (!image.busy) {
@@ -45,10 +45,10 @@ export const ImageUploadControl = ({
         >
           <div className="mb-6 flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-light text-2xl" id={titleId}>
+              <h2 className="text-2xl font-light" id={titleId}>
                 Add image
               </h2>
-              <p className="mt-1 text-ink-muted text-sm">
+              <p className="text-ink-muted mt-1 text-sm">
                 At your cursor in {label.toLowerCase()}.
               </p>
             </div>
@@ -82,7 +82,7 @@ export const ImageUploadControl = ({
               </label>
               <input
                 accept={acceptedImageTypes}
-                className={`${focusRingClass} my-2 block min-h-11 w-full max-w-full border border-border p-2`}
+                className={`${focusRingClass} border-border my-2 block min-h-11 w-full max-w-full border p-2`}
                 disabled={image.busy}
                 id={fileId}
                 name="image"

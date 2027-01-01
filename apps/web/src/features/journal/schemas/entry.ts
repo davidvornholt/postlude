@@ -16,10 +16,10 @@ import type { ScriptureReference } from '../scripture-reference.ts';
 import { StorableTextSchema } from '../storable-text.ts';
 import {
   hasCoherentScriptureReference,
-  ScriptureReferenceSchema,
   scriptureReferenceOfRow,
   scriptureReferenceRowFields,
   scriptureReferenceRowKeys,
+  ScriptureReferenceSchema,
 } from './scripture-reference-row.ts';
 
 /**

@@ -8,6 +8,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import type {
+  AutosaveCoordinator,
+  SaveDraft,
+} from '../autosave-coordinator.ts';
 import {
   type AutosaveFailure,
   type ConfirmedDraft,
@@ -16,10 +20,6 @@ import {
   type SaveStatus,
   saveStatus,
 } from '../autosave.ts';
-import type {
-  AutosaveCoordinator,
-  SaveDraft,
-} from '../autosave-coordinator.ts';
 import { acquireBrowserAutosave } from '../browser-autosaves.ts';
 import type { EntryDraft } from '../schemas/entry.ts';
 import { type ServerCopy, useServerCopy } from './use-server-copy.ts';
@@ -46,8 +46,7 @@ const coordinatorFor = (
 ): AutosaveCoordinator => acquireBrowserAutosave(stored, save);
 
 const doNothing = (): void => undefined;
-const browserAvailable = (): boolean =>
-  typeof globalThis.window !== 'undefined';
+const browserAvailable = (): boolean => globalThis.window !== undefined;
 
 export const useAutosave = (
   stored: ConfirmedDraft,

@@ -110,7 +110,7 @@ const HouseFront = () => (
     {houseFront
       .flatMap((week) => week.split(' '))
       .map((window, place) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: The front is a fixed list that is never reordered, and several of its windows are alike.
+        // eslint-disable-next-line react/no-array-index-key -- The front is a fixed list that is never reordered, and several of its windows are alike.
         <span className="relative block" key={place}>
           <FrontWindow window={window} />
         </span>
@@ -149,7 +149,7 @@ const SignInPage = () => {
   return (
     <main
       tabIndex={-1}
-      className="flex min-h-svh flex-col justify-center bg-background py-12 sm:py-16"
+      className="bg-background flex min-h-svh flex-col justify-center py-12 sm:py-16"
     >
       {/* No card: the page is the sign-in, set on the wall in the frame every
           other page is set in. The words come first in the markup and the
@@ -160,7 +160,7 @@ const SignInPage = () => {
           <p className={[eyebrowClass, 'text-ink-muted'].join(' ')}>
             Private journal
           </p>
-          <h1 className="mt-4 font-light text-6xl text-ink leading-none tracking-tight sm:text-7xl">
+          <h1 className="text-ink mt-4 text-6xl leading-none font-light tracking-tight sm:text-7xl">
             Postlude
           </h1>
           {/* No `role="alert"`: this notice is in the server-rendered markup of
@@ -214,7 +214,7 @@ const SignInPage = () => {
               again.
             </p>
           ) : null}
-          <p className="mt-10 text-ink-muted text-sm">
+          <p className="text-ink-muted mt-10 text-sm">
             Private access: only the allowed GitHub account can sign in.
           </p>
         </div>

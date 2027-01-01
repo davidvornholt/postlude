@@ -11,13 +11,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { AutosaveCoordinator } from '../autosave-coordinator.ts';
+import { autosaveFailureOf } from '../autosave-error.ts';
 import {
   type AutosaveFailure,
   type ConfirmedDraft,
   saveStatus,
 } from '../autosave.ts';
-import type { AutosaveCoordinator } from '../autosave-coordinator.ts';
-import { autosaveFailureOf } from '../autosave-error.ts';
 import { subscribeToJournal } from '../browser-journal-events.ts';
 import { createServerReads } from '../server-reads.ts';
 
@@ -91,7 +91,7 @@ export const useServerCopy = ({
         coordinator?.receive(current);
         setUnavailable('network');
       },
-      (error) => setUnavailable(autosaveFailureOf(error).kind),
+      (error: unknown) => setUnavailable(autosaveFailureOf(error).kind),
     );
   }, [coordinator, read]);
 

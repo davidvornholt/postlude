@@ -19,6 +19,11 @@ import {
   journalWriteError,
 } from '../errors/journal-errors.ts';
 import type { JournalDate } from '../journal-day.ts';
+import { EntryPreviewFromRow } from '../schemas/entry-preview.ts';
+import {
+  type EntrySummary,
+  EntrySummaryFromRow,
+} from '../schemas/entry-summary.ts';
 import {
   ChangedDayFromRow,
   EarliestDateFromRow,
@@ -26,15 +31,10 @@ import {
   EntryFromRow,
   type JournalEntry,
 } from '../schemas/entry.ts';
-import { EntryPreviewFromRow } from '../schemas/entry-preview.ts';
-import {
-  type EntrySummary,
-  EntrySummaryFromRow,
-} from '../schemas/entry-summary.ts';
 import {
   parseScriptureReference,
-  type ScriptureReference,
   scriptureLineOf,
+  type ScriptureReference,
   scriptureTopicOf,
 } from '../scripture-reference.ts';
 import { type SearchDocument, searchDocumentOf } from '../search-document.ts';

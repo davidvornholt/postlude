@@ -40,8 +40,8 @@ import {
   unmeasuredTrackPx,
 } from '../day-report-timeline-layout.ts';
 import {
-  type DrawnGroup,
   dayTotalsOf,
+  type DrawnGroup,
   drawnGroupsOf,
 } from '../day-report-timeline-rows.ts';
 import { spotCardOf, spotRowsOf } from '../day-report-timeline-spots.ts';
@@ -139,9 +139,8 @@ const Dividers = ({
     <span className="relative self-stretch">
       {axis.scale.gaps.map(({ from, until }) => (
         <span
-          className="absolute inset-y-0 border-ink-faint/50 border-x border-dashed bg-[repeating-linear-gradient(120deg,transparent_0_5px,var(--color-border)_5px_6px)]"
+          className="border-ink-faint/50 absolute inset-y-0 border-x border-dashed bg-[repeating-linear-gradient(120deg,transparent_0_5px,var(--color-border)_5px_6px)]"
           key={from}
-          // biome-ignore lint/nursery/noInlineStyles: each band covers its gap on the clock.
           style={{
             left: percentText(shareOf(from, axis)),
             width: percentText(shareOf(until, axis) - shareOf(from, axis)),
@@ -150,10 +149,9 @@ const Dividers = ({
       ))}
       {dividers.map((left, dividerIndex) => (
         <span
-          className="absolute inset-y-0 border-ink-faint border-l border-dashed"
-          // biome-ignore lint/suspicious/noArrayIndexKey: two parts may begin at one place, and dividers never move.
+          className="border-ink-faint absolute inset-y-0 border-l border-dashed"
+          // eslint-disable-next-line react/no-array-index-key -- two parts may begin at one place, and dividers never move.
           key={dividerIndex}
-          // biome-ignore lint/nursery/noInlineStyles: a divider's place on the axis is data.
           style={{ left: percentText(left) }}
         />
       ))}
@@ -197,7 +195,7 @@ const Groups = ({
     const area = groupAreaOf(areas, group.rows);
     const areaLabel = area === undefined ? undefined : areas?.[area];
     return (
-      // biome-ignore lint/suspicious/noArrayIndexKey: titles may repeat, and a stored timeline's groups never move.
+      // eslint-disable-next-line react/no-array-index-key -- titles may repeat, and a stored timeline's groups never move.
       <div className={group.lone === true ? 'mt-3' : ''} key={groupIndex}>
         {group.lone === true ? null : (
           <GroupHeading
@@ -312,14 +310,13 @@ export const TimelineDrawing = ({
 
   return (
     <div className="@container relative">
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset groups form controls, and this is a drawing. */}
       <div
         aria-describedby={hintId}
         aria-label={label}
-        className="relative cursor-default select-none outline-none focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-4"
+        className="focus-visible:outline-ink relative cursor-default outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-4"
         ref={attachDrawing}
         role="group"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: one focusable group exposes the drawing without placing every mark in the tab order.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- one focusable group exposes the drawing without placing every mark in the tab order.
         tabIndex={0}
         {...marks.drawingHandlers}
       >
@@ -338,12 +335,12 @@ export const TimelineDrawing = ({
         </div>
         <span
           aria-hidden={true}
-          className={`pointer-events-none absolute outline-2 outline-ink ${shown === undefined || active?.via === 'pointer' ? 'hidden' : ''}`}
+          className={`outline-ink pointer-events-none absolute outline-2 ${shown === undefined || active?.via === 'pointer' ? 'hidden' : ''}`}
           ref={setRing}
         />
       </div>
       {axis.scale.gaps.length === 0 ? null : (
-        <ul className="mt-2 flex flex-wrap gap-x-4 text-ink-muted text-xs tabular-nums">
+        <ul className="text-ink-muted mt-2 flex flex-wrap gap-x-4 text-xs tabular-nums">
           {axis.scale.gaps.map(({ from, until, durationText }) => (
             <li key={from}>
               <span aria-hidden={true}>∕∕ </span>
@@ -361,7 +358,7 @@ export const TimelineDrawing = ({
       </p>
       <div
         aria-hidden={true}
-        className={`absolute z-40 w-max max-w-[min(24rem,100%)] bg-ink px-3 py-2 text-background text-xs leading-normal ${shown === undefined || bare ? 'hidden' : ''}`}
+        className={`bg-ink text-background absolute z-40 w-max max-w-[min(24rem,100%)] px-3 py-2 text-xs leading-normal ${shown === undefined || bare ? 'hidden' : ''}`}
         ref={attachCard}
         {...marks.cardHandlers}
       >

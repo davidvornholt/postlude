@@ -1,4 +1,4 @@
-import type * as playwright from '@playwright/test';
+import type { Locator, Page, Response, Route } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import { journalLanguage } from '../src/features/journal/journal-language.ts';
@@ -24,7 +24,7 @@ const weekStops = (date: JournalDate): ReadonlyArray<string | RegExp> => {
 };
 
 /** What the focused control is called, the way the page names it. */
-const focusedName = (page: playwright.Page) =>
+const focusedName = (page: Page) =>
   page.evaluate(() => {
     const element = document.activeElement;
     if (!(element instanceof HTMLElement)) {
@@ -83,9 +83,9 @@ test('a day is written by keyboard alone, in the order the page reads, and keeps
   ];
   const visited: Array<string> = [];
   const toolsShown: Array<boolean> = [];
-  let morningSaved: Promise<playwright.Response> | undefined;
+  let morningSaved: Promise<Response> | undefined;
   let morningSavedOk: boolean | undefined;
-  let eveningSaved: Promise<playwright.Response> | undefined;
+  let eveningSaved: Promise<Response> | undefined;
   while (visited.at(-1) !== 'Evening journal' && visited.length < 40) {
     await page.keyboard.press('Tab');
     const name = await focusedName(page);
@@ -158,7 +158,7 @@ const expectedSettings = [
   whiteSpace: 'pre-wrap',
 }));
 
-const writingSettings = (areas: playwright.Locator) =>
+const writingSettings = (areas: Locator) =>
   areas.evaluateAll((elements) =>
     elements.map((element) => {
       const style = getComputedStyle(element);
@@ -172,7 +172,7 @@ const writingSettings = (areas: playwright.Locator) =>
     }),
   );
 
-const fieldGeometry = (passage: playwright.Locator) =>
+const fieldGeometry = (passage: Locator) =>
   passage.evaluate((element) => ({
     clientHeight: element.clientHeight,
     height: element.getBoundingClientRect().height,
@@ -184,7 +184,7 @@ const fieldGeometry = (passage: playwright.Locator) =>
 const writingRegions = /^(?:Morning scripture|Evening)$/u;
 
 /** Keeps the page's scripts from loading, so it stays as the server drew it. */
-const withoutScripts = (route: playwright.Route) =>
+const withoutScripts = (route: Route) =>
   route.request().resourceType() === 'script'
     ? route.abort()
     : route.fallback();

@@ -54,7 +54,7 @@ const Blocks = ({
 } & TimelineProps) => (
   <div className="grid grid-cols-1 gap-5">
     {blocks.map((block, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: a stored document's blocks never move.
+      // eslint-disable-next-line react/no-array-index-key -- a stored document's blocks never move.
       <BlockView block={block} depth={depth} key={index} {...timeline} />
     ))}
   </div>
@@ -104,7 +104,7 @@ const SectionView = ({ block, depth, ...timeline }: ViewProps<ReadSection>) => {
           {note}
           <ChevronDown
             aria-hidden={true}
-            className={`size-4 text-ink-faint transition-transform duration-300 ease-standard motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+            className={`text-ink-faint ease-standard size-4 transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           />
         </button>
       </ReportHeading>

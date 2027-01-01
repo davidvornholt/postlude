@@ -49,7 +49,6 @@ const typedText = (step: Step, { coordinator }: Day): string | undefined => {
     case 'type the text last read':
       return coordinator.snapshot().stored.draft.journalMarkdown;
     default:
-      return;
   }
 };
 const fromOtherTab = 'Other tab';
@@ -116,9 +115,9 @@ const problemAt = ({ day, step, meant, shown }: Moment): string | undefined => {
   const { displayed, recovery, status } = observe(day);
   const history = day.server.history();
   const held = history.at(-1);
-  const lastStored = history
-    .filter((text) => text === meant || !isFromOtherTab(text))
-    .at(-1);
+  const lastStored = history.findLast(
+    (text) => text === meant || !isFromOtherTab(text),
+  );
   // Another tab's text may replace what the writer means only if that was
   // stored, and not something else from here after it.
   if (
@@ -171,7 +170,7 @@ const problemIn = async (
   for (const step of [...steps, ...recovering]) {
     meant = typedText(step, day) ?? meant;
     day = take[step](day);
-    // biome-ignore lint/performance/noAwaitInLoops: Each step acts on what the one before it left.
+    // eslint-disable-next-line no-await-in-loop -- Each step acts on what the one before it left.
     await settleEffects();
     shown.push(observe(day).displayed);
     const problem = problemAt({ day, step, meant, shown });

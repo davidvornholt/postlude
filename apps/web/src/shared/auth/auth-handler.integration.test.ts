@@ -81,8 +81,9 @@ it('real Better Auth rejects reads and mutations after account drift and still s
               'list-sessions',
               'update-user',
             ]) {
-              // biome-ignore lint/performance/noAwaitInLoops: Each probe needs a fresh session after the previous one was revoked.
+              // eslint-disable-next-line no-await-in-loop -- Each probe needs a fresh session after the previous one was revoked.
               const driftHeaders = await createHeaders();
+              // eslint-disable-next-line no-await-in-loop -- Each probe needs a fresh session after the previous one was revoked.
               const result = await handler(
                 new Request(`${origin}/api/auth/${endpoint}`, {
                   headers: driftHeaders,

@@ -212,8 +212,8 @@ export const CloseBlind = ({
               className="absolute top-0 right-0 flex translate-x-1/2 flex-col items-center motion-reduce:hidden"
               ref={cordRef}
             >
-              <span className="block h-3 w-0.5 bg-ink-muted sm:h-7" />
-              <span className="block size-[18px] rounded-full bg-ink-muted" />
+              <span className="bg-ink-muted block h-3 w-0.5 sm:h-7" />
+              <span className="bg-ink-muted block size-[18px] rounded-full" />
             </span>
           </span>
         </PageFrame>

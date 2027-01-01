@@ -116,12 +116,12 @@ const WeekDay = ({
         >
           {picture}
           <span className="block min-w-0 sm:mt-4">
-            <span className="block font-medium text-ink text-sm underline-offset-4 group-hover:underline">
+            <span className="text-ink block text-sm font-medium underline-offset-4 group-hover:underline">
               {dayName(day.date)}
             </span>
             {lines.map((line) => (
               <span
-                className="block text-ink-muted text-xs tabular-nums leading-relaxed"
+                className="text-ink-muted block text-xs leading-relaxed tabular-nums"
                 key={line}
               >
                 {line}

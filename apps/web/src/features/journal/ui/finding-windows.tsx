@@ -90,7 +90,7 @@ const Windows = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`mt-2 flex flex-wrap border-sill border-b-[3px] ${size.gap}`}
+    className={`border-sill mt-2 flex flex-wrap border-b-[3px] ${size.gap}`}
   >
     {Array.from(row.lights, (light, index) => (
       <span
@@ -101,7 +101,6 @@ const Windows = ({
           lightTextClass[isLight(light) ? light : 'n'],
           fillClass[row.fills[index] ?? '0'] ?? '',
         ].join(' ')}
-        // biome-ignore lint/suspicious/noArrayIndexKey: A window has no identity but its place in a row that is drawn once and never reordered.
         key={index}
       />
     ))}
@@ -124,17 +123,17 @@ export const WindowRows = ({
           <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
             <span>
               {written ? (
-                <span className="font-serif text-ink text-lg" lang="de">
+                <span className="text-ink font-serif text-lg" lang="de">
                   {row.label}
                 </span>
               ) : (
-                <span className="font-medium text-ink">{row.label}</span>
+                <span className="text-ink font-medium">{row.label}</span>
               )}{' '}
               <span className="text-ink-muted text-xs tabular-nums">
                 {row.count}
               </span>
             </span>
-            <span className="font-medium text-ink tabular-nums">
+            <span className="text-ink font-medium tabular-nums">
               {row.value}
             </span>
           </p>

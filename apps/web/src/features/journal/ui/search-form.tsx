@@ -61,7 +61,7 @@ export const SearchForm = ({
           aria-describedby={invalid ? errorId : undefined}
           aria-invalid={invalid ? true : undefined}
           autoComplete="off"
-          className="font-serif text-[1.75rem] oldstyle-nums leading-tight sm:text-5xl sm:leading-tight [&::-webkit-search-cancel-button]:appearance-none"
+          className="font-serif text-[1.75rem] leading-tight oldstyle-nums sm:text-5xl sm:leading-tight [&::-webkit-search-cancel-button]:appearance-none"
           id={fieldId}
           maxLength={searchQueryLengthLimit}
           name="q"
@@ -84,7 +84,7 @@ export const SearchForm = ({
       </Button>
     </div>
     {invalid ? (
-      <p className="mt-3 text-critical" id={errorId}>
+      <p className="text-critical mt-3" id={errorId}>
         {invalidQueryMessage}
       </p>
     ) : null}

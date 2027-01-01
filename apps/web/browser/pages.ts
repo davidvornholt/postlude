@@ -1,5 +1,5 @@
 import { scanWcag22AaViolations } from '@davidvornholt/browser-testing/axe';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import {
@@ -9,7 +9,7 @@ import {
 import { journalTimeZone } from './addresses.ts';
 
 /** Fails on any automated WCAG 2.2 AA violation, at the page's width and a phone's. */
-export const scan = async (page: playwright.Page): Promise<void> => {
+export const scan = async (page: Page): Promise<void> => {
   expect(await scanWcag22AaViolations(page)).toEqual([]);
 };
 

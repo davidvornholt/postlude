@@ -6,7 +6,7 @@
  * runs off the panel.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test as it, test } from '@playwright/test';
 
 import {
@@ -14,9 +14,9 @@ import {
   figureOf,
   openReport,
   panelOf,
-  type Span,
   scrollsSideways,
   slotOf,
+  type Span,
   spanOf,
   widen,
 } from './report-drawing.ts';
@@ -30,7 +30,7 @@ const screenWidths = [1280, 1400, 1728, 2560] as const;
 const deviceScaleFactors = [1, 1.5, 5 / 3] as const;
 
 /** Where the text column's parts are, which widening must leave in place. */
-const columnPartsOf = (page: playwright.Page): Promise<ReadonlyArray<Span>> =>
+const columnPartsOf = (page: Page): Promise<ReadonlyArray<Span>> =>
   Promise.all(
     [
       page.getByRole('heading', { name: 'Timeline', exact: true }),
@@ -55,7 +55,7 @@ const onDevicePixel = (px: number, ratio: number): boolean =>
   Math.abs(px * ratio - Math.round(px * ratio)) <=
   ratio / layoutUnitsPerPx + Number.EPSILON;
 
-const expectInColumn = async (page: playwright.Page): Promise<void> => {
+const expectInColumn = async (page: Page): Promise<void> => {
   const slot = await spanOf(slotOf(page));
   const figure = await spanOf(figureOf(page));
   expect(figure.left).toBeCloseTo(slot.left, 1);
@@ -63,10 +63,7 @@ const expectInColumn = async (page: playwright.Page): Promise<void> => {
 };
 
 /** The panel reaches the window's edges and the figure its padding inside them, all on whole device pixels. */
-const expectWide = async (
-  page: playwright.Page,
-  ratio: number,
-): Promise<void> => {
+const expectWide = async (page: Page, ratio: number): Promise<void> => {
   const window = await page.evaluate(
     () => document.documentElement.clientWidth,
   );
@@ -153,7 +150,7 @@ test('the timeline stays wide until the page is left, and opens in the column ag
 });
 
 /** Marks the panel's background, the text column's parts around the timeline, and its figure, for recording. */
-const watch = async (page: playwright.Page): Promise<void> => {
+const watch = async (page: Page): Promise<void> => {
   for (const locator of [
     panelOf(page),
     page.getByRole('heading', { name: 'Timeline', exact: true }),
@@ -168,9 +165,7 @@ const watch = async (page: playwright.Page): Promise<void> => {
 };
 
 /** What `watch` marked, in each animation frame while the control is pressed and until it all holds still. */
-const motionOfPress = async (
-  page: playwright.Page,
-): Promise<ReadonlyArray<Sample>> => {
+const motionOfPress = async (page: Page): Promise<ReadonlyArray<Sample>> => {
   await page.evaluate(startRecording, '[data-watched]');
   await page.getByRole('button', widen).click();
   return page.evaluate(stopRecording);

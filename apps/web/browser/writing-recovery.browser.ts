@@ -1,4 +1,4 @@
-import type * as playwright from '@playwright/test';
+import type { Browser } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
@@ -19,7 +19,7 @@ const refusedWords = 'Words the server never receives.';
 
 /** What the server holds for the day's evening, read in a browser of its own. */
 const storedEvening = async (
-  browser: playwright.Browser,
+  browser: Browser,
   date: JournalDate,
 ): Promise<string> => {
   const context = await browser.newContext();

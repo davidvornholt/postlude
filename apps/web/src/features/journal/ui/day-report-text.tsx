@@ -25,7 +25,7 @@ const spanView = (span: Span, key: number): ReactNode => {
   }
   return (
     <a
-      className={`text-primary underline decoration-1 underline-offset-2 hover:text-primary-strong ${focusRingClass}`}
+      className={`text-primary hover:text-primary-strong underline decoration-1 underline-offset-2 ${focusRingClass}`}
       href={span.href}
       key={key}
       rel="noreferrer"

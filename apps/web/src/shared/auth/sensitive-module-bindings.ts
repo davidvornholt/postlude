@@ -6,9 +6,7 @@ import {
 } from './sensitive-module-syntax.ts';
 
 export type ServerFactoryName =
-  | 'createFileRoute'
-  | 'createMiddleware'
-  | 'createServerFn';
+  'createFileRoute' | 'createMiddleware' | 'createServerFn';
 
 type Resolution = 'absent' | 'factory' | 'unknown';
 
@@ -92,7 +90,7 @@ const markerNamesFor = (
     return [];
   }
   const namespaceMembers = (namespace: string): ReadonlyArray<string> => {
-    const escaped = namespace.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    const escaped = namespace.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
     const call = new RegExp(
       `\\b${escaped}\\s*\\.\\s*(?<member>[$\\p{ID_Start}][$\\p{ID_Continue}]*)\\s*\\(`,
       'gu',

@@ -30,7 +30,7 @@ const declarationPattern = /^(?<token>--pl-[a-z\d-]+)\s*:\s*(?<value>.+)$/su;
  * block from being mistaken for its parent's end.
  */
 export const schemeDeclarations = (css: string, scheme: Scheme): Palette => {
-  const source = css.replace(/\/\*.*?\*\//gsu, '');
+  const source = css.replaceAll(/\/\*.*?\*\//gsu, '');
   const preludes: Array<string> = [];
   const palette: Palette = {};
   let pending = '';

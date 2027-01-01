@@ -1,6 +1,6 @@
 import { signInPrivateRedirect } from './private-response.ts';
-import { runProtectedCall } from './protected-call.ts';
 import { protectedCallErrorFrom } from './protected-call-error.ts';
+import { runProtectedCall } from './protected-call.ts';
 
 type SessionRequiredCall<T> = {
   readonly transport: 'server-function' | 'route';

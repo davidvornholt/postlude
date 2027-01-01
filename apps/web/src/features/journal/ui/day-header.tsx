@@ -145,7 +145,7 @@ export const DayHeader = ({
           <h1
             aria-atomic="true"
             aria-live="polite"
-            className={`font-light leading-[1.06] ${thisYear ? titleSize.thisYear : titleSize.otherYear} ${dayInkClass[light]}`}
+            className={`leading-[1.06] font-light ${thisYear ? titleSize.thisYear : titleSize.otherYear} ${dayInkClass[light]}`}
           >
             <span className="block">
               {journalWeekdayLabel(journalDateWeekday(date))},

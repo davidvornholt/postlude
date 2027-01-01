@@ -56,10 +56,10 @@ const NamedDays = ({
             slats={day.slats}
             state={day.slats > 0 || day.light !== 'n' ? 'lit' : 'empty'}
           />
-          <span className="mt-3 block font-medium text-ink text-sm underline-offset-4 group-hover:underline">
+          <span className="text-ink mt-3 block text-sm font-medium underline-offset-4 group-hover:underline">
             {day.label}
           </span>
-          <span className="block text-ink-muted text-xs">{day.note}</span>
+          <span className="text-ink-muted block text-xs">{day.note}</span>
         </DayLink>
       </li>
     ))}
@@ -71,17 +71,17 @@ const WordLists = ({ lists }: { readonly lists: ReadonlyArray<WordList> }) => (
   <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2">
     {lists.map((list) => (
       <section key={list.heading}>
-        <h5 className="font-medium text-ink text-sm">{list.heading}</h5>
-        <p className="mt-1 text-ink-muted text-xs leading-relaxed">
+        <h5 className="text-ink text-sm font-medium">{list.heading}</h5>
+        <p className="text-ink-muted mt-1 text-xs leading-relaxed">
           {list.caption}
         </p>
         <ul className="mt-3">
           {list.words.map(({ word, note }) => (
             <li
-              className="flex flex-wrap items-baseline justify-between gap-x-4 border-border border-b py-2"
+              className="border-border flex flex-wrap items-baseline justify-between gap-x-4 border-b py-2"
               key={word}
             >
-              <span className="font-serif text-ink text-xl" lang="de">
+              <span className="text-ink font-serif text-xl" lang="de">
                 {word}
               </span>
               <span className="text-ink-muted text-xs tabular-nums">
@@ -124,12 +124,12 @@ export const FindingPartView = ({
   readonly today: JournalDate;
 }) => (
   <div>
-    <h4 className="font-medium text-ink text-sm">{part.heading}</h4>
+    <h4 className="text-ink text-sm font-medium">{part.heading}</h4>
     <div className="mt-4">
       <PictureView picture={part.picture} today={today} />
     </div>
     <p
-      className={`mt-3 text-ink-muted text-xs leading-relaxed ${readingMeasureClass}`}
+      className={`text-ink-muted mt-3 text-xs leading-relaxed ${readingMeasureClass}`}
     >
       {part.caption}
     </p>

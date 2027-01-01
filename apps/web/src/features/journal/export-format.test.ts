@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  type ExportEntry,
   entriesPath,
   entryRecordLine,
   exportEntriesMediaType,
+  type ExportEntry,
   exportFormatVersion,
   exportManifestMediaType,
   manifestDocument,

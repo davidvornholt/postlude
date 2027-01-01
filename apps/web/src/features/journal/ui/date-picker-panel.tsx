@@ -108,7 +108,7 @@ const Mask = ({ text }: { readonly text: string }) => {
   return missing === '' ? null : (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 whitespace-pre text-ink-faint"
+      className="text-ink-faint pointer-events-none absolute inset-0 whitespace-pre"
     >
       <span className="invisible">{text}</span>
       {missing}
@@ -150,7 +150,7 @@ const DateEntry = ({
         <label className="sr-only" htmlFor={fieldId}>
           Date, as year, month and day
         </label>
-        <div className="relative w-[12.5rem] font-light text-[2rem] tabular-nums leading-tight">
+        <div className="relative w-[12.5rem] text-[2rem] leading-tight font-light tabular-nums">
           <Mask text={text} />
           {/* Focus is shown by its line, which turns to the full ink: a ring
               would box the date in beside the frame of the panel. */}
@@ -158,7 +158,7 @@ const DateEntry = ({
             aria-describedby={readBackId}
             aria-invalid={failed ? true : undefined}
             autoComplete="off"
-            className="relative w-full border-border-strong border-b-2 bg-transparent pb-0.5 text-ink outline-none transition-colors duration-150 ease-standard hover:border-ink-muted focus:border-ink motion-reduce:transition-none"
+            className="border-border-strong text-ink ease-standard hover:border-ink-muted focus:border-ink relative w-full border-b-2 bg-transparent pb-0.5 transition-colors duration-150 outline-none motion-reduce:transition-none"
             id={fieldId}
             inputMode="numeric"
             onChange={({ currentTarget: field, nativeEvent }) =>
@@ -181,7 +181,7 @@ const DateEntry = ({
         className="flex min-h-11 min-w-48 flex-1 flex-col justify-end max-sm:order-last max-sm:basis-full"
         id={readBackId}
       >
-        <span className={failed ? 'text-critical' : 'font-medium text-ink'}>
+        <span className={failed ? 'text-critical' : 'text-ink font-medium'}>
           {line}
         </span>{' '}
         <span className="text-ink-muted text-sm">{note}</span>

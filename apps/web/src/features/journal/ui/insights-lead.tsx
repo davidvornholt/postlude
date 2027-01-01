@@ -150,7 +150,7 @@ const MixStrip = ({
     return { ...stretch, x };
   });
   return (
-    <div aria-hidden="true" className="max-w-[30rem] bg-pane p-[3px]">
+    <div aria-hidden="true" className="bg-pane max-w-[30rem] p-[3px]">
       <svg
         className="block h-[10px] w-full"
         preserveAspectRatio="none"
@@ -179,7 +179,7 @@ const EnergyMix = ({ summary }: { readonly summary: RangeSummary }) => {
   return (
     <div className="mt-8">
       <MixStrip stretches={stretches} />
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-ink-muted text-sm">
+      <ul className="text-ink-muted mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {stretches.map(({ key, count, label, light }) => (
           <li className="flex items-center gap-2" key={key}>
             <MiniWindow fill={legendFill} light={light} />

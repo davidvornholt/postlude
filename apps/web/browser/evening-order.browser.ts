@@ -5,7 +5,7 @@
  * them late.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
@@ -44,7 +44,7 @@ const fromFirstRating = (calls: ReadonlyArray<string>) =>
  * land between the calls the journey lets through next.
  */
 const comeBack = async (
-  page: playwright.Page,
+  page: Page,
   day: JournalDate,
   calls: ReadonlyArray<string>,
 ): Promise<void> => {

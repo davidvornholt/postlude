@@ -150,7 +150,7 @@ export const SearchResults = ({ hits, today, dayOn }: SearchResultsProps) => {
     // the frame, so its rules end where its lines do. The last result closes
     // the list with a rule of its own, so the page does not end on an open
     // row.
-    <div className="mt-10 max-w-[60rem] border-border border-b">
+    <div className="border-border mt-10 max-w-[60rem] border-b">
       {hits.map((hit) => (
         <Link
           key={hit.date}
@@ -168,10 +168,10 @@ export const SearchResults = ({ hits, today, dayOn }: SearchResultsProps) => {
         >
           <DayWindow
             {...foundWindowLook(dayOn.get(hit.date))}
-            className={`w-full outline-offset-4 group-hover:outline-2 group-hover:outline-ink-muted ${hit.date === entering ? roomTransitionClass : ''}`}
+            className={`group-hover:outline-ink-muted w-full outline-offset-4 group-hover:outline-2 ${hit.date === entering ? roomTransitionClass : ''}`}
             size="small"
           />
-          <span className="block self-center font-semibold text-[0.9375rem] text-ink underline-offset-4 group-hover:underline sm:self-start sm:pt-1.5">
+          <span className="text-ink block self-center text-[0.9375rem] font-semibold underline-offset-4 group-hover:underline sm:self-start sm:pt-1.5">
             {journalDateLabel(hit.date)}
           </span>
           <span className="col-span-2 block min-w-0 sm:col-span-1">

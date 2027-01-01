@@ -53,11 +53,12 @@ export const UnavailableStep = ({
   label,
   ...arrow
 }: StepArrow & { readonly label: string }) => (
-  // biome-ignore lint/a11y/useValidAnchor: The ARIA disabled-link pattern is an anchor without a target; a target would make it a step that can be taken.
+  // eslint-disable-next-line jsx-a11y/anchor-is-valid -- The ARIA disabled-link pattern is an anchor without a target; a target would make it a step that can be taken.
   <a
     aria-disabled="true"
     aria-label={label}
-    className="inline-flex size-11 items-center justify-center text-border-strong"
+    className="text-border-strong inline-flex size-11 items-center justify-center"
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- The ARIA disabled-link pattern is an anchor without a target; a target would make it a step that can be taken.
     role="link"
   >
     <StepGlyph {...arrow} />
@@ -99,7 +100,7 @@ export const PeriodHeading = ({
       <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
         {stepped ? <div className="-ml-3 flex">{steps}</div> : null}
         <div
-          className={`flex flex-wrap items-center gap-x-5 text-ink-muted text-sm ${longLine ? 'max-sm:min-h-11 max-sm:basis-full' : ''}`}
+          className={`text-ink-muted flex flex-wrap items-center gap-x-5 text-sm ${longLine ? 'max-sm:min-h-11 max-sm:basis-full' : ''}`}
         >
           {line}
         </div>

@@ -16,9 +16,9 @@ import { sessionRequired } from '#/shared/auth/auth-middleware.ts';
 import { datesInMonth, type JournalMonth } from '../calendar.ts';
 import { searchTransportBoundary } from '../errors/search-errors.ts';
 import {
+  searchHitOf,
   SearchQuery,
   type SearchResults,
-  searchHitOf,
 } from '../search-contract.ts';
 import { searchTerms } from '../search-query.ts';
 import { EntrySearch, type SearchSpan } from './entry-search.ts';

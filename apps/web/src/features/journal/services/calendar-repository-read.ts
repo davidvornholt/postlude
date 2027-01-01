@@ -4,11 +4,11 @@ import type { SqlClient } from 'effect/sql';
 import { journalReadError } from '../errors/journal-errors.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { type DayLight, DayLightFromRow } from '../schemas/day-light.ts';
-import { EarliestDateFromRow } from '../schemas/entry.ts';
 import {
   type EntryPreview,
   EntryPreviewFromRow,
 } from '../schemas/entry-preview.ts';
+import { EarliestDateFromRow } from '../schemas/entry.ts';
 import { exportableStoredEntry } from './entry-content-sql.ts';
 import { inRepeatableReadSnapshot } from './read-snapshot.ts';
 

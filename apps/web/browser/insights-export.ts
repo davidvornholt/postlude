@@ -4,7 +4,7 @@
  * journeys look only for days of their own.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Download, Locator, Page, Response } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { unzipSync } from 'fflate';
 
@@ -13,10 +13,10 @@ import { controlOrigin } from './addresses.ts';
 import { journalToday } from './pages.ts';
 import type { SeedDay } from './seed.ts';
 
-export const exportButton = (page: playwright.Page): playwright.Locator =>
+export const exportButton = (page: Page): Locator =>
   page.locator('form[action="/insights/export"] button');
 
-export const groupingChoice = (page: playwright.Page): playwright.Locator =>
+export const groupingChoice = (page: Page): Locator =>
   page.getByRole('group', { name: 'One reading-copy file per' });
 
 export const exportCases = {
@@ -46,7 +46,7 @@ export const referenceOnlyDay: SeedDay = {
 
 /** The files of a downloaded export, by path, as text. */
 export const exportedFiles = async (
-  file: playwright.Download,
+  file: Download,
 ): Promise<ReadonlyMap<string, string>> => {
   const stream = await file.createReadStream();
   const chunks: Array<Buffer> = [];
@@ -62,10 +62,10 @@ export const exportedFiles = async (
 
 /** Presses Download and waits for the file and for the answer that sent it. */
 export const downloadExport = async (
-  page: playwright.Page,
+  page: Page,
 ): Promise<{
-  readonly file: playwright.Download;
-  readonly response: playwright.Response;
+  readonly file: Download;
+  readonly response: Response;
 }> => {
   const started = page.waitForEvent('download');
   const answered = page.waitForResponse('**/insights/export');
@@ -79,7 +79,7 @@ export const downloadExport = async (
  * app's database cannot be made to fail on demand.
  */
 export const answerExportsAsUnavailable = async (
-  page: playwright.Page,
+  page: Page,
   styleSheetHrefs: ReadonlyArray<string>,
 ): Promise<void> => {
   await page.route('**/insights/export', async (route) => {
@@ -102,7 +102,7 @@ const styleSheetAssets = [
 
 /** The four stylesheets the production build serves, read from a page that links them all. */
 export const productionStyleSheetHrefs = async (
-  page: playwright.Page,
+  page: Page,
 ): Promise<ReadonlyArray<string>> => {
   await page.goto('/login');
   const hrefs = await page
@@ -125,7 +125,7 @@ type RecoveryFonts = {
 };
 
 /** The recovery page's typefaces, and whether each has loaded. */
-export const recoveryFonts = (page: playwright.Page): Promise<RecoveryFonts> =>
+export const recoveryFonts = (page: Page): Promise<RecoveryFonts> =>
   page.evaluate(async () => {
     // A recovery page says everything in Signika: the body at its regular
     // weight and the heading large and light.
@@ -155,8 +155,8 @@ type Colors = { readonly foreground: string; readonly background: string };
 
 /** The contrast of a hovered action's text and of its focus ring. */
 export const recoveryActionContrasts = async (
-  page: playwright.Page,
-  action: playwright.Locator,
+  page: Page,
+  action: Locator,
 ): Promise<{ readonly focusIndicator: number; readonly hoverText: number }> => {
   await action.hover();
   await action.evaluate((element) => {

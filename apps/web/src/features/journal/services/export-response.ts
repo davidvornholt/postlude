@@ -23,11 +23,10 @@ export const exportJournalResponseWith = async (
   let grouping: ExportGrouping;
   try {
     ({ grouping } = decodeExportFormData(await request.formData()));
-  } catch (cause) {
-    // biome-ignore lint/style/useErrorCause: Effect tagged errors carry causes in their typed payload.
+  } catch (error) {
     throw new JournalValidationError({
       message: invalidExportRequestMessage,
-      cause,
+      cause: error,
     });
   }
   return prepare(request, grouping);

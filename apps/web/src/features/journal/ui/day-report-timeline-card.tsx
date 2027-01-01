@@ -16,7 +16,7 @@ const CardListView = ({ list }: { readonly list: CardList }) => (
       <p className="font-semibold opacity-85">{list.heading}</p>
     )}
     {list.entries.map((entry, entryIndex) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: two entries may name the same window.
+      // eslint-disable-next-line react/no-array-index-key -- two entries may name the same window.
       <div className="flex gap-4" key={entryIndex}>
         <p className="line-clamp-2 min-w-0 flex-1 break-words">
           {entry.name}
@@ -36,7 +36,7 @@ export const CardBody = ({ card }: { readonly card: TimelineCard }) => (
   <>
     <p className="font-semibold">{card.title}</p>
     {card.lines.map((line, lineIndex) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: two pull requests may share a title.
+      // eslint-disable-next-line react/no-array-index-key -- two pull requests may share a title.
       <p className="opacity-85" key={lineIndex}>
         {line}
       </p>

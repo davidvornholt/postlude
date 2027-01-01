@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 import { createPool } from '@postlude/db/connections';
 import { Effect } from 'effect';
+import { TestDatabaseSetupError } from './test-database-errors.ts';
 import {
   acquireTestDatabase,
   configuredDatabaseUrl,
@@ -10,7 +11,6 @@ import {
   leftoverRunDatabases,
   runDatabaseName,
 } from './test-database.ts';
-import { TestDatabaseSetupError } from './test-database-errors.ts';
 
 it('closes an acquired test pool when migration fails', async () => {
   type FakePool = { readonly connectionString: string };

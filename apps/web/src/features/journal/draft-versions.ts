@@ -9,9 +9,7 @@ import type { EntryDraft } from './schemas/entry.ts';
 import { storableText } from './storable-text.ts';
 
 export type DraftPart =
-  | 'journalMarkdown'
-  | 'scriptureMarkdown'
-  | 'scriptureReference';
+  'journalMarkdown' | 'scriptureMarkdown' | 'scriptureReference';
 
 export type KeptVersion = 'both' | 'newer' | 'page';
 

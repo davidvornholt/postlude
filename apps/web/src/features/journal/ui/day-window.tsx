@@ -130,7 +130,7 @@ const glass: Readonly<Record<DayWindowProps['state'], string>> = {
 
 /** The lines of a page being written, seen through its window. */
 const OpenPage = () => (
-  <span className="absolute inset-x-[14%] top-[18%] flex flex-col gap-[3px] text-ink-muted">
+  <span className="text-ink-muted absolute inset-x-[14%] top-[18%] flex flex-col gap-[3px]">
     <span className="h-px w-full bg-current" />
     <span className="h-px w-[92%] bg-current" />
     <span className="h-px w-[52%] bg-current" />
@@ -160,7 +160,7 @@ export const DayWindow = ({
       ) : null}
       {state === 'open' ? <OpenPage /> : null}
       {state === 'future' ? null : (
-        <span className="absolute -inset-x-1 top-full h-[3px] bg-sill" />
+        <span className="bg-sill absolute -inset-x-1 top-full h-[3px]" />
       )}
     </span>
   );
@@ -188,7 +188,7 @@ export const MiniWindow = ({
     return (
       <span
         aria-hidden="true"
-        className={`inline-block shrink-0 border border-sill ${className}`}
+        className={`border-sill inline-block shrink-0 border ${className}`}
       />
     );
   }
@@ -196,7 +196,7 @@ export const MiniWindow = ({
     return (
       <span
         aria-hidden="true"
-        className={`inline-block shrink-0 bg-pane-empty ${className}`}
+        className={`bg-pane-empty inline-block shrink-0 ${className}`}
       />
     );
   }
@@ -204,11 +204,10 @@ export const MiniWindow = ({
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-block shrink-0 bg-pane ${lightClass[light]} ${className}`}
+      className={`bg-pane relative inline-block shrink-0 ${lightClass[light]} ${className}`}
     >
       <span
         className="absolute inset-x-0 bottom-0 bg-current"
-        // biome-ignore lint/nursery/noInlineStyles: How high the light stands is the value the window shows, known only at run time.
         style={{ height }}
       />
     </span>

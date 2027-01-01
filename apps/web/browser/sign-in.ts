@@ -1,4 +1,4 @@
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { appOrigin, controlOrigin } from './addresses.ts';
@@ -11,7 +11,7 @@ export type Session = {
 };
 
 /** Signs the browser in to the journal with a session of its own. */
-export const signIn = async (page: playwright.Page): Promise<Session> => {
+export const signIn = async (page: Page): Promise<Session> => {
   const started = await page.request.post(`${controlOrigin}/sessions`);
   expect(started.ok()).toBe(true);
   const { token, cookie } = (await started.json()) as {
@@ -40,7 +40,7 @@ export const signIn = async (page: playwright.Page): Promise<Session> => {
 
 /** Writes made-up days to the journal. Each journey keeps to days of its own. */
 export const seedDays = async (
-  page: playwright.Page,
+  page: Page,
   days: ReadonlyArray<SeedDay>,
 ): Promise<void> => {
   const seeded = await page.request.post(`${controlOrigin}/days`, {

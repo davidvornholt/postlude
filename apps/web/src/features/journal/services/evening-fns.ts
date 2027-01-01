@@ -53,21 +53,20 @@ export type DayClosed = {
 export const readEveningFn = createServerFn({ method: 'GET' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))
-  .handler(
-    ({ data }): Promise<EveningView> =>
-      runJournalEffect(
-        Effect.gen(function* () {
-          const ratings = yield* DayRatingRepository;
-          const areas = yield* AgentAreaRepository;
-          const notes = yield* AgentNotes;
-          const [rating, wrap, agentNote] = yield* Effect.all([
-            ratings.read(data.date),
-            areas.readWrap(data.date),
-            notes.read(data.date),
-          ]);
-          return { date: data.date, rating, wrap, agentNote };
-        }),
-      ),
+  .handler(({ data }): Promise<EveningView> =>
+    runJournalEffect(
+      Effect.gen(function* () {
+        const ratings = yield* DayRatingRepository;
+        const areas = yield* AgentAreaRepository;
+        const notes = yield* AgentNotes;
+        const [rating, wrap, agentNote] = yield* Effect.all([
+          ratings.read(data.date),
+          areas.readWrap(data.date),
+          notes.read(data.date),
+        ]);
+        return { date: data.date, rating, wrap, agentNote };
+      }),
+    ),
   );
 
 /**
@@ -78,14 +77,13 @@ export const readEveningFn = createServerFn({ method: 'GET' })
 export const saveDayRatingFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeChange(input))
-  .handler(
-    ({ data }): Promise<DayRating> =>
-      runJournalEffect(
-        begun(data.date).pipe(
-          Effect.andThen(DayRatingRepository),
-          Effect.flatMap((ratings) => ratings.save(data)),
-        ),
+  .handler(({ data }): Promise<DayRating> =>
+    runJournalEffect(
+      begun(data.date).pipe(
+        Effect.andThen(DayRatingRepository),
+        Effect.flatMap((ratings) => ratings.save(data)),
       ),
+    ),
   );
 
 /**
@@ -95,38 +93,35 @@ export const saveDayRatingFn = createServerFn({ method: 'POST' })
 export const closeDayFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))
-  .handler(
-    ({ data }): Promise<DayClosed> =>
-      runJournalEffect(
-        begun(data.date).pipe(
-          Effect.andThen(AgentNotes),
-          Effect.flatMap((notes) => notes.closeDay(data.date)),
-        ),
+  .handler(({ data }): Promise<DayClosed> =>
+    runJournalEffect(
+      begun(data.date).pipe(
+        Effect.andThen(AgentNotes),
+        Effect.flatMap((notes) => notes.closeDay(data.date)),
       ),
+    ),
   );
 
 /** Opens a closed day to changes again. What agents wrote about it stays. */
 export const reopenDayFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))
-  .handler(
-    ({ data }): Promise<DayRating> =>
-      runJournalEffect(
-        DayRatingRepository.pipe(
-          Effect.flatMap((ratings) => ratings.reopen(data.date)),
-        ),
+  .handler(({ data }): Promise<DayRating> =>
+    runJournalEffect(
+      DayRatingRepository.pipe(
+        Effect.flatMap((ratings) => ratings.reopen(data.date)),
       ),
+    ),
   );
 
 /** Asks an agent to write about a closed day again. */
 export const regenerateAgentNoteFn = createServerFn({ method: 'POST' })
   .middleware([sessionRequired])
   .validator((input: unknown) => decodeDay(input))
-  .handler(
-    ({ data }): Promise<AgentNoteView> =>
-      runJournalEffect(
-        AgentNotes.pipe(Effect.flatMap((notes) => notes.regenerate(data.date))),
-      ),
+  .handler(({ data }): Promise<AgentNoteView> =>
+    runJournalEffect(
+      AgentNotes.pipe(Effect.flatMap((notes) => notes.regenerate(data.date))),
+    ),
   );
 
 /**

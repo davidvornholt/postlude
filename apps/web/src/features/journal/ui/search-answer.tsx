@@ -13,8 +13,8 @@ import { readingMeasureClass } from '#/shared/ui/design-classes.ts';
 import { journalMonthOf } from '../calendar.ts';
 import { journalCountLabel } from '../journal-labels.ts';
 import {
-  type SearchResults,
   searchAuthenticationMessage,
+  type SearchResults,
   searchUnavailableMessage,
 } from '../search-contract.ts';
 import { liveStatus, type SearchState, wasAsked } from './search-state.ts';
@@ -146,7 +146,7 @@ export const SearchAnswer = ({
     <div className="mt-5 min-h-24 sm:min-h-20">
       <p
         aria-live="polite"
-        className={status === '' ? '' : 'mb-1 font-light text-2xl text-ink'}
+        className={status === '' ? '' : 'text-ink mb-1 text-2xl font-light'}
         data-search-status={state.state}
       >
         {status}

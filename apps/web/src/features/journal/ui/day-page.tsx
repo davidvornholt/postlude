@@ -134,7 +134,7 @@ const EveningSummary = ({
       >
         {opening}
       </FoldedWords>
-      <p className="shrink-0 text-ink-muted text-sm">
+      <p className="text-ink-muted shrink-0 text-sm">
         {journalCountLabel(words, 'word')}
       </p>
     </>
@@ -142,8 +142,7 @@ const EveningSummary = ({
 };
 
 type RowFoldState =
-  | { readonly open: boolean; readonly onToggle: () => void }
-  | undefined;
+  { readonly open: boolean; readonly onToggle: () => void } | undefined;
 
 /**
  * Which rows of a closed day are open, and how each is folded; an open day
@@ -362,9 +361,9 @@ const DayBody = ({
         open={{ closed, energy, journalWords, scriptureWords }}
         today={today}
       />
-      <div aria-hidden="true" className="h-[3px] bg-sill" />
+      <div aria-hidden="true" className="bg-sill h-[3px]" />
       <div
-        className={`relative flex-1 bg-room pb-24 ${roomTransitionClass}`}
+        className={`bg-room relative flex-1 pb-24 ${roomTransitionClass}`}
         // Lets a page turn take the room's name away (`styles/day.css`).
         data-day-room=""
       >

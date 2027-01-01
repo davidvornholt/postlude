@@ -67,12 +67,7 @@ type ChoicesProps = {
  * the scale's second answer instead of leaving it. A save draws the page
  * again while the writer may be on a scale, so the answers must not take part.
  */
-const Choices = memo(function RatingChoices({
-  name,
-  options,
-  value,
-  onChoose,
-}: ChoicesProps) {
+const Choices = memo(({ name, options, value, onChoose }: ChoicesProps) => {
   return (
     <div className="clear-left grid grid-cols-3 gap-3 pt-2 pb-[3px] sm:gap-4">
       {options.map((option) => (
@@ -119,7 +114,7 @@ export const RatingScale = <Value extends string>({
     <fieldset className="flow-root pt-5" disabled={disabled}>
       {/* A floated legend is laid out like any other block, below the
           fieldset's padding rather than in its border. */}
-      <legend className="float-left pr-3 font-medium text-ink">{legend}</legend>
+      <legend className="text-ink float-left pr-3 font-medium">{legend}</legend>
       <Choices
         name={nameId}
         onChoose={choose}

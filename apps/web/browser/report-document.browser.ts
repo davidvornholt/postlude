@@ -6,7 +6,7 @@
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { workLanesOf } from '../src/features/journal/day-report-timeline-rows.ts';
@@ -193,7 +193,7 @@ test("the timeline's marks are read one at a time from the keyboard, each row's 
 });
 
 /** A mouse shows the nearest mark's card, which stays while the pointer is on it, and goes once it leaves or on Escape. */
-const pointAtMarks = async (page: playwright.Page): Promise<void> => {
+const pointAtMarks = async (page: Page): Promise<void> => {
   const card = markCard(page);
   await bringIntoView(markAt(page, 0, 1));
   const mark = await middleOf(markAt(page, 0, 1));
@@ -231,7 +231,7 @@ const pointAtMarks = async (page: playwright.Page): Promise<void> => {
 };
 
 /** A tap shows a mark's card, and a second tap or one elsewhere hides it. */
-const tapMarks = async (page: playwright.Page): Promise<void> => {
+const tapMarks = async (page: Page): Promise<void> => {
   const card = markCard(page);
   await bringIntoView(markAt(page, 0, 0));
   const first = await middleOf(markAt(page, 0, 0));
@@ -252,15 +252,19 @@ const tapMarks = async (page: playwright.Page): Promise<void> => {
   await expect(card).toBeHidden();
 };
 
-test("a mark's card shows for a pointer or a tap, and goes again", {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-05');
-  await (hasTouch ? tapMarks(page) : pointAtMarks(page));
-  await expect(markCard(page)).toBeHidden();
-});
+test(
+  "a mark's card shows for a pointer or a tap, and goes again",
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-05');
+    await (hasTouch ? tapMarks(page) : pointAtMarks(page));
+    await expect(markCard(page)).toBeHidden();
+  },
+);
 
 /** The first stretch of screen time, whose card is the widest a timeline shows. */
 const screenRow = rows.findIndex((row) =>
@@ -276,7 +280,7 @@ const twoLaneLabel = rows.find(
 
 /** Shows the widest card by pointer or tap, and gives its left and right edges. */
 const widestCardOf = async (
-  page: playwright.Page,
+  page: Page,
   hasTouch: boolean,
 ): Promise<{ readonly left: number; readonly right: number }> => {
   const mark = markAt(page, screenRow, screenMark);
@@ -290,7 +294,7 @@ const widestCardOf = async (
 
 /** The hour labels keep apart, the labels and moments fit, and so does the widest card. */
 const expectKeptToScreen = async (
-  page: playwright.Page,
+  page: Page,
   width: number,
   hasTouch: boolean,
 ): Promise<void> => {
@@ -337,61 +341,69 @@ const expectKeptToScreen = async (
   expect(await scrollsSideways(page)).toBe(false);
 };
 
-test('at 320 and 390 px the hour labels keep apart, and the report keeps to the screen', {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 800 });
-    await openReport(page, '2020-08-06');
-    await expect(page.getByRole('button', widen)).toBeHidden();
-    await expectKeptToScreen(page, width, hasTouch);
-    await scan(page);
-  }
-});
+test(
+  'at 320 and 390 px the hour labels keep apart, and the report keeps to the screen',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openReport(page, '2020-08-06');
+      await expect(page.getByRole('button', widen)).toBeHidden();
+      await expectKeptToScreen(page, width, hasTouch);
+      await scan(page);
+    }
+  },
+);
 
-test('a long gap gives the active hours more room until the reader shows the full timeline', {
-  tag: mobileDeviceTag,
-}, async ({ page, isMobile }) => {
-  const date = '2020-08-08';
-  const metrics = { ...sampleDayMetrics(date), offComputerMinutes: 240 };
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await seedDays(page, [
-    {
-      date,
-      rating: { energy: 'okay', progress: 'solid', repeatDay: 'yes' },
-      report: {
-        metrics,
-        document: sampleReportDocument(metrics),
-        generatedAt: `${date}T21:00:00.000Z`,
+test(
+  'a long gap gives the active hours more room until the reader shows the full timeline',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, isMobile }) => {
+    const date = '2020-08-08';
+    const metrics = { ...sampleDayMetrics(date), offComputerMinutes: 240 };
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedDays(page, [
+      {
+        date,
+        rating: { energy: 'okay', progress: 'solid', repeatDay: 'yes' },
+        report: {
+          metrics,
+          document: sampleReportDocument(metrics),
+          generatedAt: `${date}T21:00:00.000Z`,
+        },
       },
-    },
-  ]);
-  await page.goto(dayPath(date));
-  await page.getByRole('button', { name: 'Show the report' }).click();
-  const gap = page.getByText('07:12–11:28 · 4 h 16 min compressed', {
-    exact: false,
-  });
-  await expect(gap).toBeVisible();
-  if (!isMobile) {
-    await page.getByRole('button', widen).click();
-  }
-  const screen = markAt(page, 2, 0);
-  const compressed = await boxOf(screen);
-  const drawingWidth = (await boxOf(drawingOf(page))).width;
-  await expect(
-    drawingOf(page).getByText('09:00', { exact: true }),
-  ).toBeHidden();
-  expect(await scrollsSideways(page)).toBe(false);
-  await scan(page);
-  await page.getByRole('button', { name: 'Show full timeline' }).click();
-  await expect(gap).toBeHidden();
-  expect((await boxOf(screen)).width).toBeLessThan(compressed.width);
-  expect((await boxOf(drawingOf(page))).width).toBe(drawingWidth);
-  await scan(page);
-  await page.getByRole('button', { name: 'Compress long gaps' }).click();
-  await expect(gap).toBeVisible();
-  expect((await boxOf(screen)).width).toBeCloseTo(compressed.width, 1);
-});
+    ]);
+    await page.goto(dayPath(date));
+    await page.getByRole('button', { name: 'Show the report' }).click();
+    const gap = page.getByText('07:12–11:28 · 4 h 16 min compressed', {
+      exact: false,
+    });
+    await expect(gap).toBeVisible();
+    if (!isMobile) {
+      await page.getByRole('button', widen).click();
+    }
+    const screen = markAt(page, 2, 0);
+    const compressed = await boxOf(screen);
+    const drawingWidth = (await boxOf(drawingOf(page))).width;
+    await expect(
+      drawingOf(page).getByText('09:00', { exact: true }),
+    ).toBeHidden();
+    expect(await scrollsSideways(page)).toBe(false);
+    await scan(page);
+    await page.getByRole('button', { name: 'Show full timeline' }).click();
+    await expect(gap).toBeHidden();
+    expect((await boxOf(screen)).width).toBeLessThan(compressed.width);
+    expect((await boxOf(drawingOf(page))).width).toBe(drawingWidth);
+    await scan(page);
+    await page.getByRole('button', { name: 'Compress long gaps' }).click();
+    await expect(gap).toBeVisible();
+    expect((await boxOf(screen)).width).toBeCloseTo(compressed.width, 1);
+  },
+);

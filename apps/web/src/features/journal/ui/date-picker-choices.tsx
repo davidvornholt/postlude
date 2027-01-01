@@ -38,7 +38,7 @@ const Choice = ({
     <button
       {...props}
       aria-pressed={chosen}
-      className={`h-9 min-w-11 text-sm tabular-nums transition-colors duration-150 ease-standard motion-reduce:transition-none ${chosen ? 'bg-ink font-medium text-background' : `${unchosen} hover:bg-background hover:text-ink`} ${focusRingClass}`}
+      className={`ease-standard h-9 min-w-11 text-sm tabular-nums transition-colors duration-150 motion-reduce:transition-none ${chosen ? 'bg-ink text-background font-medium' : `${unchosen} hover:bg-background hover:text-ink`} ${focusRingClass}`}
       type="button"
     />
   );
@@ -54,7 +54,7 @@ const Choices = ({
   readonly children: ReactNode;
 }) => (
   <fieldset className="min-w-0">
-    <legend className="mb-2 text-ink-muted text-sm">{name}</legend>
+    <legend className="text-ink-muted mb-2 text-sm">{name}</legend>
     <div className={className}>{children}</div>
   </fieldset>
 );

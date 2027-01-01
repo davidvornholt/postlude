@@ -8,7 +8,7 @@
  * own from a block of 16 that starts at the journey's base day.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page, Request, Route, TestInfo } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -28,7 +28,7 @@ export const runDays = 16;
  */
 export const runDayOf = (
   base: JournalDate,
-  testInfo: playwright.TestInfo,
+  testInfo: TestInfo,
 ): JournalDate => {
   const phone = testInfo.project.name.startsWith('mobile') ? 1 : 0;
   const run = (testInfo.repeatEachIndex * 2 + testInfo.retry) * 2 + phone;
@@ -47,10 +47,7 @@ export const headingOf = (date: JournalDate): string => journalDateLabel(date);
 const weekName = /^Week \d+$/u;
 
 /** A window of the week above the open day, which links to its day. */
-export const weekWindowOf = (
-  page: playwright.Page,
-  date: JournalDate,
-): playwright.Locator => {
+export const weekWindowOf = (page: Page, date: JournalDate): Locator => {
   const { day } = parseJournalDate(date);
   const weekday = headingOf(date).slice(0, 3);
   return page
@@ -59,10 +56,7 @@ export const weekWindowOf = (
 };
 
 /** Opens a day and waits for its heading. */
-export const openDay = async (
-  page: playwright.Page,
-  date: JournalDate,
-): Promise<void> => {
+export const openDay = async (page: Page, date: JournalDate): Promise<void> => {
   // Wait for the read that closes the gap between SSR and LISTEN.
   const subscribed = page.waitForEvent(
     'requestfinished',
@@ -77,7 +71,7 @@ export const openDay = async (
 
 /** Picks an answer in one of the evening's rating rows. */
 export const choose = (
-  page: playwright.Page,
+  page: Page,
   group: string,
   choice: string,
 ): Promise<void> =>
@@ -87,13 +81,13 @@ export const choose = (
     .click();
 
 /** Answers all three ratings. */
-export const rateDay = async (page: playwright.Page): Promise<void> => {
+export const rateDay = async (page: Page): Promise<void> => {
   await choose(page, 'Energy', 'Okay');
   await choose(page, 'Progress', 'Solid');
   await choose(page, 'Would you repeat this day?', 'Yes');
 };
 
-export const closeControl = (page: playwright.Page): playwright.Locator =>
+export const closeControl = (page: Page): Locator =>
   page.getByRole('button', { name: 'Close the day' });
 
 /**
@@ -101,22 +95,22 @@ export const closeControl = (page: playwright.Page): playwright.Locator =>
  * `evening-close-hold.browser.ts` covers; Enter closes without holding, and at
  * once when motion is reduced.
  */
-export const closeDay = async (page: playwright.Page): Promise<void> => {
+export const closeDay = async (page: Page): Promise<void> => {
   const close = closeControl(page);
   await expect(close).toBeEnabled();
   await close.focus();
   await page.keyboard.press('Enter');
 };
 
-export const closedLine = (page: playwright.Page): playwright.Locator =>
+export const closedLine = (page: Page): Locator =>
   page.getByText('This day is closed.');
 
 /** Whichever text the day gets: a journey's run can fall on a Sunday. */
-export const pendingNote = (page: playwright.Page): playwright.Locator =>
+export const pendingNote = (page: Page): Locator =>
   page.getByText('An agent is writing');
 
 /** What the page says where no note generator is set up, as in this suite. */
-export const notSetUp = (page: playwright.Page): playwright.Locator =>
+export const notSetUp = (page: Page): Locator =>
   page.getByText('No agent is set up to write about your days yet.');
 
 const eveningFunctions = 'src/features/journal/services/evening-fns.ts';
@@ -161,7 +155,7 @@ const ratingValue =
  * for any other request.
  */
 export const eveningCallOf = (
-  request: playwright.Request,
+  request: Request,
   date: JournalDate,
 ): string | undefined => {
   const url = new URL(request.url());
@@ -182,7 +176,7 @@ export const eveningCallOf = (
  * answers came, the log of a journey that checks what landed when.
  */
 export const answeredCalls = (
-  page: playwright.Page,
+  page: Page,
   date: JournalDate,
 ): ReadonlyArray<string> => {
   const calls: Array<string> = [];
@@ -200,7 +194,7 @@ export const answeredCalls = (
  * lets every other request through. Once all are released, none is held.
  */
 export const holdCalls = async (
-  page: playwright.Page,
+  page: Page,
   date: JournalDate,
   matches: (call: string) => boolean,
 ): Promise<{
@@ -208,7 +202,7 @@ export const holdCalls = async (
   readonly releaseNext: () => Promise<void>;
   readonly releaseAll: () => Promise<void>;
 }> => {
-  const waiting: Array<playwright.Route> = [];
+  const waiting: Array<Route> = [];
   let count = 0;
   let holding = true;
   await page.route('**/_serverFn/**', async (route) => {

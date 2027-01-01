@@ -13,7 +13,7 @@ const smallBytes = 256;
 const maximumReturnedBytes = 65_536;
 const sourceCount = 3;
 const sizes = [smallBytes, maximumReturnedBytes, 2 * kibibyte * kibibyte];
-// biome-ignore lint/style/noProcessEnv: This standalone benchmark owns its disposable database configuration.
+// eslint-disable-next-line no-restricted-properties -- This standalone benchmark owns its disposable database configuration.
 const configured = process.env.DATABASE_URL;
 if (!configured) {
   throw new Error(
@@ -32,7 +32,7 @@ const runtime = ManagedRuntime.make(
 type Sample = { readonly rows: ReadonlyArray<unknown>; readonly bytes: number };
 const measure = async (query: () => Promise<Sample>) => {
   for (let run = 0; run < warmupRuns; run += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: Warmup queries must complete sequentially before timing.
+    // eslint-disable-next-line no-await-in-loop -- Warmup queries must complete sequentially before timing.
     await query();
   }
   const latency: Array<number> = [];
@@ -42,7 +42,7 @@ const measure = async (query: () => Promise<Sample>) => {
     Bun.gc(true);
     const baseline = process.memoryUsage().heapUsed;
     const started = performance.now();
-    // biome-ignore lint/performance/noAwaitInLoops: The benchmark measures individual sequential warm query round trips.
+    // eslint-disable-next-line no-await-in-loop -- The benchmark measures individual sequential warm query round trips.
     const result = await query();
     latency.push(performance.now() - started);
     peakHeapDeltaBytes = Math.max(

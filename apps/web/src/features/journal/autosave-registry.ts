@@ -8,18 +8,18 @@
 
 import { Data } from 'effect';
 import {
-  type AutosaveFailure,
-  type ConfirmedDraft,
-  saveStatus,
-} from './autosave.ts';
-import {
   type AutosaveCoordinator,
   createAutosaveCoordinator,
   type SaveDraft,
 } from './autosave-coordinator.ts';
 import {
-  type ConfirmedRevisionTracker,
+  type AutosaveFailure,
+  type ConfirmedDraft,
+  saveStatus,
+} from './autosave.ts';
+import {
   confirmedRevisions,
+  type ConfirmedRevisionTracker,
 } from './confirmed-revisions.ts';
 import type { JournalDate } from './journal-day.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
@@ -110,8 +110,7 @@ export const createAutosaveRegistry = (
         existing.update(stored, save);
         return existing;
       }
-      let created: AutosaveCoordinator;
-      created = createAutosaveCoordinator({
+      const created: AutosaveCoordinator = createAutosaveCoordinator({
         stored,
         save,
         recovery: recovery(),

@@ -14,7 +14,7 @@ const dialect = new PgDialect();
  */
 const renderSql = (value: unknown): string =>
   is(value, SQL)
-    ? dialect.sqlToQuery(value).sql.replace(/\s+/gu, ' ').trim()
+    ? dialect.sqlToQuery(value).sql.replaceAll(/\s+/gu, ' ').trim()
     : `not sql: ${String(value)}`;
 
 /** Constraint name paired with the predicate Postgres will enforce. */

@@ -13,10 +13,10 @@ import {
   SegmentRadio,
 } from '#/shared/ui/segmented-control.tsx';
 import {
-  type DraftPart,
   differingParts,
-  type KeptVersion,
+  type DraftPart,
   keepVersions,
+  type KeptVersion,
 } from '../draft-versions.ts';
 import type { JournalDate } from '../journal-day.ts';
 import { journalLanguage } from '../journal-language.ts';
@@ -49,21 +49,21 @@ const NewerText = ({
   readonly text: string;
 }) => {
   if (text.trim() === '') {
-    return <p className="mt-2 text-ink-muted">Empty in the newer version.</p>;
+    return <p className="text-ink-muted mt-2">Empty in the newer version.</p>;
   }
   return (
     // Focusable, so that a long text can be scrolled with the keyboard.
     <section
       aria-label={`${partNames[part]}, newer version`}
-      className={`mt-2 max-h-96 overflow-y-auto border border-border-strong p-4 ${focusRingClass}`}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: A scrolling region has to be reachable by keyboard.
+      className={`border-border-strong mt-2 max-h-96 overflow-y-auto border p-4 ${focusRingClass}`}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrolling region has to be reachable by keyboard.
       tabIndex={0}
     >
       {part === 'scriptureReference' ? (
         <p lang={journalLanguage}>{text}</p>
       ) : (
         <ReadOnlyMarkdown
-          className="journal-prose break-words text-lg leading-7"
+          className="journal-prose text-lg leading-7 break-words"
           markdown={text}
         />
       )}
@@ -85,7 +85,7 @@ const PartChoice = ({
   const nameId = useId();
   return (
     <fieldset className="mt-6">
-      <legend className="font-medium text-ink">{partNames[part]}</legend>
+      <legend className="text-ink font-medium">{partNames[part]}</legend>
       <NewerText part={part} text={text} />
       <SegmentedTrack className="mt-2" count={3}>
         {choices.map((choice) => (
@@ -133,7 +133,7 @@ export const NewerVersionUnavailable = ({
   readonly signedOut: boolean;
 }) => (
   <DayRow title="Newer version">
-    <p className="mb-4 text-pretty text-ink-muted">
+    <p className="text-ink-muted mb-4 text-pretty">
       {signedOut
         ? 'Your sign-in ended before the newer text could be loaded. Your words are kept in this tab.'
         : 'This day was changed somewhere else, but the newer text could not be loaded.'}
@@ -161,7 +161,7 @@ export const LongCheck = ({
 }) =>
   useSlow(checking, longCheckMs) ? (
     <DayRow title="Newer version">
-      <p className="mb-4 text-pretty text-ink-muted">
+      <p className="text-ink-muted mb-4 text-pretty">
         The page is still checking whether this day was changed somewhere else.
         You can write once it knows.
       </p>
@@ -190,7 +190,7 @@ export const NewerVersion = ({
   };
   return (
     <DayRow title="Newer version">
-      <p className="text-pretty text-ink-muted">
+      <p className="text-ink-muted text-pretty">
         Below is the newer text of each part that differs from this page. Choose
         what to keep, and the page saves again. Keeping both leaves out nothing,
         and puts the newer text first where the two differ.

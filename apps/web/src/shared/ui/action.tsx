@@ -30,8 +30,9 @@ export const Button = ({
 }: ComponentProps<'button'> & ActionAppearance) => (
   <button
     {...props}
+    // eslint-disable-next-line react/button-has-type -- The type defaults to button.
     type={type}
-    className={`${appearance(variant, size)} transition-colors duration-150 ease-standard ${focusRingClass} ${className}`}
+    className={`${appearance(variant, size)} ease-standard transition-colors duration-150 ${focusRingClass} ${className}`}
   />
 );
 
@@ -44,6 +45,6 @@ export const ActionAnchor = ({
 }: ComponentProps<'a'> & ActionAppearance) => (
   <a
     {...props}
-    className={`${appearance(variant, size)} transition-colors duration-150 ease-standard ${focusRingClass} ${className}`}
+    className={`${appearance(variant, size)} ease-standard transition-colors duration-150 ${focusRingClass} ${className}`}
   />
 );

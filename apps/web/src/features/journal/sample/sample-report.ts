@@ -28,10 +28,10 @@ import type {
 import { seededRandom } from './sample-random.ts';
 import {
   partTitles,
-  type SamplePullRequest,
-  type SampleSpan,
   samplePartsOf,
+  type SamplePullRequest,
   samplePullRequestsOf,
+  type SampleSpan,
   sampleTimelineOf,
 } from './sample-report-timeline.ts';
 

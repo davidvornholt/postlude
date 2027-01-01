@@ -53,7 +53,7 @@ const FailureLine = ({
 }) => (
   <div aria-live="polite" role="status">
     {failure?.part === part ? (
-      <p className="mt-3 text-critical">{failure.message}</p>
+      <p className="text-critical mt-3">{failure.message}</p>
     ) : null}
   </div>
 );
@@ -86,7 +86,7 @@ const CloseTile = ({
     hold.phase === 'returning';
   return (
     <div className="mt-4">
-      <div className={lifted ? 'relative z-50 -m-3 bg-room p-3' : ''}>
+      <div className={lifted ? 'bg-room relative z-50 -m-3 p-3' : ''}>
         <button
           aria-busy={busy === 'closing'}
           aria-describedby={hint === undefined ? howId : hintId}
@@ -106,7 +106,7 @@ const CloseTile = ({
               the day"; the description below says both. */}
           <span
             aria-hidden="true"
-            className="font-normal text-sm group-disabled/close:hidden"
+            className="text-sm font-normal group-disabled/close:hidden"
           >
             <span className="group-focus-visible/close:hidden">
               Press and hold
@@ -117,10 +117,10 @@ const CloseTile = ({
           </span>
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-[5px] origin-left scale-x-(--hold) bg-ink group-disabled/close:hidden"
+            className="bg-ink absolute inset-x-0 bottom-0 h-[5px] origin-left scale-x-(--hold) group-disabled/close:hidden"
           />
         </button>
-        <p className="mt-3 grid text-ink-muted text-sm">
+        <p className="text-ink-muted mt-3 grid text-sm">
           <span
             aria-hidden="true"
             className="invisible col-start-1 row-start-1"
@@ -163,7 +163,7 @@ const ClosedLine = ({
   const { rating, busy } = evening;
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2">
-      <p className="font-medium text-ink">This day is closed.</p>
+      <p className="text-ink font-medium">This day is closed.</p>
       {rating.closedAt === null || timeZone === undefined ? null : (
         <p className="text-ink-muted text-sm tabular-nums">
           {closedSinceLabel(rating.closedAt, timeZone, date)}
@@ -171,7 +171,7 @@ const ClosedLine = ({
       )}
       <Button
         aria-busy={busy === 'reopening'}
-        className="border border-border-strong px-4 font-medium text-ink hover:border-ink"
+        className="border-border-strong text-ink hover:border-ink border px-4 font-medium"
         disabled={busy !== undefined}
         onClick={onReopen}
         ref={reopenRef}
@@ -197,11 +197,11 @@ const Answer = <Value extends string>({
   return answer === undefined ? null : (
     <div className="flex items-center gap-2.5">
       <dt className="text-ink-muted">{name}</dt>
-      <dd className="flex items-center gap-2.5 font-medium text-ink">
+      <dd className="text-ink flex items-center gap-2.5 font-medium">
         {/* The frame is the window's dark glass, which keeps the palest
             light apart from the room by day. */}
         <MiniWindow
-          className="h-3.5 w-[22px] border border-pane"
+          className="border-pane h-3.5 w-[22px] border"
           light={answer.step}
         />
         {answer.label}
@@ -277,7 +277,7 @@ export const EveningRatings = ({
   if (!begun || evening === undefined) {
     return (
       <DayRow title={ratingsTitle}>
-        <p className="text-pretty text-ink-muted">
+        <p className="text-ink-muted text-pretty">
           {begun
             ? unavailableMessage
             : 'This day has not begun yet. Rate it once it has.'}
@@ -294,7 +294,7 @@ export const EveningRatings = ({
           <RatingSummary rating={rating} />
         ) : (
           <>
-            <p className="text-pretty text-ink-muted">{ratingsIntro}</p>
+            <p className="text-ink-muted text-pretty">{ratingsIntro}</p>
             <Ratings evening={evening} />
           </>
         )}

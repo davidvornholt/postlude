@@ -3,7 +3,7 @@
  * for hydration on pages whose controls look the same before it.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 const pageFrameMaximumRem = 80;
@@ -12,7 +12,7 @@ const geometryTolerance = 1;
 const focusOutlineMinimum = 2;
 
 /** Waits until React has hydrated the element, so it acts as it will. */
-export const untilHydrated = (locator: playwright.Locator): Promise<void> =>
+export const untilHydrated = (locator: Locator): Promise<void> =>
   locator.evaluate(
     (element) =>
       new Promise<void>((resolve) => {
@@ -24,7 +24,7 @@ export const untilHydrated = (locator: playwright.Locator): Promise<void> =>
       }),
   );
 
-const rectangleOf = (locator: playwright.Locator) =>
+const rectangleOf = (locator: Locator) =>
   locator.evaluate((element) => {
     const rectangle = element.getBoundingClientRect();
     return {
@@ -36,7 +36,7 @@ const rectangleOf = (locator: playwright.Locator) =>
 
 /** The page's frame: as wide as the screen up to 80rem, and centred. */
 export const expectPageFrameGeometry = async (
-  frame: playwright.Locator,
+  frame: Locator,
 ): Promise<void> => {
   const geometry = await frame.evaluate((element, maximumRem) => {
     const rectangle = element.getBoundingClientRect();
@@ -58,7 +58,7 @@ export const expectPageFrameGeometry = async (
 
 /** A band that runs from one edge of the screen to the other. */
 export const expectViewportBandGeometry = async (
-  band: playwright.Locator,
+  band: Locator,
 ): Promise<void> => {
   const geometry = await band.evaluate((element) => {
     const rectangle = element.getBoundingClientRect();
@@ -73,8 +73,8 @@ export const expectViewportBandGeometry = async (
 
 /** Text held to a measure of 65 characters of its own face, on screen. */
 export const expectReadingMeasureGeometry = async (
-  page: playwright.Page,
-  measure: playwright.Locator,
+  page: Page,
+  measure: Locator,
 ): Promise<void> => {
   await page.evaluate(() => document.fonts.ready);
   const geometry = await measure.evaluate((element, characters) => {
@@ -115,8 +115,8 @@ export const expectReadingMeasureGeometry = async (
 
 /** A child that keeps within its parent's sides. */
 export const expectContainedGeometry = async (
-  child: playwright.Locator,
-  parent: playwright.Locator,
+  child: Locator,
+  parent: Locator,
 ): Promise<void> => {
   const [childRectangle, parentRectangle] = await Promise.all([
     rectangleOf(child),
@@ -135,8 +135,8 @@ export const expectContainedGeometry = async (
 
 /** A control reached with the keyboard shows an outline of at least 2px. */
 export const expectKeyboardFocus = async (
-  page: playwright.Page,
-  control: playwright.Locator,
+  page: Page,
+  control: Locator,
 ): Promise<void> => {
   await control.focus();
   await page.keyboard.press('Shift+Tab');
@@ -154,7 +154,7 @@ export const expectKeyboardFocus = async (
 };
 
 /** Whether the page scrolls sideways. */
-export const scrollsSideways = (page: playwright.Page): Promise<boolean> =>
+export const scrollsSideways = (page: Page): Promise<boolean> =>
   page.evaluate(
     () =>
       document.documentElement.scrollWidth >

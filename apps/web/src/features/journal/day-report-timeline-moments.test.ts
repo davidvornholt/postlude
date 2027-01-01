@@ -3,8 +3,8 @@ import { describe, expect, it } from 'bun:test';
 import {
   labelPxOf,
   type MomentInput,
-  type MomentPlace,
   momentLayoutOf,
+  type MomentPlace,
   tickGapPx,
 } from './day-report-timeline-moments.ts';
 

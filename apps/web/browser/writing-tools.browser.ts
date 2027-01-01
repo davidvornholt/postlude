@@ -1,4 +1,4 @@
-import type * as playwright from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { scan } from './pages.ts';
@@ -23,7 +23,7 @@ const nonSquareControls = (elements: Array<Element>) =>
     .map((element) => element.outerHTML);
 
 /** The writing tools of one part of the day, found by the part's name. */
-const sectionTools = (page: playwright.Page, section: string) =>
+const sectionTools = (page: Page, section: string) =>
   page.getByRole('region', { name: section, exact: true }).getByRole('toolbar');
 
 /**
@@ -39,7 +39,7 @@ const scrollToWritingEnd = (element: Element) =>
   );
 
 /** Where the evening's writing sits on the page, and how far it is scrolled. */
-const writingGeometry = (evening: playwright.Locator) => () =>
+const writingGeometry = (evening: Locator) => () =>
   evening.evaluate((element) => ({
     top: element.getBoundingClientRect().top + window.scrollY,
     height: document.documentElement.scrollHeight,
@@ -51,9 +51,9 @@ const writingGeometry = (evening: playwright.Locator) => () =>
  * visit, and a pointer brings it only where the screen can hover.
  */
 const hintsComeAndGo = async (
-  page: playwright.Page,
-  evening: playwright.Locator,
-  bold: playwright.Locator,
+  page: Page,
+  evening: Locator,
+  bold: Locator,
 ): Promise<void> => {
   await evening.fill('Keep writing.');
   const hint = page.getByRole('tooltip').filter({ hasText: 'Bold' });
@@ -84,7 +84,7 @@ const hintsComeAndGo = async (
  * with the page held where it was the whole time.
  */
 const addImageToMorningInPlace = async (
-  page: playwright.Page,
+  page: Page,
   geometry: ReturnType<typeof writingGeometry>,
 ): Promise<void> => {
   await field(page, 'Morning scripture notes').focus();
@@ -109,9 +109,9 @@ const addImageToMorningInPlace = async (
  * tools no longer cover closing the day below it.
  */
 const toolsScrollAwayAfterWriting = async (
-  page: playwright.Page,
-  evening: playwright.Locator,
-  toolbar: playwright.Locator,
+  page: Page,
+  evening: Locator,
+  toolbar: Locator,
 ): Promise<void> => {
   await page.setViewportSize({ width: narrowWidth, height: shortHeight });
   await evening.scrollIntoViewIfNeeded();
@@ -237,7 +237,7 @@ const image = {
 };
 
 /** Pastes two image files into an editor, as a copy from a photo app would. */
-const pasteTwoImages = (editor: playwright.Locator) =>
+const pasteTwoImages = (editor: Locator) =>
   editor.evaluate((element, base64) => {
     const clipboard = new DataTransfer();
     for (const name of ['pasted.png', 'second.png']) {
@@ -264,8 +264,8 @@ const pasteTwoImages = (editor: playwright.Locator) =>
 
 /** Two pasted images upload one after the other, while the writer reads on. */
 const pasteTwoImagesInTurn = async (
-  evening: playwright.Locator,
-  uploads: Array<playwright.Route>,
+  evening: Locator,
+  uploads: Array<Route>,
 ): Promise<void> => {
   await evening.focus();
   await evening.locator('p').last().click();
@@ -286,10 +286,7 @@ const pasteTwoImagesInTurn = async (
  * image. Opened from the keyboard, the control shows its tip, and Escape
  * still closes the viewer, not only the tip.
  */
-const enlargeAndClose = async (
-  page: playwright.Page,
-  enlarge: playwright.Locator,
-): Promise<void> => {
+const enlargeAndClose = async (page: Page, enlarge: Locator): Promise<void> => {
   await enlarge.click();
   const viewer = page.getByRole('dialog', { name: 'Evening at the lake' });
   await expect(viewer).toBeVisible();
@@ -349,7 +346,7 @@ test('an image that fails to upload keeps the writing and the form, and uploaded
   // From here the routes stand in for the image store (R2), which the suite
   // has no access to: an upload waits until the test answers it, and every
   // image reads back as the same small picture.
-  const uploads: Array<playwright.Route> = [];
+  const uploads: Array<Route> = [];
   await page.route('**/api/journal-images/', (route) => {
     uploads.push(route);
   });

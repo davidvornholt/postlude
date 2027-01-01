@@ -9,7 +9,7 @@ import type {
 const at = (clock: string) => `2026-10-29T${clock}:00+01:00`;
 
 const cardFor = (row: TimelineRow, index = 0, areas?: ReadonlyArray<string>) =>
-  cardOf(row.marks[index] as TimelineMark, row, areas);
+  cardOf(row.marks[index], row, areas);
 
 const rowOf = (label: string, marks: TimelineRow['marks']): TimelineRow => ({
   label,

@@ -10,7 +10,7 @@ import { UnmarkedLink } from '#/shared/ui/unmarked-link.tsx';
 export const BrandLink = () => (
   <UnmarkedLink
     activeProps={{ className: '' }}
-    className={`inline-flex min-h-11 items-center font-semibold text-[0.9375rem] text-ink ${focusRingClass}`}
+    className={`text-ink inline-flex min-h-11 items-center text-[0.9375rem] font-semibold ${focusRingClass}`}
     to="/"
   >
     Postlude

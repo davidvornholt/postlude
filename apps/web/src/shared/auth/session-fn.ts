@@ -13,7 +13,6 @@ import { hasAuthorizedSession } from './session.ts';
  */
 export const hasAuthorizedSessionFn = createServerFn({
   method: 'GET',
-}).handler(
-  (): Promise<boolean> =>
-    hasAuthorizedSession(getRequest().headers).catch(() => false),
+}).handler((): Promise<boolean> =>
+  hasAuthorizedSession(getRequest().headers).catch(() => false),
 );

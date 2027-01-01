@@ -1,8 +1,8 @@
 import { journalMarkdownText } from './journal-markdown.ts';
 import {
   formatScriptureReference,
-  type ScriptureReference,
   scriptureBookSearchNames,
+  type ScriptureReference,
 } from './scripture-reference.ts';
 import { searchTokenText as tokenTextOf } from './search-query.ts';
 

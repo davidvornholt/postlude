@@ -7,7 +7,7 @@
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import type { TimelineMark } from '../src/features/journal/schemas/day-report-timeline.ts';
@@ -32,7 +32,7 @@ import { signIn } from './sign-in.ts';
 
 /** Points at a place with the mouse, or taps it on a touch screen. */
 const point = async (
-  page: playwright.Page,
+  page: Page,
   hasTouch: boolean,
   { x, y }: { readonly x: number; readonly y: number },
 ): Promise<void> => {
@@ -81,43 +81,53 @@ const twinMoments = (rows[momentRow]?.marks ?? []).flatMap(
       : [],
 );
 
-test('each of two moments at one time shows its own card, for a pointer or a tap', {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-11');
-  expect(twinMoments).toHaveLength(2);
-  for (const { index, label } of twinMoments) {
-    const tick = markAt(page, momentRow, index);
-    await bringIntoView(tick);
-    await point(page, hasTouch, await middleOf(tick));
-    await expect(markCard(page)).toContainText(label);
-  }
-});
+test(
+  'each of two moments at one time shows its own card, for a pointer or a tap',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-11');
+    expect(twinMoments).toHaveLength(2);
+    for (const { index, label } of twinMoments) {
+      const tick = markAt(page, momentRow, index);
+      await bringIntoView(tick);
+      await point(page, hasTouch, await middleOf(tick));
+      await expect(markCard(page)).toContainText(label);
+    }
+  },
+);
 
-test('where more moments meet than there are lanes, the tick drawn on top shows its own card', {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-12', { crowded: true });
-  const last = crowdedMoments.length - 1;
-  const tick = markAt(page, momentRow, last);
-  await bringIntoView(tick);
-  const middle = await middleOf(tick);
-  // The last moment's tick is drawn on the first one's, in the first lane.
-  expect(
-    await page.evaluate(
-      ([pointX, pointY]) =>
-        document.elementFromPoint(pointX, pointY)?.getAttribute('data-mark'),
-      [middle.x, middle.y] as const,
-    ),
-  ).toBe(`${momentRow}:${last}`);
-  expect(await spanOf(tick)).toEqual(await spanOf(markAt(page, momentRow, 0)));
-  await point(page, hasTouch, middle);
-  await expect(markCard(page)).toContainText(crowdedMoments[last] ?? '');
-});
+test(
+  'where more moments meet than there are lanes, the tick drawn on top shows its own card',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-12', { crowded: true });
+    const last = crowdedMoments.length - 1;
+    const tick = markAt(page, momentRow, last);
+    await bringIntoView(tick);
+    const middle = await middleOf(tick);
+    // The last moment's tick is drawn on the first one's, in the first lane.
+    expect(
+      await page.evaluate(
+        ([pointX, pointY]) =>
+          document.elementFromPoint(pointX, pointY)?.getAttribute('data-mark'),
+        [middle.x, middle.y] as const,
+      ),
+    ).toBe(`${momentRow}:${last}`);
+    expect(await spanOf(tick)).toEqual(
+      await spanOf(markAt(page, momentRow, 0)),
+    );
+    await point(page, hasTouch, middle);
+    await expect(markCard(page)).toContainText(crowdedMoments[last] ?? '');
+  },
+);
 
 /** A task's row, with the user's own time on it and agents' work for it, all in its area's color. */
 const task = rows.findIndex(
@@ -143,87 +153,95 @@ const otherRow = rows.findIndex(
     row.marks.filter((mark) => mark.kind === 'screen').length > 1,
 );
 
-test("a task's row draws agents' work as a thin line under the user's own time, a pointer finds each in its lane, and Other says what its time went to", {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-13');
-  const yours = markAt(page, task, taskMark('screen'));
-  const agents = markAt(page, task, taskMark('run'));
-  await bringIntoView(yours);
-  const bar = await boxOf(yours);
-  const line = await boxOf(agents);
-  expect(line.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-  expect(line.height * 2).toBeLessThanOrEqual(bar.height);
+test(
+  "a task's row draws agents' work as a thin line under the user's own time, a pointer finds each in its lane, and Other says what its time went to",
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-13');
+    const yours = markAt(page, task, taskMark('screen'));
+    const agents = markAt(page, task, taskMark('run'));
+    await bringIntoView(yours);
+    const bar = await boxOf(yours);
+    const line = await boxOf(agents);
+    expect(line.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(line.height * 2).toBeLessThanOrEqual(bar.height);
 
-  // Under the user's bar, in the agents' lane, the bar's card doesn't show.
-  const barMiddle = bar.x + bar.width / 2;
-  await point(page, hasTouch, { x: barMiddle, y: line.y + line.height / 2 });
-  await expect(markCard(page)).not.toContainText(yourTime);
-  await point(page, hasTouch, { x: barMiddle, y: bar.y + bar.height / 2 });
-  await expect(markCard(page)).toContainText(yourTime);
-  // On the agents' line, the run's card shows, or that of a prompt on it.
-  await point(page, hasTouch, {
-    x: line.x + line.width / 2,
-    y: line.y + line.height / 2,
-  });
-  await expect(markCard(page)).toContainText(agentWork);
+    // Under the user's bar, in the agents' lane, the bar's card doesn't show.
+    const barMiddle = bar.x + bar.width / 2;
+    await point(page, hasTouch, { x: barMiddle, y: line.y + line.height / 2 });
+    await expect(markCard(page)).not.toContainText(yourTime);
+    await point(page, hasTouch, { x: barMiddle, y: bar.y + bar.height / 2 });
+    await expect(markCard(page)).toContainText(yourTime);
+    // On the agents' line, the run's card shows, or that of a prompt on it.
+    await point(page, hasTouch, {
+      x: line.x + line.width / 2,
+      y: line.y + line.height / 2,
+    });
+    await expect(markCard(page)).toContainText(agentWork);
 
-  const rest = nameAt(page, otherRow, 'row');
-  await bringIntoView(rest);
-  await point(page, hasTouch, await middleOf(rest));
-  await expect(markCard(page)).toContainText("Outside the day's tasks");
-  await expect(markCard(page)).toContainText('On your screen');
-});
+    const rest = nameAt(page, otherRow, 'row');
+    await bringIntoView(rest);
+    await point(page, hasTouch, await middleOf(rest));
+    await expect(markCard(page)).toContainText("Outside the day's tasks");
+    await expect(markCard(page)).toContainText('On your screen');
+  },
+);
 
-test("a task's and an area's name show how long agents worked while the user did something else, from a pointer, a tap or the keyboard", {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-15');
-  const card = markCard(page);
-  const name = nameAt(page, task, 'row');
-  await bringIntoView(name);
-  await point(page, hasTouch, await middleOf(name));
-  await expect(card).toContainText(rows[task]?.label ?? '');
-  await expect(card).toContainText(withoutYou);
+test(
+  "a task's and an area's name show how long agents worked while the user did something else, from a pointer, a tap or the keyboard",
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-15');
+    const card = markCard(page);
+    const name = nameAt(page, task, 'row');
+    await bringIntoView(name);
+    await point(page, hasTouch, await middleOf(name));
+    await expect(card).toContainText(rows[task]?.label ?? '');
+    await expect(card).toContainText(withoutYou);
 
-  // Beside a wide screen's names the card leaves them free, so a pointer can
-  // run down them, and on a phone it goes under the name.
-  const names = await boxOf(name);
-  const shown = await boxOf(card);
-  expect(
-    shown.x >= names.x + names.width || shown.y >= names.y + names.height,
-  ).toBe(true);
+    // Beside a wide screen's names the card leaves them free, so a pointer can
+    // run down them, and on a phone it goes under the name.
+    const names = await boxOf(name);
+    const shown = await boxOf(card);
+    expect(
+      shown.x >= names.x + names.width || shown.y >= names.y + names.height,
+    ).toBe(true);
 
-  const area = nameAt(page, task, 'area');
-  await point(page, hasTouch, await middleOf(area));
-  await expect(card).toContainText(rows[task]?.area ?? '');
-  await expect(card).toContainText(areaWithoutYou);
-  await expect(card).toContainText(promptCount);
-  await page.keyboard.press('Escape');
+    const area = nameAt(page, task, 'area');
+    await point(page, hasTouch, await middleOf(area));
+    await expect(card).toContainText(rows[task]?.area ?? '');
+    await expect(card).toContainText(areaWithoutYou);
+    await expect(card).toContainText(promptCount);
+    await page.keyboard.press('Escape');
 
-  // From the task's first mark, Left reaches its name and then its area's.
-  await tabToDrawing(page);
-  const reachable = [...rows.keys()].filter(
-    (index) =>
-      index > 0 && index <= task && (rows[index]?.marks.length ?? 0) > 0,
-  );
-  for (const _ of reachable) {
-    await page.keyboard.press('ArrowDown');
-  }
-  await page.keyboard.press('Home');
-  await page.keyboard.press('ArrowLeft');
-  await expect(liveRegion(page)).toHaveText(
-    new RegExp(`^${rows[task]?.label}\\. .*You \\d.*Agents \\d`, 'u'),
-  );
-  await page.keyboard.press('ArrowLeft');
-  await expect(liveRegion(page)).toHaveText(
-    new RegExp(`^${rows[task]?.area}\\. .*You \\d`, 'u'),
-  );
-});
+    // From the task's first mark, Left reaches its name and then its area's.
+    await tabToDrawing(page);
+    const reachable = [...rows.keys()].filter(
+      (index) =>
+        index > 0 && index <= task && (rows[index]?.marks.length ?? 0) > 0,
+    );
+    for (const _ of reachable) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowLeft');
+    await expect(liveRegion(page)).toHaveText(
+      new RegExp(`^${rows[task]?.label}\\. .*You \\d.*Agents \\d`, 'u'),
+    );
+    await page.keyboard.press('ArrowLeft');
+    await expect(liveRegion(page)).toHaveText(
+      new RegExp(`^${rows[task]?.area}\\. .*You \\d`, 'u'),
+    );
+  },
+);
 
 test('with forced colors, a prompt keeps an outline of the page color on its run', async ({
   page,

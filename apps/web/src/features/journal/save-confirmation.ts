@@ -13,13 +13,9 @@ export const decodeSaveConfirmation = (
   result: unknown,
 ): Promise<SaveConfirmation> => {
   if (result instanceof Response && !result.ok) {
-    return result
-      .text()
-      .then((message) =>
-        Promise.reject(
-          Object.assign(new Error(message), { status: result.status }),
-        ),
-      );
+    return result.text().then((message) => {
+      throw Object.assign(new Error(message), { status: result.status });
+    });
   }
   return decodeConfirmation(result);
 };

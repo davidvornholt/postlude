@@ -34,7 +34,7 @@ import { DayRatingRepository } from '../services/day-rating-repository.ts';
 import { EntryRepository } from '../services/entry-repository.ts';
 import { EntrySearch } from '../services/entry-search.ts';
 import { storableJson } from '../storable-text.ts';
-import { type CliCommand, UsageError, usage } from './command-line.ts';
+import { type CliCommand, usage, UsageError } from './command-line.ts';
 
 /**
  * The most stdin `agent-area put`, `check`, and `remeasure` read, 4 MiB: a full
@@ -44,11 +44,7 @@ export const stdinByteLimit = 4_194_304;
 
 /** Why a command failed, as the `code` an agent can branch on. */
 export type CliErrorCode =
-  | 'usage'
-  | 'invalid_input'
-  | 'refused'
-  | 'unavailable'
-  | 'internal';
+  'usage' | 'invalid_input' | 'refused' | 'unavailable' | 'internal';
 
 export class CliInputError extends Schema.TaggedError<CliInputError>()(
   'CliInputError',
@@ -79,16 +75,10 @@ export const cliFailureOf = (error: unknown): CliFailure => {
 };
 
 export type CliServices =
-  | EntryRepository
-  | EntrySearch
-  | DayRatingRepository
-  | AgentAreaRepository;
+  EntryRepository | EntrySearch | DayRatingRepository | AgentAreaRepository;
 
 export type CliCommandError =
-  | CliInputError
-  | JournalReadError
-  | JournalWriteError
-  | JournalValidationError;
+  CliInputError | JournalReadError | JournalWriteError | JournalValidationError;
 
 const decodePut = Schema.decodeUnknownEffect(WrapPutSchema);
 const decodeRemeasure = Schema.decodeUnknownEffect(WrapRemeasureSchema);

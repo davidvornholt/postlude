@@ -10,8 +10,8 @@
 import { Schema } from 'effect';
 
 import {
-  MetricsVersionSchema,
   metricsVersionLimit,
+  MetricsVersionSchema,
 } from '../schemas/day-metrics.ts';
 import { JournalDateSchema } from '../schemas/entry.ts';
 import { searchQueryLengthLimit } from '../search-contract.ts';
@@ -179,7 +179,7 @@ const dateArgument = (
   }
   return isDate(value)
     ? value
-    : usageError(`${value} is not a date of the form YYYY-MM-DD.`);
+    : usageError(`${String(value)} is not a date of the form YYYY-MM-DD.`);
 };
 
 const oneDate = (

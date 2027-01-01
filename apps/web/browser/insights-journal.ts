@@ -6,7 +6,13 @@
  * each a week of its own, and 2013 stays empty for an empty year.
  */
 
-import type * as playwright from '@playwright/test';
+import type {
+  Browser,
+  Locator,
+  Page,
+  Request,
+  TestInfo,
+} from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -112,9 +118,7 @@ export const eveningWordOf = (date: JournalDate): string => {
 };
 
 /** Writes the made-up year, once for every worker that asks. */
-export const seedInsightsYear = async (
-  browser: playwright.Browser,
-): Promise<void> => {
+export const seedInsightsYear = async (browser: Browser): Promise<void> => {
   const page = await browser.newPage();
   try {
     await seedDays(page, yearsDays);
@@ -124,10 +128,8 @@ export const seedInsightsYear = async (
 };
 
 /** A day of 2015 the journey may write to, a week further on for each repeat. */
-export const dayOfOwn = (
-  first: JournalDate,
-  testInfo: playwright.TestInfo,
-): JournalDate => shiftJournalDate(first, 7 * testInfo.repeatEachIndex);
+export const dayOfOwn = (first: JournalDate, testInfo: TestInfo): JournalDate =>
+  shiftJournalDate(first, 7 * testInfo.repeatEachIndex);
 
 /** "Tuesday, March 3, 2015", a day page's heading. */
 export const headingOf = (date: JournalDate): string => journalDateLabel(date);
@@ -146,7 +148,7 @@ export const windowNameOf = (date: JournalDate): RegExp => {
  * Waits until React has hydrated the element, since until then a press does
  * what it would without JavaScript. React marks the elements it hydrated.
  */
-export const hydrated = (locator: playwright.Locator): Promise<void> =>
+export const hydrated = (locator: Locator): Promise<void> =>
   locator.evaluate(
     (element) =>
       new Promise<void>((resolve) => {
@@ -160,7 +162,7 @@ export const hydrated = (locator: playwright.Locator): Promise<void> =>
 
 /** Opens Insights at an address and waits for the page to be ready to use. */
 export const openInsights = async (
-  page: playwright.Page,
+  page: Page,
   address: string,
 ): Promise<void> => {
   await page.goto(address);
@@ -169,13 +171,13 @@ export const openInsights = async (
   await hydrated(page.getByRole('navigation', { name: 'Insights range' }));
 };
 
-export const question = (page: playwright.Page, name: string) => ({
+export const question = (page: Page, name: string) => ({
   button: page.getByRole('button', { name }),
   panel: page.getByRole('region', { name }),
 });
 
 /** Opens every question on the page and waits until each has drawn its answer. */
-export const openEveryQuestion = async (page: playwright.Page) => {
+export const openEveryQuestion = async (page: Page) => {
   const closed = page.locator('button[aria-expanded="false"]');
   const count = await closed.count();
   expect(count).toBeGreaterThan(0);
@@ -188,7 +190,7 @@ export const openEveryQuestion = async (page: playwright.Page) => {
 };
 
 /** How far the page reaches past the window's right edge. */
-export const sidewaysOverflow = (page: playwright.Page): Promise<number> =>
+export const sidewaysOverflow = (page: Page): Promise<number> =>
   page.evaluate(
     () =>
       document.documentElement.scrollWidth -
@@ -199,7 +201,7 @@ export const smallestTarget = 24;
 
 /** The width and height of every element the locator finds. */
 export const sizesOf = (
-  locator: playwright.Locator,
+  locator: Locator,
 ): Promise<
   ReadonlyArray<{ readonly height: number; readonly width: number }>
 > =>
@@ -212,9 +214,9 @@ export const sizesOf = (
 
 /** Opens a day's page and waits until its evening can be written in. */
 export const openDay = async (
-  page: playwright.Page,
+  page: Page,
   date: JournalDate,
-): Promise<playwright.Locator> => {
+): Promise<Locator> => {
   await page.goto(`/day/${date}`);
   const evening = page.getByRole('textbox', { name: 'Evening journal' });
   await expect(evening).toBeVisible();
@@ -233,7 +235,7 @@ let insightsReadPath: string | undefined;
  * the journal with. Its name is a hash the build gives it, so it is read from
  * the scripts the app serves: the entry names the chunk the read is in.
  */
-const findInsightsRead = async (page: playwright.Page): Promise<string> => {
+const findInsightsRead = async (page: Page): Promise<string> => {
   if (insightsReadPath === undefined) {
     const text = async (address: string) =>
       (await page.request.get(address)).text();
@@ -255,7 +257,7 @@ const findInsightsRead = async (page: playwright.Page): Promise<string> => {
 const isInsightsRead = (url: URL): boolean => url.pathname === insightsReadPath;
 
 /** Whether a request is an autosave of a day's writing. */
-const isSave = (request: playwright.Request): boolean =>
+const isSave = (request: Request): boolean =>
   request.method() === 'POST' &&
   new URL(request.url()).pathname.startsWith('/_serverFn/') &&
   (request.postData() ?? '').includes('journalMarkdown');
@@ -265,7 +267,7 @@ const isSave = (request: playwright.Request): boolean =>
  * sent, `stored` when an autosave comes back stored.
  */
 export const watchInsightsCalls = (
-  page: playwright.Page,
+  page: Page,
 ): (() => ReadonlyArray<'read' | 'stored'>) => {
   const calls: Array<'read' | 'stored'> = [];
   page.on('request', (request) => {
@@ -282,9 +284,7 @@ export const watchInsightsCalls = (
 };
 
 /** Fails every Insights read, as a lost connection would. */
-export const failInsightsReads = async (
-  page: playwright.Page,
-): Promise<void> => {
+export const failInsightsReads = async (page: Page): Promise<void> => {
   await page.route(isInsightsRead, (route) => route.abort('failed'));
 };
 
@@ -293,7 +293,7 @@ export const failInsightsReads = async (
  * it is under way; later reads pass.
  */
 export const holdFirstInsightsRead = async (
-  page: playwright.Page,
+  page: Page,
 ): Promise<{
   readonly underWay: Promise<void>;
   readonly release: () => void;
@@ -319,7 +319,7 @@ export const holdFirstInsightsRead = async (
 };
 
 /** Turns every autosave away, as a lost connection would. */
-export const failSaves = async (page: playwright.Page): Promise<void> => {
+export const failSaves = async (page: Page): Promise<void> => {
   await page.route('**/_serverFn/**', (route) =>
     isSave(route.request())
       ? route.abort('internetdisconnected')
@@ -329,7 +329,7 @@ export const failSaves = async (page: playwright.Page): Promise<void> => {
 
 /** Holds every autosave until let through, so the journey sees what waits on it. */
 export const holdSaves = async (
-  page: playwright.Page,
+  page: Page,
 ): Promise<{
   readonly underWay: Promise<void>;
   readonly pass: () => void;

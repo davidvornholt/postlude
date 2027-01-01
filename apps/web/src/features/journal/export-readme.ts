@@ -1,9 +1,9 @@
 import {
-  type ExportMetadata,
   entriesPath,
   exportEntriesMediaType,
   exportFormatVersion,
   exportManifestMediaType,
+  type ExportMetadata,
   journalDayStartsAt,
   manifestPath,
 } from './export-format.ts';

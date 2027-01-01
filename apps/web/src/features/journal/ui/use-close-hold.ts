@@ -39,12 +39,7 @@ import {
  * blind, and `rising` lifts the blind again.
  */
 export type HoldPhase =
-  | 'idle'
-  | 'holding'
-  | 'auto'
-  | 'returning'
-  | 'shut'
-  | 'rising';
+  'idle' | 'holding' | 'auto' | 'returning' | 'shut' | 'rising';
 
 /** What draws the blind at a point of the hold, from 0, up, to 1, down. */
 export type BlindHandle = {

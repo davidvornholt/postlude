@@ -10,8 +10,7 @@ import type { InsightsQueryParams } from './schemas/insights-query.ts';
 
 let preparedInsights: InsightsView | undefined;
 let insightsFunctions:
-  | Promise<typeof import('./services/insights-fns.ts')>
-  | undefined;
+  Promise<typeof import('./services/insights-fns.ts')> | undefined;
 
 const loadInsightsFunctions = () => {
   insightsFunctions ??= import('./services/insights-fns.ts');

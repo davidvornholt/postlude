@@ -5,7 +5,7 @@
  * weeks before today's, which no other journey writes to.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -64,7 +64,7 @@ export const windowNameOf = (date: JournalDate, shows?: string): string => {
 };
 
 /** The place in the bar that leads from an open day back to its month. */
-export const calendarLink = (page: playwright.Page): playwright.Locator =>
+export const calendarLink = (page: Page): Locator =>
   page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Calendar' });
@@ -77,17 +77,14 @@ export const pathOf = (date: JournalDate): string =>
 export const monthOf = (date: JournalDate): string => date.slice(0, 7);
 
 /** The week above the open day. */
-export const weekNavigation = (page: playwright.Page): playwright.Locator =>
+export const weekNavigation = (page: Page): Locator =>
   page.getByRole('navigation', { name: weekName });
 
 /**
  * Opens a day and waits for the page to hydrate, which the writing shows: the
  * editor exists only in the browser.
  */
-export const openDay = async (
-  page: playwright.Page,
-  date: JournalDate,
-): Promise<void> => {
+export const openDay = async (page: Page, date: JournalDate): Promise<void> => {
   await page.goto(pathOf(date));
   await expect(
     page.getByRole('heading', { level: 1, name: headingOf(date) }),

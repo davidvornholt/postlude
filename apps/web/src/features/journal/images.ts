@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-magic-numbers -- The first bytes of each image format are fixed by its specification. */
 /** The only image URLs the journal renders or reads from storage. */
 export const imageRoute = '/api/journal-images/';
 const imageKeyPattern =
@@ -28,9 +29,7 @@ export const imageContentType = (key: string): string => {
   return 'image/webp';
 };
 
-// biome-ignore lint/style/noMagicNumbers: JPEG file signature bytes are one protocol constant.
 const jpegSignature = [0xff, 0xd8, 0xff];
-// biome-ignore lint/style/noMagicNumbers: PNG file signature bytes are one protocol constant.
 const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const headerLength = 12;
 const webpMarkerOffset = 8;

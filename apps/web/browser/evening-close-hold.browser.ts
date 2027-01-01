@@ -4,7 +4,7 @@
  * holding, from the keyboard and with reduced motion.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -22,10 +22,7 @@ const wellBegun = 0.25;
 /** A hold, the beat the blind stays down, and its rise, with room to spare. */
 const closingWait = 8000;
 
-const pressOn = async (
-  page: playwright.Page,
-  close: playwright.Locator,
-): Promise<void> => {
+const pressOn = async (page: Page, close: Locator): Promise<void> => {
   await close.scrollIntoViewIfNeeded();
   const box = await close.boundingBox();
   await page.mouse.move(
@@ -36,14 +33,14 @@ const pressOn = async (
 };
 
 /** How much of the hold is done, from 0 to 1, as the control's bar shows it. */
-const holdOf = (close: playwright.Locator): Promise<number> =>
+const holdOf = (close: Locator): Promise<number> =>
   close.evaluate((button) =>
     Number(getComputedStyle(button).getPropertyValue('--hold')),
   );
 
-const blind = (page: playwright.Page) => page.locator('[data-close-blind]');
+const blind = (page: Page) => page.locator('[data-close-blind]');
 
-const reopen = async (page: playwright.Page): Promise<void> => {
+const reopen = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Reopen the day' }).click();
   await expect(closeControl(page)).toBeEnabled();
 };

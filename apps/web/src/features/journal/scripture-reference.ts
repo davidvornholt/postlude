@@ -35,8 +35,8 @@ const foldName = (name: string): string =>
     .toLowerCase()
     .replaceAll('ß', 'ss')
     .normalize('NFD')
-    .replace(/\p{Mark}/gu, '')
-    .replace(/[\s.\-']/gu, '');
+    .replaceAll(/\p{Mark}/gu, '')
+    .replaceAll(/[\s.\-']/gu, '');
 
 /**
  * German spells an umlaut out as a following e when the keyboard has no umlaut

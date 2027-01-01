@@ -47,7 +47,7 @@ const readEntryPages = <E, R>({
   pages
     .entries({
       ...(after === undefined ? {} : { after }),
-      ...(range ?? {}),
+      ...range,
       pageSize,
     })
     .pipe(

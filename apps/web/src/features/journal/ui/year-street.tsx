@@ -35,8 +35,8 @@ import {
 } from '../calendar.ts';
 import { type JournalDate, parseJournalDate } from '../journal-day.ts';
 import {
-  journalNumberLabel,
   journalMonthLabel as monthName,
+  journalNumberLabel,
 } from '../journal-labels.ts';
 import { pageTurn } from '../page-turn.ts';
 import type {
@@ -119,7 +119,7 @@ const StreetWindow = ({
     />
   ) : (
     <rect
-      className="fill-none stroke-sill"
+      className="stroke-sill fill-none"
       height={windowHeight - 2 * hairline}
       width={windowWidth - 2 * hairline}
       x={x + hairline}
@@ -207,17 +207,17 @@ const StreetMonth = ({
       >
         {/* Every house stands on its own stretch of the ground, and the
             stretches meet, so the street is one line however it wraps. */}
-        <span className="flex flex-1 items-end border-sill border-b-[3px]">
+        <span className="border-sill flex flex-1 items-end border-b-[3px]">
           {/* The outline and the name are on two elements, so the picture the
               browser takes of the named house for the zoom has no outline. */}
-          <span className="block outline-offset-4 group-hover:outline-2 group-hover:outline-ink-muted">
+          <span className="group-hover:outline-ink-muted block outline-offset-4 group-hover:outline-2">
             <span className={`block ${isNamed ? frontTransitionClass : ''}`}>
               <House dayOn={dayOn} month={month} today={today} />
             </span>
           </span>
         </span>
         <span
-          className={`mt-2 block whitespace-nowrap text-sm ${isThisMonth ? 'font-semibold text-ink' : 'text-ink-muted group-hover:text-ink'}`}
+          className={`mt-2 block text-sm whitespace-nowrap ${isThisMonth ? 'text-ink font-semibold' : 'text-ink-muted group-hover:text-ink'}`}
         >
           {monthName(parseJournalDate(firstDateOfMonth(month)).month)}
         </span>
@@ -326,7 +326,7 @@ export const YearStreet = ({
         </PeriodHeading>
         <WindowLegend className="pb-3" />
       </header>
-      <p className="mt-2 text-ink-muted text-lg">{yearState(view)}</p>
+      <p className="text-ink-muted mt-2 text-lg">{yearState(view)}</p>
       <ol
         aria-label={`Months of ${view.year}`}
         className="mt-14 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] gap-y-10 sm:mt-24 sm:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:grid-cols-[repeat(11,minmax(0,1fr))_auto]"

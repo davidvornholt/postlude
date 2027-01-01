@@ -62,7 +62,7 @@ it('lights a day’s window in the colour of its energy and leaves days ahead as
   expect(html).toContain('fill-rating-low');
   expect(html).toContain('fill-pane-empty');
   // The year runs to December and today is in August.
-  expect(html).toContain('fill-none stroke-sill');
+  expect(html).toContain('stroke-sill fill-none');
 });
 
 it('sums up the year so far', async () => {

@@ -4,7 +4,7 @@
  * prefix-matches, so every word here is one no other day begins a word with.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { shiftJournalDate } from '../src/features/journal/journal-day.ts';
@@ -66,17 +66,17 @@ const searchDays: ReadonlyArray<SeedDay> = [
 ];
 
 /** Seeds the search journeys' days, which every one of them only reads. */
-export const seedSearchDays = (page: playwright.Page): Promise<void> =>
+export const seedSearchDays = (page: Page): Promise<void> =>
   seedDays(page, searchDays);
 
-export const searchField = (page: playwright.Page): playwright.Locator =>
+export const searchField = (page: Page): Locator =>
   page.getByRole('searchbox', { name: 'Words to find' });
 
 /** Types the words into the field and sends them with Enter. */
 export const searchFor = async (
-  page: playwright.Page,
+  page: Page,
   query: string,
-): Promise<playwright.Locator> => {
+): Promise<Locator> => {
   const field = searchField(page);
   await field.fill(query);
   await field.press('Enter');
@@ -85,7 +85,7 @@ export const searchFor = async (
 
 /** Opens the search page, hydrated, and collects the errors it throws from then on. */
 export const openSearch = async (
-  page: playwright.Page,
+  page: Page,
 ): Promise<{ readonly pageErrors: () => ReadonlyArray<string> }> => {
   const errors: Array<string> = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -113,10 +113,10 @@ export const openSearch = async (
  * pending state, and hands back the held requests to answer later.
  */
 export const holdSearchCalls = async (
-  page: playwright.Page,
+  page: Page,
   query: string,
-): Promise<ReadonlyArray<playwright.Route>> => {
-  const held: Array<playwright.Route> = [];
+): Promise<ReadonlyArray<Route>> => {
+  const held: Array<Route> = [];
   await page.route('**/_serverFn/**', async (route) => {
     if (route.request().postData()?.includes(query) === true) {
       held.push(route);

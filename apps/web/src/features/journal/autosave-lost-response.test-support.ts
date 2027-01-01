@@ -6,11 +6,11 @@
 
 import { Schema } from 'effect';
 
-import { saveStatus } from './autosave.ts';
 import {
   createAutosaveCoordinator,
   type SaveDraft,
 } from './autosave-coordinator.ts';
+import { saveStatus } from './autosave.ts';
 import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 import { createLeaveGuard } from './leave-guard.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
@@ -71,7 +71,7 @@ export const fakeServer = (start: EntryDraft = original) => {
     }
     holdNextResponse = false;
     return new Promise((resolve, reject) => {
-      heldBack.push(() => response().then(resolve, reject));
+      heldBack.push(() => void response().then(resolve, reject));
     });
   };
   /** A closed tab gets no answers, though its saves still commit. */

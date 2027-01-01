@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from 'bun:test';
 
-import { saveStatus } from './autosave.ts';
 import {
   conflictKeeping,
   observe,
@@ -16,6 +15,7 @@ import {
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
+import { saveStatus } from './autosave.ts';
 
 const loseSave = async (day: ReturnType<typeof openDay>): Promise<void> => {
   day.server.loseNextResponse();
@@ -261,10 +261,11 @@ describe("a fresh read showing another tab's save", () => {
       });
       day.coordinator.flush();
       day.server.dropResponses();
-      // biome-ignore lint/performance/noAwaitInLoops: Each day is its own story.
+      // eslint-disable-next-line no-await-in-loop -- Each day is its own story.
       await settleEffects();
       day.coordinator.edit({ journalMarkdown: 'A\0 and B' });
       reloadRoute(day);
+      // eslint-disable-next-line no-await-in-loop -- Each day is its own story.
       await settleEffects();
 
       expect(day.server.held().draft.journalMarkdown).toBe('A and B');

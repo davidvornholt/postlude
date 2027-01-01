@@ -150,14 +150,12 @@ export class JournalImages extends Context.Service<JournalImages>()(
       // A partially configured store fails here instead of falling back to another bucket.
       makeJournalImages(async () => {
         const { env } = await import('#/shared/env.ts');
-        if (
-          !(
-            env.R2_ENDPOINT &&
-            env.R2_BUCKET &&
-            env.R2_ACCESS_KEY_ID &&
-            env.R2_SECRET_ACCESS_KEY
-          )
-        ) {
+        if (!(
+          env.R2_ENDPOINT &&
+          env.R2_BUCKET &&
+          env.R2_ACCESS_KEY_ID &&
+          env.R2_SECRET_ACCESS_KEY
+        )) {
           throw new JournalImageError({
             message:
               'Image storage is not configured. Ask the operator to configure it, then try again.',

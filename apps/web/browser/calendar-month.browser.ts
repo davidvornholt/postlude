@@ -4,7 +4,7 @@
  * which they seed, and today's month; none of them writes.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -40,19 +40,19 @@ test.beforeEach(async ({ page }) => {
   await seedYear2017(page);
 });
 
-const foot = (page: playwright.Page) =>
+const foot = (page: Page) =>
   page.getByRole('complementary', { name: 'Selected day' });
 
-const monthHeading = (page: playwright.Page, name: string) =>
+const monthHeading = (page: Page, name: string) =>
   page.getByRole('heading', { level: 1, name });
 
-const windowOf = (page: playwright.Page, date: string) =>
+const windowOf = (page: Page, date: string) =>
   page.getByRole('link', {
     name: new RegExp(`^${journalDateLabel(date)},`, 'u'),
   });
 
 /** Opens a front once it acts, the steps having hydrated. */
-const openFront = async (page: playwright.Page, path: string) => {
+const openFront = async (page: Page, path: string) => {
   await page.goto(path);
   await untilHydrated(page.getByRole('link', { name: 'Next month' }));
 };
@@ -64,7 +64,7 @@ const stepNames = [
   'Next year',
 ] as const;
 
-const stepBoxes = (page: playwright.Page) =>
+const stepBoxes = (page: Page) =>
   Promise.all(
     stepNames.map((name) => page.getByRole('link', { name }).boundingBox()),
   );

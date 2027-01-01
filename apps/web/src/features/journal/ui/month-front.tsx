@@ -166,7 +166,7 @@ const FrontDay = ({
           size="front"
         />
         <span
-          className={`mt-2.5 block whitespace-nowrap text-sm tabular-nums ${labelTone(isToday, isMarked, inMonth)}`}
+          className={`mt-2.5 block text-sm whitespace-nowrap tabular-nums ${labelTone(isToday, isMarked, inMonth)}`}
         >
           {label}
         </span>
@@ -215,7 +215,7 @@ export const MonthFront = ({
             </th>
             {weekdays.map(([short, long]) => (
               <th
-                className="pb-2.5 text-left font-normal text-ink-muted text-sm"
+                className="text-ink-muted pb-2.5 text-left text-sm font-normal"
                 key={long}
                 scope="col"
               >
@@ -228,14 +228,14 @@ export const MonthFront = ({
         {/* The foot keeps the day last pointed at while the pointer crosses
             the wall between two windows, and goes back to its resting day
             only when the pointer leaves the front. */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Nothing is activated here. The handler only notices the pointer leaving the windows, and a keyboard reader gets the same by moving focus off a window. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Nothing is activated here. The handler only notices the pointer leaving the windows, and a keyboard reader gets the same by moving focus off a window. */}
         <tbody onMouseLeave={() => onPoint(undefined)}>
           {frontWeeks(month).map((week) => {
             const [monday] = week;
             return monday === undefined ? null : (
               <tr key={monday}>
                 <th
-                  className="p-0 text-left align-top font-normal text-ink-muted text-sm tabular-nums max-sm:hidden"
+                  className="text-ink-muted p-0 text-left align-top text-sm font-normal tabular-nums max-sm:hidden"
                   scope="row"
                 >
                   {/* As high as a window, so the number sits beside the glass. */}

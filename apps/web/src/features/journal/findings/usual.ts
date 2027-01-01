@@ -136,7 +136,6 @@ export const yearEarlierRange = (
         ? undefined
         : { kind: 'year', year: range.year - 1 };
     default:
-      return;
   }
 };
 

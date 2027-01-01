@@ -14,7 +14,7 @@ import { sessionRequired } from '#/shared/auth/auth-middleware.ts';
 import { rejectFailedResponse } from '../evening-failure.ts';
 import type { DayOverview } from '../schemas/day-overview.ts';
 import { DayInputSchema } from '../schemas/day-rating.ts';
-import { type WeekDay, weekDatesOf } from '../week.ts';
+import { weekDatesOf, type WeekDay } from '../week.ts';
 import { AgentAreaRepository } from './agent-area-repository.ts';
 import { runJournalEffect } from './journal-runtime.ts';
 

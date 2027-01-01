@@ -5,7 +5,7 @@
  * nothing.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { agentTextLanguage } from '../src/features/journal/journal-language.ts';
@@ -51,8 +51,8 @@ const steady = (tops: Tops, direction: 1 | -1) => ({
  * up for a frame.
  */
 const expectFoldsWithoutJumping = async (
-  page: playwright.Page,
-  region: playwright.Locator,
+  page: Page,
+  region: Locator,
 ): Promise<void> => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await region

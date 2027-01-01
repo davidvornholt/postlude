@@ -1,5 +1,5 @@
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { journalWriteMessage } from '../src/features/journal/errors/journal-errors.ts';
@@ -61,7 +61,7 @@ const thisYearsHeading = (): string =>
 const weekHeading = (monday: JournalDate): string =>
   `Insights: ${rangeLabel(rangeHolding('week', monday))}`;
 
-const expectInsightsOpen = async (page: playwright.Page): Promise<void> => {
+const expectInsightsOpen = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL(insightsAddress, { timeout: insightsReadsMs });
   await expect(page).toHaveTitle('Insights · Postlude');
   await expect(
@@ -70,9 +70,7 @@ const expectInsightsOpen = async (page: playwright.Page): Promise<void> => {
   await expect(page.locator('main')).toBeFocused();
 };
 
-const pressInsights = async (
-  page: playwright.Page,
-): Promise<playwright.Locator> => {
+const pressInsights = async (page: Page): Promise<Locator> => {
   const insights = page.getByRole('link', { name: 'Insights', exact: true });
   await insights.focus();
   await page.keyboard.press('Enter');
@@ -228,80 +226,88 @@ for (const colorScheme of colorSchemes) {
  * A day Insights draws is a way into that day: the windows of a week open
  * theirs, by pointer and from the keyboard.
  */
-test('a day of the week in Insights opens with a pointer or the keyboard', {
-  tag: mobileDeviceTag,
-}, async ({ page }) => {
-  const monday: JournalDate = `${insightsYear}-12-19`;
-  const wednesday = shiftJournalDate(monday, 2);
-  const weekAddress = `/insights?range=week&week=${monday}`;
-  await signIn(page);
-  await openInsights(page, weekAddress);
-  const days = page.getByRole('region', { name: 'Day by day' });
-  const sizes = await sizesOf(days.getByRole('link'));
-  expect(sizes).toHaveLength(7);
-  expect(
-    sizes.every(
-      ({ height, width }) =>
-        height >= smallestTarget && width >= smallestTarget,
-    ),
-  ).toBe(true);
+test(
+  'a day of the week in Insights opens with a pointer or the keyboard',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page }) => {
+    const monday: JournalDate = `${insightsYear}-12-19`;
+    const wednesday = shiftJournalDate(monday, 2);
+    const weekAddress = `/insights?range=week&week=${monday}`;
+    await signIn(page);
+    await openInsights(page, weekAddress);
+    const days = page.getByRole('region', { name: 'Day by day' });
+    const sizes = await sizesOf(days.getByRole('link'));
+    expect(sizes).toHaveLength(7);
+    expect(
+      sizes.every(
+        ({ height, width }) =>
+          height >= smallestTarget && width >= smallestTarget,
+      ),
+    ).toBe(true);
 
-  const opened = async () => {
-    await expect(page).toHaveURL(`/day/${wednesday}`);
-    await expect(
-      page.getByRole('heading', { name: headingOf(wednesday) }),
-    ).toBeVisible();
-    await expect(page.locator('main')).toBeFocused();
-  };
-  const wednesdayLink = days.getByRole('link', {
-    name: new RegExp(`^Wed ${parseJournalDate(wednesday).day}\\b`, 'u'),
-  });
-  await wednesdayLink.click();
-  await opened();
+    const opened = async () => {
+      await expect(page).toHaveURL(`/day/${wednesday}`);
+      await expect(
+        page.getByRole('heading', { name: headingOf(wednesday) }),
+      ).toBeVisible();
+      await expect(page.locator('main')).toBeFocused();
+    };
+    const wednesdayLink = days.getByRole('link', {
+      name: new RegExp(`^Wed ${parseJournalDate(wednesday).day}\\b`, 'u'),
+    });
+    await wednesdayLink.click();
+    await opened();
 
-  await page.goBack();
-  await expect(page).toHaveURL(weekAddress);
-  await wednesdayLink.focus();
-  await page.keyboard.press('Enter');
-  await opened();
-});
+    await page.goBack();
+    await expect(page).toHaveURL(weekAddress);
+    await wednesdayLink.focus();
+    await page.keyboard.press('Enter');
+    await opened();
+  },
+);
 
 /*
  * Changing the range is a change of the numbers, not of the page: the reader
  * stays on the control they used, and the controls stay where they were.
  */
-test('switching and stepping the range keeps the reader on the control', {
-  tag: mobileDeviceTag,
-}, async ({ page }) => {
-  // The week holding the first of the month the page shows, and the one
-  // before it. On a phone the first one's name, across two months, takes two
-  // lines, and the one before it fits on one.
-  const monday: JournalDate = `${insightsYear}-11-28`;
-  const mondayBefore = shiftJournalDate(monday, -7);
-  await signIn(page);
-  await openInsights(page, `/insights?range=month&month=${insightsYear}-12`);
-  const ranges = page.getByRole('navigation', { name: 'Insights range' });
-  const rangesBefore = await ranges.boundingBox();
+test(
+  'switching and stepping the range keeps the reader on the control',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page }) => {
+    // The week holding the first of the month the page shows, and the one
+    // before it. On a phone the first one's name, across two months, takes two
+    // lines, and the one before it fits on one.
+    const monday: JournalDate = `${insightsYear}-11-28`;
+    const mondayBefore = shiftJournalDate(monday, -7);
+    await signIn(page);
+    await openInsights(page, `/insights?range=month&month=${insightsYear}-12`);
+    const ranges = page.getByRole('navigation', { name: 'Insights range' });
+    const rangesBefore = await ranges.boundingBox();
 
-  const week = ranges.getByRole('link', { exact: true, name: 'Week' });
-  await week.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(`/insights?range=week&week=${monday}`);
-  await expect(
-    page.getByRole('heading', { level: 1, name: weekHeading(monday) }),
-  ).toBeVisible();
-  await expect(week).toHaveAttribute('aria-current', 'page');
-  await expect(week).toBeFocused();
-  expect(await ranges.boundingBox()).toEqual(rangesBefore);
+    const week = ranges.getByRole('link', { exact: true, name: 'Week' });
+    await week.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/insights?range=week&week=${monday}`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: weekHeading(monday) }),
+    ).toBeVisible();
+    await expect(week).toHaveAttribute('aria-current', 'page');
+    await expect(week).toBeFocused();
+    expect(await ranges.boundingBox()).toEqual(rangesBefore);
 
-  const previous = page.getByRole('link', { name: 'Previous week' });
-  const previousBefore = await previous.boundingBox();
-  await previous.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(`/insights?range=week&week=${mondayBefore}`);
-  await expect(
-    page.getByRole('heading', { level: 1, name: weekHeading(mondayBefore) }),
-  ).toBeVisible();
-  await expect(previous).toBeFocused();
-  expect(await previous.boundingBox()).toEqual(previousBefore);
-});
+    const previous = page.getByRole('link', { name: 'Previous week' });
+    const previousBefore = await previous.boundingBox();
+    await previous.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/insights?range=week&week=${mondayBefore}`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: weekHeading(mondayBefore) }),
+    ).toBeVisible();
+    await expect(previous).toBeFocused();
+    expect(await previous.boundingBox()).toEqual(previousBefore);
+  },
+);

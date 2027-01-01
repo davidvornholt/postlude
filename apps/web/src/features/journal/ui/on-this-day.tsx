@@ -67,12 +67,12 @@ const StudiedLine = ({
   const reference = anniversary.scriptureReference;
   if (reference === undefined) {
     return anniversary.scriptureTopic === undefined ? null : (
-      <p className="font-medium text-ink">{anniversary.scriptureTopic}</p>
+      <p className="text-ink font-medium">{anniversary.scriptureTopic}</p>
     );
   }
   const label = formatScriptureReference(reference);
   if (findScriptureBook(reference.book) === undefined) {
-    return <p className="font-medium text-ink">{label}</p>;
+    return <p className="text-ink font-medium">{label}</p>;
   }
   return (
     <a
@@ -150,7 +150,7 @@ const OpeningWords = ({
 }) =>
   anniversary.brief === undefined ? (
     <FoldedWords
-      className="font-serif text-ink-muted text-lg"
+      className="text-ink-muted font-serif text-lg"
       lang={journalLanguage}
       open={open}
     >
@@ -200,11 +200,11 @@ const Memory = ({
           fill={litSlats(anniversary.words) / windowSlats}
           state={anniversary.words > 0 ? 'lit' : 'empty'}
         />
-        <h3 className="shrink-0 font-medium text-ink tabular-nums">
+        <h3 className="text-ink shrink-0 font-medium tabular-nums">
           {parseJournalDate(anniversary.date).year}
         </h3>
         {anniversary.leapDayOnFebruary28 ? (
-          <p className="-ml-2 shrink-0 text-ink-muted text-sm">Feb 29</p>
+          <p className="text-ink-muted -ml-2 shrink-0 text-sm">Feb 29</p>
         ) : null}
         <OpeningWords anniversary={anniversary} open={open} />
         {/* The line is the chevron's target, so the link stands above it. */}
@@ -221,7 +221,7 @@ const Memory = ({
       <Collapsible id={bodyId} open={open}>
         <div className="relative pt-2 pb-8">
           {anniversary.leapDayOnFebruary28 ? (
-            <p className="mb-4 text-ink-muted text-sm">
+            <p className="text-ink-muted mb-4 text-sm">
               Written on a leap day, and shown on February 28 because this year
               has no February 29.
             </p>

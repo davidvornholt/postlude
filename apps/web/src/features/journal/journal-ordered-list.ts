@@ -64,7 +64,7 @@ const isBlockContentLine = (line: string): boolean => {
     (thematicBreak.test(trimmed) && !trimmed.startsWith('-')) ||
     blockQuote.test(trimmed) ||
     codeFence.test(trimmed) ||
-    blockMath.test(trimmed)
+    trimmed.startsWith('$$')
   );
 };
 

@@ -71,22 +71,20 @@ const DayOverviewSchema: Schema.Codec<DayOverview> = Schema.Struct({
 /** Decode-only: nothing writes a day back through this shape. */
 export const DayOverviewFromRow = DayOverviewRow.pipe(
   Schema.decodeTo(DayOverviewSchema, {
-    decode: SchemaGetter.transform(
-      (row): DayOverview => ({
-        date: row.date,
-        journalWordCount: row.journalWordCount ?? 0,
-        scriptureWordCount: row.scriptureWordCount ?? 0,
-        rating: {
-          energy: row.energy,
-          progress: row.progress,
-          repeatDay: row.repeatDay,
-          ratingVersion: row.ratingVersion,
-        },
-        closedAt: row.closedAt,
-        dayMetrics: row.dayMetrics,
-        metricsVersion: row.metricsVersion,
-      }),
-    ),
+    decode: SchemaGetter.transform((row): DayOverview => ({
+      date: row.date,
+      journalWordCount: row.journalWordCount ?? 0,
+      scriptureWordCount: row.scriptureWordCount ?? 0,
+      rating: {
+        energy: row.energy,
+        progress: row.progress,
+        repeatDay: row.repeatDay,
+        ratingVersion: row.ratingVersion,
+      },
+      closedAt: row.closedAt,
+      dayMetrics: row.dayMetrics,
+      metricsVersion: row.metricsVersion,
+    })),
     encode: SchemaGetter.forbiddenEncoding,
   }),
 );
