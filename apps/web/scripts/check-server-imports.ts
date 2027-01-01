@@ -19,13 +19,11 @@ const sources = await Promise.all(
 );
 for (const source of sources) {
   for (const { path: specifier } of scanner.scanImports(source)) {
-    if (
-      !(
-        specifier.startsWith('.') ||
-        specifier.startsWith('/') ||
-        builtins.has(specifier)
-      )
-    ) {
+    if (!(
+      specifier.startsWith('.') ||
+      specifier.startsWith('/') ||
+      builtins.has(specifier)
+    )) {
       const segments = specifier.split('/');
       const packageName = specifier.startsWith('@')
         ? segments.slice(0, 2).join('/')

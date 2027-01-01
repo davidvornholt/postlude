@@ -1,5 +1,5 @@
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { closeDay, closedLine, rateDay } from './evening-days.ts';
@@ -24,10 +24,9 @@ const stepsUp = 20;
 
 const weekName = /^Week \d+$/u;
 
-const week = (page: playwright.Page) =>
-  page.getByRole('navigation', { name: weekName });
+const week = (page: Page) => page.getByRole('navigation', { name: weekName });
 
-const typeLongEvening = async (page: playwright.Page) => {
+const typeLongEvening = async (page: Page) => {
   await field(page, 'Evening journal').focus();
   for (let paragraph = 1; paragraph <= paragraphs; paragraph += 1) {
     await page.keyboard.type(`Paragraph ${paragraph} of a long evening.`);
@@ -35,7 +34,7 @@ const typeLongEvening = async (page: playwright.Page) => {
   }
 };
 
-const caretGeometry = (page: playwright.Page) =>
+const caretGeometry = (page: Page) =>
   page.evaluate(() => {
     const range = getSelection()?.getRangeAt(0);
     const caret = range?.getClientRects()[0] ?? range?.getBoundingClientRect();
@@ -265,7 +264,7 @@ test('a save that fails while the writer types brings its state into sight, in t
  * Drags the page down under a finger, which scrolls it up as a swipe does:
  * the finger touches down, moves and lifts.
  */
-const swipeDown = async (page: playwright.Page, distance: number) => {
+const swipeDown = async (page: Page, distance: number) => {
   const cdp = await page.context().newCDPSession(page);
   const x = Math.round((page.viewportSize()?.width ?? 0) / 2);
   const from = 100;

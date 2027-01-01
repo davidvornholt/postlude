@@ -36,7 +36,7 @@ import {
   journalWeekdayLabel,
 } from '../journal-labels.ts';
 import { pageTurn } from '../page-turn.ts';
-import { type WeekDay, weekDatesOf, weekStepOf } from '../week.ts';
+import { weekDatesOf, type WeekDay, weekStepOf } from '../week.ts';
 import { type WindowDay, windowLookOf } from '../window-light.ts';
 import { DayWindow } from './day-window.tsx';
 import {
@@ -110,7 +110,7 @@ const DayLabel = ({
   const shown = rest === undefined ? '' : `, ${rest}`;
   return (
     <span
-      className={`mt-2 block text-center text-xs leading-4 transition-colors duration-150 ease-standard group-hover/day:text-ink motion-reduce:transition-none sm:mt-2.5 sm:whitespace-nowrap sm:text-left ${ink} ${open ? 'font-semibold' : ''}`}
+      className={`ease-standard group-hover/day:text-ink mt-2 block text-center text-xs leading-4 transition-colors duration-150 motion-reduce:transition-none sm:mt-2.5 sm:text-left sm:whitespace-nowrap ${ink} ${open ? 'font-semibold' : ''}`}
     >
       {/* Each run of words is one string: a space that stands alone between
           two pieces of text is left out of the name a screen reader is
@@ -160,7 +160,7 @@ const WeekWindow = ({
     <span
       // The frame around the open day's window is an outline, so it takes no
       // room and the seven windows keep their places.
-      className={`block ${open ? 'outline-2 outline-ink outline-offset-[3px]' : ''}`}
+      className={`block ${open ? 'outline-ink outline-2 outline-offset-[3px]' : ''}`}
     >
       <DayWindow {...look} size="fluid" />
     </span>
@@ -340,7 +340,7 @@ export const WeekFloor = ({
         <WeekStep direction={-1} to={previous} today={today} />
         <span
           aria-hidden="true"
-          className="hidden h-[56px] w-11 shrink-0 items-center text-ink-muted text-xs sm:flex"
+          className="text-ink-muted hidden h-[56px] w-11 shrink-0 items-center text-xs sm:flex"
         >
           {week}
         </span>

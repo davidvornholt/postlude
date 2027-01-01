@@ -164,13 +164,11 @@ const inputWith =
           : Effect.succeed(null),
       }),
     ).pipe(
-      Effect.map(
-        (parts): AgentNoteInput => ({
-          date,
-          ...parts,
-          dayReport: dayReportForNote(parts.wrap.reportDocument),
-        }),
-      ),
+      Effect.map((parts): AgentNoteInput => ({
+        date,
+        ...parts,
+        dayReport: dayReportForNote(parts.wrap.reportDocument),
+      })),
     );
 
 const makeAgentNotes = (launch: Launch) =>

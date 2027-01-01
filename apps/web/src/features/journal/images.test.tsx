@@ -71,7 +71,7 @@ it('validates image bytes independently of browser content types', async () => {
     new Uint8Array(maximumImageBytes + 1),
     new TextEncoder().encode('<html>'),
   ]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each validation probe allocates up to the upload limit; run them one at a time.
+    // eslint-disable-next-line no-await-in-loop -- Each validation probe allocates up to the upload limit; run them one at a time.
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const images = yield* JournalImages;
@@ -104,7 +104,7 @@ it('rejects cross-origin uploads and bounds chunked bodies before buffering', as
     ),
   ).toEqual(bytes);
   for (const origin of ['https://evil.example', 'null', '']) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each validation probe allocates up to the upload limit; run them one at a time.
+    // eslint-disable-next-line no-await-in-loop -- Each validation probe allocates up to the upload limit; run them one at a time.
     const result = await Effect.runPromise(
       readImageUpload(
         new Request(url, {

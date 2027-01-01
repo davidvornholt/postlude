@@ -4,8 +4,8 @@ import {
   firstSpotOf,
   movedBy,
   type SpotAt,
-  type SpotMap,
   spotCardOf,
+  type SpotMap,
   spotRowsOf,
 } from './day-report-timeline-spots.ts';
 import type { TimelineRow } from './schemas/day-report-timeline.ts';

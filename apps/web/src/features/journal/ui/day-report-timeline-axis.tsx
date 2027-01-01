@@ -99,14 +99,13 @@ export const Axis = ({
   return (
     <div className={rowGridClass}>
       <span />
-      <span className="relative block h-4 text-[11px] text-ink-muted tabular-nums leading-4">
+      <span className="text-ink-muted relative block h-4 text-[11px] leading-4 tabular-nums">
         {axisLabelsOf(axis, step).map((label, labelIndex) =>
           hiddenLabel(label.left, trackPx, timeLeftPx, breaks) ? null : (
             <span
               className={`absolute top-0 ${label.left === 0 ? '' : '-translate-x-1/2'}`}
-              // biome-ignore lint/suspicious/noArrayIndexKey: a day from 04:00 to 04:00 labels 04:00 twice.
+              // eslint-disable-next-line react/no-array-index-key -- a day from 04:00 to 04:00 labels 04:00 twice.
               key={labelIndex}
-              // biome-ignore lint/nursery/noInlineStyles: a label's place on the axis is data.
               style={{ left: percentText(label.left) }}
             >
               {label.text}
@@ -118,9 +117,8 @@ export const Axis = ({
           Math.abs(center - (timeLeftPx + pointerTimePx / 2)) <
             (width + pointerTimePx) / 2 + labelGapPx ? null : (
             <span
-              className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-semibold text-ink"
+              className="text-ink absolute top-0 -translate-x-1/2 font-semibold whitespace-nowrap"
               key={center}
-              // biome-ignore lint/nursery/noInlineStyles: the break sits at the center of the compressed interval.
               style={{ left: center }}
             >
               {text}
@@ -129,8 +127,7 @@ export const Axis = ({
         )}
         {pointerShare === undefined || timeLeftPx === undefined ? null : (
           <span
-            className="absolute top-0 w-10 bg-border text-center text-ink"
-            // biome-ignore lint/nursery/noInlineStyles: the pointer's place on the axis is data.
+            className="bg-border text-ink absolute top-0 w-10 text-center"
             style={{ left: `${timeLeftPx}px` }}
           >
             {axisClockOf(instantAtShare(pointerShare, axis), axis)}

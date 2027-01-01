@@ -30,11 +30,11 @@ const Standout = ({
   return (
     <li className="flex flex-col">
       <p className="text-ink-muted text-sm">{finding.question}</p>
-      <h3 className="mt-2 text-balance text-ink text-xl leading-snug">
+      <h3 className="text-ink mt-2 text-xl leading-snug text-balance">
         {finding.headline}
       </h3>
       {beside === '' ? null : (
-        <p className="mt-3 text-ink-muted text-sm leading-relaxed">{beside}</p>
+        <p className="text-ink-muted mt-3 text-sm leading-relaxed">{beside}</p>
       )}
       {part === undefined ? null : (
         <div className="mt-6 lg:mt-auto lg:pt-6">
@@ -61,7 +61,7 @@ export const InsightsStandouts = ({
         What stands out
       </h2>
       {standouts.length === 0 ? (
-        <p className={`mt-4 text-ink ${readingMeasureClass}`}>
+        <p className={`text-ink mt-4 ${readingMeasureClass}`}>
           Nothing lies far enough from the usual to stand out here. Every
           question is answered below.
         </p>
@@ -77,7 +77,7 @@ export const InsightsStandouts = ({
             ))}
           </ul>
           <p
-            className={`mt-10 text-ink-muted text-xs leading-relaxed ${readingMeasureClass}`}
+            className={`text-ink-muted mt-10 text-xs leading-relaxed ${readingMeasureClass}`}
           >
             The page chose these from everything below: the findings that lie
             furthest from “about the same”, among those that rest on enough

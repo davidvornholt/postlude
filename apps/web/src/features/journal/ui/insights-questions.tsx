@@ -77,7 +77,7 @@ const Basis = ({ children }: { readonly children: ReactNode }) => (
 /** A question the range cannot open: it says its answer and has no pictures. */
 const PlainRow = ({ finding }: { readonly finding: Finding }) => (
   <li className={`border-border border-t ${rowClass}`}>
-    <h3 className="font-medium text-ink text-sm leading-6">
+    <h3 className="text-ink text-sm leading-6 font-medium">
       {finding.question}
     </h3>
     <p className={finding.thin ? 'text-ink-muted' : 'text-ink'}>
@@ -106,14 +106,14 @@ const OpenRow = ({
   return (
     <li className="border-border border-t">
       <div className={`group ${rowClass}`}>
-        <h3 className="font-medium text-sm leading-6">
+        <h3 className="text-sm leading-6 font-medium">
           {/* The button's own box is the question, and its press reaches
               across the row, so the answer is read as text and not as a
               button's name. */}
           <button
             aria-controls={bodyId}
             aria-expanded={open}
-            className={`text-left text-ink after:absolute after:inset-0 ${focusRingClass}`}
+            className={`text-ink text-left after:absolute after:inset-0 ${focusRingClass}`}
             id={headingId}
             onClick={onToggle}
             type="button"
@@ -128,12 +128,11 @@ const OpenRow = ({
           <Basis>{finding.basis}</Basis>
           <ChevronDown
             aria-hidden="true"
-            className={`size-5 shrink-0 text-ink-muted transition-transform duration-300 ease-standard group-hover:text-ink motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+            className={`text-ink-muted ease-standard group-hover:text-ink size-5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           />
         </p>
       </div>
       <Collapsible id={bodyId} open={open} unmountWhenClosed={true}>
-        {/* biome-ignore lint/a11y/useSemanticElements: A region named by its question is the disclosure pattern's panel; a section would add a second, unnamed landmark role. */}
         <div
           aria-labelledby={headingId}
           className="pb-12 lg:pl-[calc(19rem+2rem)]"
@@ -184,7 +183,7 @@ export const InsightsQuestions = ({
       <h2 className="text-ink-muted text-sm" id={headingId}>
         Everything, by question
       </h2>
-      <ul className="mt-5 border-border border-b">
+      <ul className="border-border mt-5 border-b">
         {findings.map((finding) =>
           finding.parts.length === 0 ? (
             <PlainRow finding={finding} key={finding.id} />

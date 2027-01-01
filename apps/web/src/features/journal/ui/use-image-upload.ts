@@ -93,7 +93,7 @@ export const useImageUpload = (editor: Editor, label: string) => {
     editor.setEditable(false);
     try {
       for (const file of files) {
-        // biome-ignore lint/performance/noAwaitInLoops: Preserve clipboard order and bound memory to one upload.
+        // eslint-disable-next-line no-await-in-loop -- Preserve clipboard order and bound memory to one upload.
         if (!(await insert(file, description, controller.signal, selection))) {
           return;
         }

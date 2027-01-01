@@ -33,4 +33,7 @@ export const searchUnavailableWire = (): SearchUnavailableWire => ({
 /** Replaces a logged internal rejection with the stable public search error. */
 export const searchTransportBoundary = async <A>(
   operation: Promise<A>,
-): Promise<A> => operation.catch(() => Promise.reject(searchUnavailableWire()));
+): Promise<A> =>
+  operation.catch(() => {
+    throw searchUnavailableWire();
+  });

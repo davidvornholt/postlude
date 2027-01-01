@@ -1,13 +1,5 @@
 import { expect, it } from 'bun:test';
 
-import {
-  type AutosaveCommand,
-  type AutosaveEvent,
-  type AutosaveState,
-  advanceAutosave,
-  openAutosave,
-  saveStatus,
-} from './autosave.ts';
 import { createAutosaveCoordinator } from './autosave-coordinator.ts';
 import {
   conflictKeeping,
@@ -20,6 +12,14 @@ import {
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
+import {
+  advanceAutosave,
+  type AutosaveCommand,
+  type AutosaveEvent,
+  type AutosaveState,
+  openAutosave,
+  saveStatus,
+} from './autosave.ts';
 
 import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';

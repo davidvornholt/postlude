@@ -3,7 +3,13 @@
  * parts, and the saves they hold back or fail on the way to the server.
  */
 
-import type * as playwright from '@playwright/test';
+import type {
+  Locator,
+  Page,
+  Response,
+  Route,
+  TestInfo,
+} from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import {
@@ -23,10 +29,7 @@ const daysPerSlot = 24;
  * at once, because a day an earlier repeat wrote breaks the journey in ways
  * that look like a race in the app.
  */
-export const writingDay = (
-  testInfo: playwright.TestInfo,
-  slot: number,
-): JournalDate => {
+export const writingDay = (testInfo: TestInfo, slot: number): JournalDate => {
   const phone = testInfo.project.name === 'mobile-chromium' ? 1 : 0;
   const run = (testInfo.repeatEachIndex * 2 + testInfo.retry) * 2 + phone;
   if (run >= daysPerSlot) {
@@ -37,22 +40,19 @@ export const writingDay = (
 
 /** The day's text fields, by name. */
 export const field = (
-  page: playwright.Page,
+  page: Page,
   name: 'Passage or topic' | 'Morning scripture notes' | 'Evening journal',
-): playwright.Locator => page.getByRole('textbox', { name, exact: true });
+): Locator => page.getByRole('textbox', { name, exact: true });
 
 /** Opens a day and waits until its writing can be typed in. */
-export const openDay = async (
-  page: playwright.Page,
-  date: JournalDate,
-): Promise<void> => {
+export const openDay = async (page: Page, date: JournalDate): Promise<void> => {
   await page.goto(`/day/${date}`);
   await expect(field(page, 'Evening journal')).toBeEditable();
 };
 
 /** Types into a field and leaves it, which saves at once. */
 export const editAndLeave = async (
-  page: playwright.Page,
+  page: Page,
   name: 'Passage or topic' | 'Morning scripture notes' | 'Evening journal',
   text: string,
 ): Promise<void> => {
@@ -70,11 +70,11 @@ export const authenticationMessage =
  * The save line once the server holds every word on the page. Its visible
  * "Autosave on" reads the same while a save is still on its way.
  */
-export const allSaved = (page: playwright.Page): playwright.Locator =>
+export const allSaved = (page: Page): Locator =>
   page.locator('[data-save-status="saved"]');
 
 /** The line under the writing that says how saving goes. */
-export const saveLine = (page: playwright.Page): playwright.Locator =>
+export const saveLine = (page: Page): Locator =>
   page.locator('[data-save-status] [aria-live="polite"]');
 
 export type SaveRoute = {
@@ -92,12 +92,12 @@ export type SaveRoute = {
  * goes through.
  */
 export const routeSaves = async (
-  page: playwright.Page,
+  page: Page,
   outcome: 'pass' | 'fail' | 'hold',
 ): Promise<SaveRoute> => {
   let current = outcome;
   let count = 0;
-  const held: Array<playwright.Route> = [];
+  const held: Array<Route> = [];
   await page.route('**/_serverFn/**', async (route) => {
     if (!route.request().postData()?.includes('baseRevision')) {
       await route.fallback();
@@ -125,7 +125,7 @@ export const routeSaves = async (
 };
 
 /** How much of an element shows through it and everything it stands in. */
-export const opacityOf = (part: playwright.Locator): Promise<number> =>
+export const opacityOf = (part: Locator): Promise<number> =>
   part.evaluate((element) => {
     let opacity = 1;
     for (
@@ -144,9 +144,9 @@ export const opacityOf = (part: playwright.Locator): Promise<number> =>
  * same before a save and after it.
  */
 export const savedWhen = (
-  page: playwright.Page,
+  page: Page,
   matches: (body: string) => boolean,
-): Promise<playwright.Response> =>
+): Promise<Response> =>
   page.waitForResponse((response) => {
     const body = response.request().postData() ?? '';
     return body.includes('baseRevision') && matches(body);

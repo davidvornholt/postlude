@@ -25,8 +25,8 @@ import {
   type SampleRating,
   wrapFor,
 } from './sample-day.ts';
-import { sampleEvening } from './sample-evening.ts';
 import { inSeason, summer, winter } from './sample-evening-topics.ts';
+import { sampleEvening } from './sample-evening.ts';
 import type { ActivityDay } from './sample-journal.ts';
 import type { SampleMood } from './sample-mood.ts';
 import { sampleMorningNotes, sampleReference } from './sample-morning.ts';

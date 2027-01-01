@@ -5,7 +5,7 @@
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { journalDateLabel } from '../src/features/journal/day-label.ts';
@@ -31,24 +31,23 @@ test.beforeEach(async ({ page }) => {
   await seedYear2017(page);
 });
 
-const trigger = (page: playwright.Page) =>
+const trigger = (page: Page) =>
   page.getByRole('button', { name: 'Go to date' });
 
-const panel = (page: playwright.Page) =>
-  page.getByRole('form', { name: 'Go to date' });
+const panel = (page: Page) => page.getByRole('form', { name: 'Go to date' });
 
-const field = (page: playwright.Page) =>
+const field = (page: Page) =>
   panel(page).getByRole('textbox', { name: 'Date, as year, month and day' });
 
-const show = (page: playwright.Page) =>
+const show = (page: Page) =>
   panel(page).getByRole('button', { exact: true, name: 'Show' });
 
-const windowOf = (page: playwright.Page, date: string) =>
+const windowOf = (page: Page, date: string) =>
   page.getByRole('link', {
     name: new RegExp(`^${journalDateLabel(date)},`, 'u'),
   });
 
-const openPicker = async (page: playwright.Page) => {
+const openPicker = async (page: Page) => {
   await page.goto(december);
   await untilHydrated(trigger(page));
   await trigger(page).click();
@@ -233,22 +232,26 @@ test('a date that does not exist goes nowhere, and the picker closes on Escape, 
   await expect(panel(page)).toHaveCount(0);
 });
 
-test('on a phone the picker fits the screen and leaves the keyboard away until the field is tapped', {
-  tag: mobileDeviceTag,
-}, async ({ page, isMobile }) => {
-  await openPicker(page);
-  // A touch screen's keyboard would cover the choices.
-  await expect(isMobile ? panel(page) : field(page)).toBeFocused();
-  expect(await scrollsSideways(page)).toBe(false);
-  // Nor does a long text pasted by mistake widen the page.
-  await field(page).fill('1'.repeat(80));
-  await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
-  expect(await scrollsSideways(page)).toBe(false);
-  await field(page).fill('');
-  await panel(page).getByRole('button', { name: 'Aug' }).click();
-  await panel(page)
-    .getByRole('link', { name: `Show ${journalDateLabel(closedDay)}` })
-    .click();
-  await expect(page).toHaveURL(closedDayFront);
-  await expect(windowOf(page, closedDay)).toBeInViewport({ ratio: 1 });
-});
+test(
+  'on a phone the picker fits the screen and leaves the keyboard away until the field is tapped',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, isMobile }) => {
+    await openPicker(page);
+    // A touch screen's keyboard would cover the choices.
+    await expect(isMobile ? panel(page) : field(page)).toBeFocused();
+    expect(await scrollsSideways(page)).toBe(false);
+    // Nor does a long text pasted by mistake widen the page.
+    await field(page).fill('1'.repeat(80));
+    await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
+    expect(await scrollsSideways(page)).toBe(false);
+    await field(page).fill('');
+    await panel(page).getByRole('button', { name: 'Aug' }).click();
+    await panel(page)
+      .getByRole('link', { name: `Show ${journalDateLabel(closedDay)}` })
+      .click();
+    await expect(page).toHaveURL(closedDayFront);
+    await expect(windowOf(page, closedDay)).toBeInViewport({ ratio: 1 });
+  },
+);

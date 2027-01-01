@@ -7,11 +7,12 @@
  */
 
 import { Effect, Fiber } from 'effect';
+import { autosaveFailureOf } from './autosave-error.ts';
 import {
+  advanceAutosave,
   type AutosaveCommand,
   type AutosaveEvent,
   type AutosaveState,
-  advanceAutosave,
   type ConfirmedDraft,
   conflictFailure,
   hasStaleBase,
@@ -22,7 +23,6 @@ import {
   saveStatus,
   withStoredLine,
 } from './autosave.ts';
-import { autosaveFailureOf } from './autosave-error.ts';
 import type { DraftRecovery } from './recoverable-draft.ts';
 import { decodeSaveConfirmation } from './save-confirmation.ts';
 import type { EntryDraft } from './schemas/entry.ts';
@@ -146,7 +146,7 @@ const sendSave = (
 };
 
 const createQuietTimer = (periodMs: number, onQuiet: () => void) => {
-  let scheduled: Fiber.Fiber<void, never> | undefined;
+  let scheduled: Fiber.Fiber<void> | undefined;
   return {
     running: (): boolean => scheduled !== undefined,
     cancel: (): void => {

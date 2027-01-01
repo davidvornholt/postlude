@@ -4,7 +4,7 @@
  * journey runs first, and none of them writes there.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
 import { seedDays } from './sign-in.ts';
@@ -23,7 +23,7 @@ export const markedDay: JournalDate = '2017-08-25';
 /** A word only this journal's 2017 holds, for a search with an answer. */
 export const uniqueWord = 'waymarkhollow';
 
-export const seedYear2017 = (page: playwright.Page): Promise<void> =>
+export const seedYear2017 = (page: Page): Promise<void> =>
   seedDays(page, [
     {
       date: scriptureDay,

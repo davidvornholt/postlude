@@ -2,7 +2,6 @@
 
 import { expect, it } from 'bun:test';
 
-import { newerVersionOf } from './autosave.ts';
 import { createAutosaveCoordinator } from './autosave-coordinator.ts';
 import {
   conflictKeeping,
@@ -14,6 +13,7 @@ import {
   saveFromAnotherTab,
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
+import { newerVersionOf } from './autosave.ts';
 import { keepVersions } from './draft-versions.ts';
 
 const phoneText = 'Original words, and the phone’s';

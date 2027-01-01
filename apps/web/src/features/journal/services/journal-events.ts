@@ -11,6 +11,7 @@ export const journalEvents = (request: Request): Response => {
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
+      // eslint-disable-next-line prefer-const -- `cleanup` can read it before it is set.
       let unsubscribe: (() => void) | undefined;
       const send = (message: string) => {
         if (!closed) {

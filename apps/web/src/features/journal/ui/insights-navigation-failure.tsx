@@ -15,7 +15,7 @@ export const InsightsNavigationFailure = ({
   // A filled ground, as every notice has, so it is found under the bar by a
   // reader who pressed Insights and is looking at the page they were on.
   <p
-    className="border border-critical bg-critical-subtle px-4 py-3 text-ink text-sm"
+    className="border-critical bg-critical-subtle text-ink border px-4 py-3 text-sm"
     role="alert"
   >
     Insights stayed closed because changes from{' '}

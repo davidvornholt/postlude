@@ -1,10 +1,10 @@
 import { expect, it } from 'bun:test';
 
 import {
+  advanceAutosave,
   type AutosaveCommand,
   type AutosaveEvent,
   type AutosaveState,
-  advanceAutosave,
   openAutosave,
   saveStatus,
 } from './autosave.ts';
@@ -152,13 +152,11 @@ it('keeps an undo unconfirmed when a refused sign-in follows a failed save', () 
 it('remembers the first and the latest writes a long outage hid', () => {
   const attempts = Array.from({ length: 12 }, (_, index) => `attempt ${index}`);
   const { state } = run(
-    attempts.flatMap(
-      (text): ReadonlyArray<AutosaveEvent> => [
-        { _tag: 'edited', draft: wrote(text) },
-        { _tag: 'quiet' },
-        { _tag: 'failed', failure: networkFailure },
-      ],
-    ),
+    attempts.flatMap((text): ReadonlyArray<AutosaveEvent> => [
+      { _tag: 'edited', draft: wrote(text) },
+      { _tag: 'quiet' },
+      { _tag: 'failed', failure: networkFailure },
+    ]),
   );
   expect(state.unconfirmedWrites.map((sent) => sent.journalMarkdown)).toEqual([
     'attempt 0',

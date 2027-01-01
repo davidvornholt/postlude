@@ -5,10 +5,10 @@ import type { ScriptureReference } from '../scripture-reference.ts';
 import { JournalDateSchema, RevisionSchema, WordCountSchema } from './entry.ts';
 import {
   hasCoherentScriptureReference,
-  ScriptureReferenceSchema,
   scriptureReferenceOfRow,
   scriptureReferenceRowFields,
   scriptureReferenceRowKeys,
+  ScriptureReferenceSchema,
 } from './scripture-reference-row.ts';
 
 export type EntryPreview = {

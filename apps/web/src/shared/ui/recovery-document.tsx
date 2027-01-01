@@ -26,7 +26,6 @@ export const RecoveryDocument = ({
   const headingId = useId();
   return (
     <html lang="en">
-      {/* biome-ignore lint/style/noHeadElement: This is a complete standalone HTTP recovery document, not a Next.js page. */}
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,17 +38,17 @@ export const RecoveryDocument = ({
         ))}
       </head>
       <body>
-        <main className="flex min-h-svh flex-col justify-center bg-background py-16">
+        <main className="bg-background flex min-h-svh flex-col justify-center py-16">
           <PageFrame>
             <section aria-labelledby={headingId}>
               {/* The wordmark as the bar sets it, since this page has no bar. */}
-              <p className="font-semibold text-[0.9375rem] text-ink">
+              <p className="text-ink text-[0.9375rem] font-semibold">
                 Postlude
               </p>
-              <h1 className={`mt-8 text-ink ${pageTitleClass}`} id={headingId}>
+              <h1 className={`text-ink mt-8 ${pageTitleClass}`} id={headingId}>
                 {heading}
               </h1>
-              <p className={`${readingMeasureClass} mt-6 text-ink text-lg`}>
+              <p className={`${readingMeasureClass} text-ink mt-6 text-lg`}>
                 {message}
               </p>
               <p className="mt-10">

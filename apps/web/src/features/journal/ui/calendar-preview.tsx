@@ -87,7 +87,7 @@ const DayWords = ({
   }
   return (
     <p
-      className="line-clamp-2 hyphens-auto font-serif text-ink text-lg leading-snug"
+      className="text-ink line-clamp-2 font-serif text-lg leading-snug hyphens-auto"
       lang={journalLanguage}
     >
       {day.snippet}
@@ -138,15 +138,15 @@ export const CalendarPreview = ({
       // It is wider than the front by the margin the front leaves for a
       // window's sill and outline, so it covers those too where it lies over
       // a row.
-      className={`${footTransitionClass} -mx-2 grid content-start gap-x-10 gap-y-2 bg-background px-2 pt-4 pb-6 sm:sticky sm:bottom-0 sm:min-h-32 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] sm:pl-13`}
+      className={`${footTransitionClass} bg-background -mx-2 grid content-start gap-x-10 gap-y-2 px-2 pt-4 pb-6 sm:sticky sm:bottom-0 sm:min-h-32 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] sm:pl-13`}
     >
       {date === undefined ? (
         <p className="text-ink-muted">{monthState(days, month)}</p>
       ) : (
         <>
           <div>
-            <h2 className="font-semibold text-ink">{journalDateLabel(date)}</h2>
-            <p className="mt-0.5 text-ink-muted text-sm">
+            <h2 className="text-ink font-semibold">{journalDateLabel(date)}</h2>
+            <p className="text-ink-muted mt-0.5 text-sm">
               {dayState(day, date, today)}
             </p>
           </div>

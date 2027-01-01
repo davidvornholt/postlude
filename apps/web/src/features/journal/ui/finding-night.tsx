@@ -48,12 +48,11 @@ const Stack = ({
     {Array.from(lights, (light, index) => (
       <span
         className={`h-[7px] ${lightClass[isLight(light) ? light : 'n']}`}
-        // biome-ignore lint/suspicious/noArrayIndexKey: A light has no identity but its place in a stack that is drawn once and never reordered.
         key={index}
       />
     ))}
     {usual === undefined ? null : (
-      <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap border-on-pane-muted border-l pb-1 pl-1.5 text-on-pane text-xs tabular-nums">
+      <span className="border-on-pane-muted text-on-pane absolute bottom-full left-0 mb-1 border-l pb-1 pl-1.5 text-xs whitespace-nowrap tabular-nums">
         {`usual ${usual}`}
       </span>
     )}
@@ -69,10 +68,10 @@ export const NightPicture = ({ picture }: { readonly picture: Night }) => {
   const hourStep = count > crowded ? 2 * quartersPerHour : quartersPerHour;
   return (
     <div aria-label={nameOf(picture)} role="img">
-      <div className="grid h-44 auto-cols-fr grid-flow-col items-end gap-px bg-pane px-2 sm:gap-[3px] sm:px-3">
+      <div className="bg-pane grid h-44 auto-cols-fr grid-flow-col items-end gap-px px-2 sm:gap-[3px] sm:px-3">
         {picture.columns.map((lights, index) => (
           <Stack
-            // biome-ignore lint/suspicious/noArrayIndexKey: A quarter of an hour is its place on the axis.
+            // eslint-disable-next-line react/no-array-index-key -- A quarter of an hour is its place on the axis.
             key={index}
             lights={lights}
             usual={
@@ -81,10 +80,10 @@ export const NightPicture = ({ picture }: { readonly picture: Night }) => {
           />
         ))}
       </div>
-      <div className="h-[3px] bg-sill" />
-      <div className="grid h-6 auto-cols-fr grid-flow-col gap-px px-2 text-ink-muted text-xs tabular-nums sm:gap-[3px] sm:px-3">
+      <div className="bg-sill h-[3px]" />
+      <div className="text-ink-muted grid h-6 auto-cols-fr grid-flow-col gap-px px-2 text-xs tabular-nums sm:gap-[3px] sm:px-3">
         {picture.columns.map((_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: A quarter of an hour is its place on the axis.
+          // eslint-disable-next-line react/no-array-index-key -- A quarter of an hour is its place on the axis.
           <span className="relative" key={index}>
             {index % hourStep === 0 ? (
               <span className="absolute top-1.5 left-0 whitespace-nowrap">

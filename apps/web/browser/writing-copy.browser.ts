@@ -1,5 +1,5 @@
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -35,7 +35,7 @@ const levelSixWeight = '600';
  * the page later hears `settle-clipboard` with `accept` or `refuse`.
  */
 const stubClipboard = (
-  page: playwright.Page,
+  page: Page,
   answer: 'accept' | 'refuse' | 'later',
 ): Promise<void> =>
   page.evaluate((answerWith) => {
@@ -68,7 +68,7 @@ const stubClipboard = (
     });
   }, answer);
 
-const settleClipboard = (page: playwright.Page, answer: 'accept' | 'refuse') =>
+const settleClipboard = (page: Page, answer: 'accept' | 'refuse') =>
   page.evaluate((detail) => {
     document.dispatchEvent(new CustomEvent('settle-clipboard', { detail }));
   }, answer);

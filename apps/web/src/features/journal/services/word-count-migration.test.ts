@@ -1,5 +1,3 @@
-// biome-ignore-all lint/style/useNamingConvention: the test compares whole rows by their column names.
-
 import { expect, it } from 'bun:test';
 import { Effect } from 'effect';
 

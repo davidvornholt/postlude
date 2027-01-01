@@ -15,7 +15,7 @@ export const ImageViewer = ({ src, alt }: ImageViewerProps) => {
   return (
     <>
       <button
-        className={`${focusRingClass} block min-h-11 min-w-11 max-w-full cursor-zoom-in`}
+        className={`${focusRingClass} block min-h-11 max-w-full min-w-11 cursor-zoom-in`}
         onClick={() => dialogRef.current?.showModal()}
         ref={triggerRef}
         type="button"
@@ -27,7 +27,7 @@ export const ImageViewer = ({ src, alt }: ImageViewerProps) => {
       </button>
       <dialog
         aria-labelledby={titleId}
-        className="journal-image-dialog m-auto max-h-[94dvh] w-[min(96vw,90rem)] border border-border bg-background p-4 text-ink backdrop:bg-ink/70"
+        className="journal-image-dialog border-border bg-background text-ink backdrop:bg-ink/70 m-auto max-h-[94dvh] w-[min(96vw,90rem)] border p-4"
         ref={dialogRef}
         onClose={() => triggerRef.current?.focus()}
       >

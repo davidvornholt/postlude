@@ -109,7 +109,7 @@ it('shows the words around a match deep in a long report', async () => {
   const leading = 59;
   const excerptLength = 238;
   expect(excerpt.indexOf('[parser]')).toBe(leading);
-  expect(excerpt.replace(/[[\]]/gu, '')).toHaveLength(excerptLength);
+  expect(excerpt.replaceAll(/[[\]]/gu, '')).toHaveLength(excerptLength);
 });
 
 it('finds a report on a day David wrote nothing', async () => {

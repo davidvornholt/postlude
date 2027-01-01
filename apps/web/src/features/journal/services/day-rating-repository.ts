@@ -10,8 +10,8 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import {
-  JournalValidationError,
   journalReadError,
+  JournalValidationError,
   journalWriteError,
 } from '../errors/journal-errors.ts';
 import { dayClosedMessage, ratingsNeededMessage } from '../evening-messages.ts';

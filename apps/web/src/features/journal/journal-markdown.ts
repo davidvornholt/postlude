@@ -211,16 +211,13 @@ const JournalTaskList = TaskList.extend({
   parseMarkdown: switchedOff,
   addCommands() {
     return {
-      // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking addCommands.
       ...this.parent?.(),
       toggleTaskList:
         () =>
         ({ chain }) =>
           chain()
-            // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking addCommands.
             .toggleList(this.name, this.options.itemTypeName)
             .command(({ tr }) => {
-              // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking addCommands.
               retickConvertedItems(tr, this.name);
               return true;
             })
@@ -246,7 +243,6 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
     case 'listItem':
       return extension.extend({
         parseMarkdown(item: MarkdownToken, helpers: MarkdownParseHelpers) {
-          // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking parseMarkdown.
           return this.parent?.(withParagraphBlocks(item), helpers) ?? [];
         },
         renderMarkdown(
@@ -255,7 +251,6 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
           context: RenderContext,
         ) {
           const [item, readable] = withReadableText(node, helpers, context);
-          // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
           return this.parent?.(item, readable, context) ?? '';
         },
       });
@@ -271,10 +266,7 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
           helpers: MarkdownRendererHelpers,
           context: RenderContext,
         ) {
-          return asParagraphLines(
-            // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
-            this.parent?.(node, helpers, context) ?? '',
-          );
+          return asParagraphLines(this.parent?.(node, helpers, context) ?? '');
         },
       });
     case 'horizontalRule':
@@ -292,7 +284,6 @@ const remapStarterExtension = (extension: AnyExtension): AnyExtension => {
 
 const JournalStarterKit = StarterKit.extend({
   addExtensions() {
-    // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking addExtensions.
     return (this.parent?.() ?? []).map(remapStarterExtension);
   },
 });
@@ -311,7 +302,6 @@ export const journalMarkdownExtensions = () => [
   TaskItem.extend({
     renderMarkdown(node, helpers, context) {
       const [item, readable] = withReadableText(node, helpers, context);
-      // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking renderMarkdown.
       return this.parent?.(item, readable, context) ?? '';
     },
   }).configure({

@@ -5,7 +5,7 @@
  */
 
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { dayPath, openDay, runDayOf } from './evening-days.ts';
@@ -26,21 +26,16 @@ const awayPx = 4;
 const scrollPx = 40;
 const wideScreen = { width: 1400, height: 900 } as const;
 
-const scrollDown = (page: playwright.Page): Promise<void> =>
+const scrollDown = (page: Page): Promise<void> =>
   page.evaluate((by) => window.scrollBy(0, by), scrollPx);
 
-const tap = async (
-  page: playwright.Page,
-  locator: playwright.Locator,
-): Promise<void> => {
+const tap = async (page: Page, locator: Locator): Promise<void> => {
   const { x, y } = await middleOf(locator);
   await page.touchscreen.tap(x, y);
 };
 
 /** A click on the widen control hides its tip at once, and it shows again only on the next visit. */
-const clickTheControl = async (
-  page: playwright.Page,
-): Promise<playwright.Locator> => {
+const clickTheControl = async (page: Page): Promise<Locator> => {
   await page.setViewportSize(wideScreen);
   await openReport(page, '2020-08-24');
   const control = page.getByRole('button', widen);
@@ -82,9 +77,9 @@ const clickTheControl = async (
 
 /** A tap shows a writing tool's tip, and a second tap, one elsewhere or a scroll hides it. */
 const tapTheControl = async (
-  page: playwright.Page,
-  testInfo: playwright.TestInfo,
-): Promise<playwright.Locator> => {
+  page: Page,
+  testInfo: TestInfo,
+): Promise<Locator> => {
   await openDay(page, runDayOf('2020-09-01', testInfo));
   const evening = page.getByRole('textbox', { name: 'Evening journal' });
   await evening.fill('Keep writing.');
@@ -124,7 +119,7 @@ test(
 );
 
 /** A click on a mark keeps its card only while the pointer stays, though the drawing now has focus. */
-const clickAMark = async (page: playwright.Page): Promise<void> => {
+const clickAMark = async (page: Page): Promise<void> => {
   const card = markCard(page);
   const mark = markAt(page, 0, 1);
   await bringIntoView(mark);
@@ -137,7 +132,7 @@ const clickAMark = async (page: playwright.Page): Promise<void> => {
 };
 
 /** A tapped mark's card goes when the page scrolls. */
-const tapAMarkAndScroll = async (page: playwright.Page): Promise<void> => {
+const tapAMarkAndScroll = async (page: Page): Promise<void> => {
   const card = markCard(page);
   const mark = markAt(page, 0, 1);
   await bringIntoView(mark);
@@ -146,15 +141,19 @@ const tapAMarkAndScroll = async (page: playwright.Page): Promise<void> => {
   await scrollDown(page);
 };
 
-test("a mark's card never stays after a click, and a tapped one goes on scroll", {
-  tag: mobileDeviceTag,
-}, async ({ page, hasTouch }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openReport(page, '2020-08-25');
-  await (hasTouch ? tapAMarkAndScroll(page) : clickAMark(page));
-  await expect(markCard(page)).toBeHidden();
-});
+test(
+  "a mark's card never stays after a click, and a tapped one goes on scroll",
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page, hasTouch }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReport(page, '2020-08-25');
+    await (hasTouch ? tapAMarkAndScroll(page) : clickAMark(page));
+    await expect(markCard(page)).toBeHidden();
+  },
+);
 
 /**
  * Has the page press Escape in the moment `shown` turns visible, right after
@@ -163,7 +162,7 @@ test("a mark's card never stays after a click, and a tapped one goes on scroll",
  * phone, gets there in that moment too.
  */
 const escapeOnceShown = async (
-  shown: playwright.Locator,
+  shown: Locator,
 ): Promise<() => Promise<void>> => {
   const element = await shown.elementHandle();
   // Wrapped, so that Playwright hands back the promise instead of awaiting it.

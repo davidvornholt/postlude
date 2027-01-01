@@ -100,7 +100,7 @@ const withoutSettled = (
       delete remaining[key];
     }
   }
-  return remaining as Partial<RatingValues>;
+  return remaining;
 };
 
 /**

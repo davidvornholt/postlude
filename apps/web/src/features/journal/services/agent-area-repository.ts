@@ -12,8 +12,8 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import {
-  JournalValidationError,
   journalReadError,
+  JournalValidationError,
   journalWriteError,
 } from '../errors/journal-errors.ts';
 import { StoredAgentNoteFromRow } from '../schemas/agent-area.ts';

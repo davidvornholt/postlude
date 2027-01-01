@@ -65,7 +65,7 @@ export const DatePicker = ({
       {open ? (
         // It hangs from the calendar's header, which is as wide as the front.
         <div
-          className="absolute top-full left-0 z-10 mt-2 w-full max-w-[42rem] border border-border-strong bg-surface-sunken p-4 text-base text-ink sm:p-5"
+          className="border-border-strong bg-surface-sunken text-ink absolute top-full left-0 z-10 mt-2 w-full max-w-[42rem] border p-4 text-base sm:p-5"
           id={panelId}
         >
           <DatePickerPanel

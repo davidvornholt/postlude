@@ -1,11 +1,11 @@
 /** The one browser registry shared by writing surfaces and read-after-write navigation. */
 
-import type { ConfirmedDraft } from './autosave.ts';
 import type { AutosaveCoordinator, SaveDraft } from './autosave-coordinator.ts';
 import {
   AutosaveSettlementError,
   createAutosaveRegistry,
 } from './autosave-registry.ts';
+import type { ConfirmedDraft } from './autosave.ts';
 import type { JournalDate } from './journal-day.ts';
 import { createLeaveGuard } from './leave-guard.ts';
 import { browserDraftRecovery } from './recoverable-draft.ts';

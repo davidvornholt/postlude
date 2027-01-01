@@ -23,7 +23,7 @@ const sentenceEnd = /[.!?…]["'»«“”„)]*(?=\s|$)/gu;
 const plainLineOf = (line: string) =>
   line
     .replace(lineStartMarks, '')
-    .replace(/[ \t]+/gu, ' ')
+    .replaceAll(/[ \t]+/gu, ' ')
     .trim();
 
 /**
@@ -34,8 +34,7 @@ const plainLineOf = (line: string) =>
 const cutAtSentenceEnd = (text: string, limit: number) => {
   const end = [...text.matchAll(sentenceEnd)]
     .map((match) => match.index + match[0].length)
-    .filter((matchEnd) => matchEnd <= limit)
-    .at(-1);
+    .findLast((matchEnd) => matchEnd <= limit);
   if (end === undefined) {
     return;
   }
@@ -45,7 +44,7 @@ const cutAtSentenceEnd = (text: string, limit: number) => {
 /** An answer as plain text, whatever the model sent back. */
 const plainTextOf = (answer: string): string =>
   answer
-    .replace(/\r\n?/gu, '\n')
+    .replaceAll(/\r\n?/gu, '\n')
     .replace(controlCharacters, ' ')
     .replace(markdownImage, '')
     .replace(markdownLink, '$<text>')
@@ -54,7 +53,7 @@ const plainTextOf = (answer: string): string =>
     .split('\n')
     .map(plainLineOf)
     .join('\n')
-    .replace(/\n{3,}/gu, '\n\n')
+    .replaceAll(/\n{3,}/gu, '\n\n')
     .trim();
 
 /** The text if it fits within `limit` or can be cut to, else undefined. */
@@ -76,6 +75,6 @@ export const weekNoteTextOf = (answer: string): string | undefined =>
  */
 export const dayBriefTextOf = (answer: string): string | undefined =>
   withinLimit(
-    plainTextOf(answer).replace(/\s*\n\s*/gu, ' '),
+    plainTextOf(answer).replaceAll(/\s*\n\s*/gu, ' '),
     dayBriefCharacterLimit,
   );

@@ -165,7 +165,7 @@ export const DatePickerDays = ({
     {weekdayInitials.map(([weekday, initial]) => (
       <span
         aria-hidden="true"
-        className="text-center text-ink-muted text-xs"
+        className="text-ink-muted text-center text-xs"
         key={weekday}
       >
         {initial}

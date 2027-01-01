@@ -11,10 +11,10 @@
 import { expect, it } from 'bun:test';
 
 import {
+  advanceAutosave,
   type AutosaveCommand,
   type AutosaveEvent,
   type AutosaveState,
-  advanceAutosave,
   openAutosave,
   saveStatus,
 } from './autosave.ts';

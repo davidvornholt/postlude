@@ -92,7 +92,7 @@ export const PanelRow = ({
       >
         <div
           aria-hidden={true}
-          className={`absolute inset-y-0 left-0 w-full transition-colors duration-200 ease-standard group-data-timeline-moving/panel:motion-safe:transition-[left,width,background-color] group-data-timeline-moving/panel:motion-safe:duration-300 motion-reduce:transition-none ${sunken ? 'bg-room-sunken' : ''} ${wide ? 'lg:left-(--panel-shift) lg:w-(--panel-wide)' : ''}`}
+          className={`ease-standard absolute inset-y-0 left-0 w-full transition-colors duration-200 group-data-timeline-moving/panel:motion-safe:transition-[left,width,background-color] group-data-timeline-moving/panel:motion-safe:duration-300 motion-reduce:transition-none ${sunken ? 'bg-room-sunken' : ''} ${wide ? 'lg:left-(--panel-shift) lg:w-(--panel-wide)' : ''}`}
         />
         {/* Positioned after the background, so it paints over it without a stacking context of its own, which would keep a mark's card under what follows the panel. */}
         <div className="relative">
@@ -113,7 +113,7 @@ export const RowNote = ({
   readonly children: ReactNode;
 }) => (
   <p
-    className={`pb-2 font-medium text-ink-muted text-sm md:pb-0 ${labelOffset[offset]}`}
+    className={`text-ink-muted pb-2 text-sm font-medium md:pb-0 ${labelOffset[offset]}`}
   >
     {children}
   </p>
@@ -130,7 +130,7 @@ export const RowHeading = ({
   readonly children: ReactNode;
 }) => (
   <h2
-    className={`pb-2 font-medium text-ink-muted text-sm md:pb-0 ${labelOffset[offset]}`}
+    className={`text-ink-muted pb-2 text-sm font-medium md:pb-0 ${labelOffset[offset]}`}
     id={id}
   >
     {children}
@@ -190,12 +190,12 @@ export const RowFoldToggle = ({
     aria-controls={controls}
     aria-expanded={open}
     aria-label={open ? hide : show}
-    className={`group/fold -mr-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-150 ease-standard after:absolute after:inset-0 hover:text-ink motion-reduce:transition-none ${focusRingClass}`}
+    className={`group/fold text-ink-muted ease-standard hover:text-ink -mr-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center transition-colors duration-150 after:absolute after:inset-0 motion-reduce:transition-none ${focusRingClass}`}
     onClick={onToggle}
     type="button"
   >
     <ChevronDown
-      className={`size-4 transition-transform duration-300 ease-standard motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+      className={`ease-standard size-4 transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
     />
   </button>
 );
@@ -219,7 +219,7 @@ export const FoldedWords = ({
   readonly children: ReactNode;
 }) => (
   <p
-    className={`min-w-0 flex-1 truncate transition-[opacity,visibility] duration-300 ease-standard motion-reduce:transition-none ${open ? 'invisible opacity-0' : ''} ${className}`}
+    className={`ease-standard min-w-0 flex-1 truncate transition-[opacity,visibility] duration-300 motion-reduce:transition-none ${open ? 'invisible opacity-0' : ''} ${className}`}
     lang={lang}
   >
     {children}

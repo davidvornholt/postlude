@@ -54,9 +54,8 @@ beforeEach(() => {
   responseStatus = undefined;
 });
 
-const { handleSearchPost, loadSearchView, searchAddressQuery } = await import(
-  './-search-request.ts'
-);
+const { handleSearchPost, loadSearchView, searchAddressQuery } =
+  await import('./-search-request.ts');
 
 const submit = (query: string, month?: string) =>
   handleSearchPost(

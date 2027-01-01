@@ -16,7 +16,7 @@ const readBoundedImage = async (request: Request): Promise<Uint8Array> => {
   let length = 0;
   try {
     for (;;) {
-      // biome-ignore lint/performance/noAwaitInLoops: Read sequentially to enforce the size limit before buffering.
+      // eslint-disable-next-line no-await-in-loop -- Read sequentially to enforce the size limit before buffering.
       const { done, value } = await reader.read();
       if (done) {
         break;

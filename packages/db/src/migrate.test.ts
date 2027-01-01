@@ -1,9 +1,7 @@
 import { expect, it } from 'bun:test';
 import { Effect } from 'effect';
 import type { Pool } from 'pg';
-import migrationJournal from '../drizzle/meta/_journal.json' with {
-  type: 'json',
-};
+import migrationJournal from '../drizzle/meta/_journal.json' with { type: 'json' };
 import { createPool } from './connections.ts';
 import { migrateDatabase } from './migrate.ts';
 import { databaseUrl } from './test-database-url.ts';

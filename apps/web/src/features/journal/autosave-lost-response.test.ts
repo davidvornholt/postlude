@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from 'bun:test';
 
-import { saveStatus } from './autosave.ts';
 import type { createAutosaveCoordinator } from './autosave-coordinator.ts';
 import {
   fakeServer,
@@ -18,6 +17,7 @@ import {
   settleEffects,
 } from './autosave-lost-response.test-support.ts';
 import { createTestAutosaveRegistry } from './autosave-registry.test-support.ts';
+import { saveStatus } from './autosave.ts';
 import { journalWriteConflictMessage } from './errors/journal-errors.ts';
 
 const undone = 'Words I subsequently undo';

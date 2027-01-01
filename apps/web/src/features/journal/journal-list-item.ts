@@ -76,7 +76,7 @@ const withoutDeepIndents = (
 
 // The marker Tiptap writes before a numbered item, as wide as the indentation of
 // the blocks below the item's text.
-const numberedMarkerOf = ({ index = 0, meta }: RenderContext): string =>
+const numberedMarkerOf = ({ index, meta }: RenderContext): string =>
   getListMarker(
     meta?.parentAttrs?.type,
     (meta?.parentAttrs?.start || 1) - 1 + index,

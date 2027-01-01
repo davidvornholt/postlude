@@ -6,8 +6,8 @@ import {
 } from '@tanstack/react-start/server';
 
 import { applyPrivateResponseHeaders } from './private-response.ts';
-import { hasAuthorizedSession } from './session.ts';
 import { runSessionRequired } from './session-required.ts';
+import { hasAuthorizedSession } from './session.ts';
 
 /** Attach to every server function or route handler that reads or writes journal data. */
 export const sessionRequired = createMiddleware().server(

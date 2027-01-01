@@ -3,8 +3,8 @@ import { file, Glob, Transpiler } from 'bun';
 
 import {
   type Module,
-  type Surface,
   scanModules,
+  type Surface,
 } from './sensitive-server-fns-scan.ts';
 
 /**

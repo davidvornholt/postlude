@@ -160,6 +160,5 @@ export const movedBy = (
     case 'ArrowUp':
       return acrossRows(map, from, key === 'ArrowDown');
     default:
-      return;
   }
 };

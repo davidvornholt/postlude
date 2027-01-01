@@ -81,12 +81,10 @@ const inFrontOf = (
 ): ReadonlyArray<InFront> => {
   const seconds = minutes * secondsPerMinute;
   const share = Math.floor(seconds / fronts.length);
-  return fronts.map(
-    (front, index): InFront => ({
-      ...front,
-      seconds: index === 0 ? seconds - share * (fronts.length - 1) : share,
-    }),
-  );
+  return fronts.map((front, index): InFront => ({
+    ...front,
+    seconds: index === 0 ? seconds - share * (fronts.length - 1) : share,
+  }));
 };
 
 /** A stretch of screen time before it has a place in the day. */

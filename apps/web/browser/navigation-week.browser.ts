@@ -5,7 +5,7 @@
  * today's week and of the week it reads say "nothing written".
  */
 
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { shiftJournalDate } from '../src/features/journal/journal-day.ts';
@@ -189,7 +189,7 @@ test('before the page hydrates the week and the calendar are plain links', async
  * still fits it: the size is at most the column's width over 8.6, a little
  * more than "September 30, 2025" measures in ems in the title's face.
  */
-const titleLayout = (page: playwright.Page) =>
+const titleLayout = (page: Page) =>
   page.evaluate(() => {
     const title = document.querySelector('h1');
     const [weekday, calendarDate] = title?.children ?? [];

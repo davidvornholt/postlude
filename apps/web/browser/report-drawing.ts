@@ -9,7 +9,7 @@
  * task with agents' runs, and a landed pull request.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import {
@@ -114,14 +114,14 @@ export const reportDay = (date: JournalDate, crowded: boolean): SeedDay => ({
   },
 });
 
-export const drawingOf = (page: playwright.Page): playwright.Locator =>
+export const drawingOf = (page: Page): Locator =>
   page.getByRole('group', {
     name: 'Timeline: a drawing of the day by the hour',
   });
 
 /** Seeds the report's day, opens it and shows its report. */
 export const openReport = async (
-  page: playwright.Page,
+  page: Page,
   date: JournalDate,
   options: { readonly crowded?: boolean } = {},
 ): Promise<void> => {
@@ -169,40 +169,37 @@ export const cardTextOf = (rowIndex: number, mark: TimelineMark): string =>
   cardText(cardOf(mark, rowAt(rowIndex), timeline.areas));
 
 /** The card a mark shows, beside the drawing. */
-export const markCard = (page: playwright.Page): playwright.Locator =>
+export const markCard = (page: Page): Locator =>
   drawingOf(page).locator('xpath=following-sibling::div[1]');
 
 /** The live region that reads out the mark a reader reached. */
-export const liveRegion = (page: playwright.Page): playwright.Locator =>
+export const liveRegion = (page: Page): Locator =>
   drawingOf(page).locator('xpath=following-sibling::p[@aria-live]');
 
 /** The figure that holds the drawing and its legend, which widens. */
-export const figureOf = (page: playwright.Page): playwright.Locator =>
+export const figureOf = (page: Page): Locator =>
   drawingOf(page).locator('xpath=../..');
 
 /** The background of the report's sunken panel, which widens with the figure. */
-export const panelOf = (page: playwright.Page): playwright.Locator =>
+export const panelOf = (page: Page): Locator =>
   page.locator('[data-wide-panel] > [aria-hidden="true"]');
 
 /** The figure's place in the text column, which never moves. */
-export const slotOf = (page: playwright.Page): playwright.Locator =>
+export const slotOf = (page: Page): Locator =>
   drawingOf(page).locator('xpath=../../..');
 
-export const markAt = (
-  page: playwright.Page,
-  row: number,
-  mark: number,
-): playwright.Locator => page.locator(`[data-mark="${row}:${mark}"]`);
+export const markAt = (page: Page, row: number, mark: number): Locator =>
+  page.locator(`[data-mark="${row}:${mark}"]`);
 
 /** The name of a task's row, or of the area its group is in, on the group's first row. */
 export const nameAt = (
-  page: playwright.Page,
+  page: Page,
   row: number,
   name: 'row' | 'area',
-): playwright.Locator => page.locator(`[data-mark="${row}:${name}"]`);
+): Locator => page.locator(`[data-mark="${row}:${name}"]`);
 
 export const boxOf = async (
-  locator: playwright.Locator,
+  locator: Locator,
 ): Promise<{ x: number; y: number; width: number; height: number }> => {
   const box = await locator.boundingBox();
   if (box === null) {
@@ -216,9 +213,7 @@ export const boxOf = async (
  * the scroll. The browser tells it only with its next frame, which on a busy
  * machine comes after the pointer has shown the card, and a scroll hides it.
  */
-export const bringIntoView = async (
-  locator: playwright.Locator,
-): Promise<void> => {
+export const bringIntoView = async (locator: Locator): Promise<void> => {
   await locator.scrollIntoViewIfNeeded();
   await locator.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(resolve)),
@@ -227,20 +222,20 @@ export const bringIntoView = async (
 
 export type Span = { readonly left: number; readonly right: number };
 
-export const spanOf = async (locator: playwright.Locator): Promise<Span> => {
+export const spanOf = async (locator: Locator): Promise<Span> => {
   const box = await boxOf(locator);
   return { left: box.x, right: box.x + box.width };
 };
 
 export const middleOf = async (
-  locator: playwright.Locator,
+  locator: Locator,
 ): Promise<{ x: number; y: number }> => {
   const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
 /** Tabs from the report's own button to the drawing, past the widen control where there is one. */
-export const tabToDrawing = async (page: playwright.Page): Promise<void> => {
+export const tabToDrawing = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Hide the report' }).focus();
   const drawing = drawingOf(page);
   for (const _ of [1, 2, 3]) {
@@ -254,7 +249,7 @@ export const tabToDrawing = async (page: playwright.Page): Promise<void> => {
   await expect(drawing).toBeFocused();
 };
 
-export const scrollsSideways = (page: playwright.Page): Promise<boolean> =>
+export const scrollsSideways = (page: Page): Promise<boolean> =>
   page.evaluate(
     () =>
       document.documentElement.scrollWidth >
@@ -270,7 +265,7 @@ export const momentRow = rows.findIndex((row) =>
  * Whether the moments' labels show, and those that run into another label or
  * a tick, or off their track.
  */
-export const momentLabelsOf = (page: playwright.Page) =>
+export const momentLabelsOf = (page: Page) =>
   drawingOf(page).evaluate((drawing) => {
     const rectOf = (element: Element) => element.getBoundingClientRect();
     const labels = [...drawing.querySelectorAll('[data-mark-label]')];

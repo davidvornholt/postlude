@@ -143,9 +143,7 @@ type TestDatabaseDependencies<Pool> = {
   readonly createPool: (connectionString: string) => Pool;
   /** Names the database to open, creating it if need be. */
   readonly runDatabase: Effect.Effect<string, TestDatabaseSetupError>;
-  readonly migrateDatabase: (
-    pool: Pool,
-  ) => Effect.Effect<unknown, unknown, never>;
+  readonly migrateDatabase: (pool: Pool) => Effect.Effect<unknown, unknown>;
   readonly closePool: (pool: Pool) => Promise<unknown>;
 };
 
@@ -190,10 +188,10 @@ export const dropLeftoverRunDatabases = async (
   );
   await Promise.all(
     leftovers.map((name) =>
-      admin.query(`drop database "${name}"`).catch((cause: unknown) => {
-        const code = postgresCode(cause);
+      admin.query(`drop database "${name}"`).catch((error: unknown) => {
+        const code = postgresCode(error);
         if (code !== objectInUse && code !== undefinedDatabase) {
-          throw cause;
+          throw error;
         }
       }),
     ),
@@ -231,10 +229,12 @@ const thisRunDatabase = Effect.runSync(
         Effect.tryPromise({
           try: async () => {
             const pool = createPool(testUrl.toString());
-            const connection = await pool.connect().catch(async (cause) => {
-              await pool.end();
-              throw cause;
-            });
+            const connection = await pool
+              .connect()
+              .catch(async (error: unknown) => {
+                await pool.end();
+                throw error;
+              });
             // A dropped connection only lets another run drop this database
             // early, and the tests still using it then fail on their own.
             connection.on('error', () => undefined);

@@ -61,7 +61,7 @@ describe('auth HTTP account authorization', () => {
         handler: () => Promise.resolve(response),
       });
       expect(
-        // biome-ignore lint/performance/noAwaitInLoops: Isolated sequential session-state probes.
+        // eslint-disable-next-line no-await-in-loop -- Isolated sequential session-state probes.
         await handler(new Request('http://localhost/api/auth/callback/github')),
       ).toBe(response);
     }

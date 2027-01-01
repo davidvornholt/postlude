@@ -1,6 +1,3 @@
-// biome-ignore-all lint/style/useNamingConvention: Bun.serve names routes by HTTP method, and the server's settings are environment variables.
-// biome-ignore-all lint/nursery/noComponentHookFactories: Bun.serve's upper-case route methods are request handlers, not React components.
-
 import { serveOnFreshDatabase } from '@davidvornholt/browser-testing/fresh-database';
 import { createPool, pgClientLayer } from '@postlude/db/connections';
 import { Effect, Layer, ManagedRuntime } from 'effect';
@@ -18,8 +15,8 @@ import {
 import {
   allowedAccountId,
   endSession,
-  type SeedDay,
   seedAgentArea,
+  type SeedDay,
   seedDays,
   seedOwner,
   startSession,

@@ -50,8 +50,8 @@ export const shuffled = <T>(
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));
-    const current = result[index] as T;
-    result[index] = result[other] as T;
+    const current = result[index];
+    result[index] = result[other];
     result[other] = current;
   }
   return result;

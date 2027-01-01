@@ -12,8 +12,8 @@ import {
   reportTextVersion,
 } from '../day-report-reader.ts';
 import {
-  JournalValidationError,
   journalReadError,
+  JournalValidationError,
   journalWriteError,
 } from '../errors/journal-errors.ts';
 import {

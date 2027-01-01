@@ -29,8 +29,8 @@ import type { TimelineWithFigures } from '../day-report-arrangement.ts';
 import { shareText } from '../day-report-format.ts';
 import { compressedScale } from '../day-report-timeline-gaps.ts';
 import {
-  type AreaMinutes,
   areaLegendOf,
+  type AreaMinutes,
   axisOf,
   kindPaintOf,
   type LegendKind,
@@ -193,7 +193,7 @@ export const TimelineView = ({
         )}
         {hasGaps ? (
           <button
-            className={`min-h-11 cursor-pointer px-2 text-ink-muted text-sm underline underline-offset-4 hover:text-ink ${focusRingClass}`}
+            className={`text-ink-muted hover:text-ink min-h-11 cursor-pointer px-2 text-sm underline underline-offset-4 ${focusRingClass}`}
             onClick={() => setFull(!full)}
             type="button"
           >
@@ -207,7 +207,7 @@ export const TimelineView = ({
         </div>
       )}
       {axis === undefined ? (
-        <p className="mt-2 text-ink-muted">Nothing recorded.</p>
+        <p className="text-ink-muted mt-2">Nothing recorded.</p>
       ) : (
         <div className="mt-2" ref={width.slotRef}>
           <div className={width.figureClass} ref={width.figureRef}>
@@ -223,10 +223,10 @@ export const TimelineView = ({
       )}
       {block.notes === undefined || block.notes.length === 0 ? null : (
         <div
-          className={`${readingMeasureClass} mt-3 grid gap-1 text-ink-muted text-sm`}
+          className={`${readingMeasureClass} text-ink-muted mt-3 grid gap-1 text-sm`}
         >
           {block.notes.map((note, noteIndex) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: notes may repeat, and stored notes never move.
+            // eslint-disable-next-line react/no-array-index-key -- notes may repeat, and stored notes never move.
             <p key={noteIndex}>{note}</p>
           ))}
         </div>

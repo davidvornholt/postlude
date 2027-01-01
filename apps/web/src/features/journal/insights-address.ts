@@ -10,10 +10,10 @@
 import { journalMonthOf } from './calendar.ts';
 import {
   type InsightsRange,
-  type RangeKind,
   rangeDates,
   rangeHolding,
   rangeIncludes,
+  type RangeKind,
   weekStartOf,
 } from './insights-range.ts';
 import { type JournalDate, parseJournalDate } from './journal-day.ts';

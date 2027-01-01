@@ -1,6 +1,6 @@
 import {
-  type ConfirmedRevisionTracker,
   confirmedRevisions,
+  type ConfirmedRevisionTracker,
 } from './confirmed-revisions.ts';
 import type { JournalDate } from './journal-day.ts';
 

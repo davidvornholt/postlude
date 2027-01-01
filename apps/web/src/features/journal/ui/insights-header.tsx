@@ -23,9 +23,9 @@ import {
 import {
   type InsightsRange,
   isoWeekNumber,
-  type RangeKind,
   rangeHolding,
   rangeIncludes,
+  type RangeKind,
   rangeLabel,
   reachableShift,
 } from '../insights-range.ts';

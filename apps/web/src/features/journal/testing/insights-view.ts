@@ -23,8 +23,8 @@
 import { measuresOf } from '../day-measures.ts';
 import { dayMinuteAt } from '../insights-clock.ts';
 import type { InsightsRange } from '../insights-range.ts';
-import type { InsightsDay, InsightsView } from '../insights-view.ts';
 import { insightsViewOf } from '../insights-view-of.ts';
+import type { InsightsDay, InsightsView } from '../insights-view.ts';
 import { type JournalDate, shiftJournalDate } from '../journal-day.ts';
 import type { DayMetrics } from '../schemas/day-metrics.ts';
 import type { Energy } from '../schemas/day-rating.ts';

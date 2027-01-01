@@ -64,7 +64,7 @@ export const CalloutView = ({ block }: BlockProps<CalloutBlock>) => {
 export const PartsView = ({ block, depth }: BlockProps<PartsBlock>) => (
   <ol className="grid gap-5">
     {block.parts.map((part, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: a stored document's parts never move.
+      // eslint-disable-next-line react/no-array-index-key -- a stored document's parts never move.
       <li key={index}>
         <ReportHeading
           className="flex flex-wrap items-baseline gap-x-2"
@@ -72,13 +72,13 @@ export const PartsView = ({ block, depth }: BlockProps<PartsBlock>) => (
         >
           <span
             aria-hidden={true}
-            className="inline-flex size-5 shrink-0 items-center justify-center self-center rounded-full bg-surface-sunken font-normal font-sans text-ink-muted text-xs tabular-nums"
+            className="bg-surface-sunken text-ink-muted inline-flex size-5 shrink-0 items-center justify-center self-center rounded-full font-sans text-xs font-normal tabular-nums"
           >
             {index + 1}
           </span>
           <span className="sr-only">{`Part ${index + 1}: `}</span>
           {part.title === undefined ? null : <span>{part.title}</span>}
-          <span className="font-normal font-sans text-ink-muted text-sm tabular-nums">
+          <span className="text-ink-muted font-sans text-sm font-normal tabular-nums">
             {clockRange(part.start, part.end)}
           </span>
         </ReportHeading>
@@ -86,7 +86,7 @@ export const PartsView = ({ block, depth }: BlockProps<PartsBlock>) => (
           {part.text.map((paragraph, paragraphIndex) => (
             <p
               className={proseClass}
-              // biome-ignore lint/suspicious/noArrayIndexKey: a part's paragraphs never move.
+              // eslint-disable-next-line react/no-array-index-key -- a part's paragraphs never move.
               key={paragraphIndex}
             >
               <RichText text={paragraph} />
@@ -101,14 +101,14 @@ export const PartsView = ({ block, depth }: BlockProps<PartsBlock>) => (
 export const FactsView = ({ block }: BlockProps<FactsBlock>) => (
   <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[7rem_1fr]">
     {block.items.map((item, itemIndex) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: terms may repeat, and stored facts never move.
+      // eslint-disable-next-line react/no-array-index-key -- terms may repeat, and stored facts never move.
       <div className="contents" key={itemIndex}>
         <dt className={`${metaClass} sm:pt-0.5`}>{item.term}</dt>
         <dd className="grid gap-1.5">
           {item.details.map((detail, index) => (
             <p
               className={proseClass}
-              // biome-ignore lint/suspicious/noArrayIndexKey: a fact's details never move.
+              // eslint-disable-next-line react/no-array-index-key -- a fact's details never move.
               key={index}
             >
               <RichText text={detail} />
@@ -130,11 +130,11 @@ const timeText = (time: ItemTime): string => {
 export const ListView = ({ block }: BlockProps<ListBlock>) => {
   const timed = block.items.some((item) => item.time !== undefined);
   return (
-    <ul className="divide-y divide-border border-border border-y">
+    <ul className="divide-border border-border divide-y border-y">
       {block.items.map((item, index) => (
         <li
           className="flex gap-3 py-2 leading-relaxed"
-          // biome-ignore lint/suspicious/noArrayIndexKey: a stored list never reorders.
+          // eslint-disable-next-line react/no-array-index-key -- a stored list never reorders.
           key={index}
         >
           {timed ? (
@@ -142,7 +142,7 @@ export const ListView = ({ block }: BlockProps<ListBlock>) => {
               {item.time === undefined ? '' : timeText(item.time)}
             </span>
           ) : null}
-          <span className="min-w-0 text-ink">
+          <span className="text-ink min-w-0">
             <RichText text={item.text} />
             {item.meta === undefined ? null : (
               <span className={metaClass}>{` · ${item.meta}`}</span>
@@ -155,13 +155,12 @@ export const ListView = ({ block }: BlockProps<ListBlock>) => {
 };
 
 export const TilesView = ({ block }: BlockProps<TilesBlock>) => (
-  // biome-ignore lint/a11y/useSemanticElements: a fieldset groups form controls, and these are figures.
   <div aria-label={block.label ?? 'The day in numbers'} role="group">
     {/* Columns share the width, so a line of a note rarely wraps, and sit a little closer than on Insights, so two figures still fit side by side on a phone. */}
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-6">
       {block.tiles.map((tile, tileIndex) => (
         <Figure
-          // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat, and stored tiles never move.
+          // eslint-disable-next-line react/no-array-index-key -- labels may repeat, and stored tiles never move.
           key={tileIndex}
           label={tile.label}
           note={
@@ -170,7 +169,7 @@ export const TilesView = ({ block }: BlockProps<TilesBlock>) => (
               : noteLinesOf(tile.note).map((line, lineIndex) => (
                   <span
                     className="mt-1 block first-letter:uppercase"
-                    // biome-ignore lint/suspicious/noArrayIndexKey: two lines may read the same, and a stored note never changes.
+                    // eslint-disable-next-line react/no-array-index-key -- two lines may read the same, and a stored note never changes.
                     key={lineIndex}
                   >
                     <RichText text={line} />
@@ -189,7 +188,7 @@ export const TableView = ({ block }: BlockProps<TableBlock>) => (
   <section
     aria-label={block.caption ?? 'Table'}
     className="overflow-x-auto"
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls has to be reachable by keyboard.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a region that scrolls has to be reachable by keyboard.
     tabIndex={0}
   >
     <table className="w-full border-collapse text-sm">
@@ -202,8 +201,8 @@ export const TableView = ({ block }: BlockProps<TableBlock>) => (
         <tr>
           {block.columns.map((column, columnIndex) => (
             <th
-              className="border-border-strong border-b py-1.5 pr-4 text-left font-normal text-ink-muted"
-              // biome-ignore lint/suspicious/noArrayIndexKey: column names may repeat, and columns never move.
+              className="border-border-strong text-ink-muted border-b py-1.5 pr-4 text-left font-normal"
+              // eslint-disable-next-line react/no-array-index-key -- column names may repeat, and columns never move.
               key={columnIndex}
               scope="col"
             >
@@ -214,12 +213,12 @@ export const TableView = ({ block }: BlockProps<TableBlock>) => (
       </thead>
       <tbody>
         {block.rows.map((row, rowIndex) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a stored table never reorders.
+          // eslint-disable-next-line react/no-array-index-key -- a stored table never reorders.
           <tr key={rowIndex}>
             {row.map((cell, cellIndex) => (
               <td
-                className="border-border border-b py-1.5 pr-4 align-top text-ink tabular-nums"
-                // biome-ignore lint/suspicious/noArrayIndexKey: cells keep their columns.
+                className="border-border text-ink border-b py-1.5 pr-4 align-top tabular-nums"
+                // eslint-disable-next-line react/no-array-index-key -- cells keep their columns.
                 key={cellIndex}
               >
                 <RichText text={cell} />
@@ -235,9 +234,9 @@ export const TableView = ({ block }: BlockProps<TableBlock>) => (
 /** A block this Postlude can't draw: its words, plainly. */
 export const FallbackView = ({ block }: BlockProps<FallbackBlock>) =>
   block.lines.length === 0 ? null : (
-    <div className={`${readingMeasureClass} grid gap-1.5 text-ink-muted`}>
+    <div className={`${readingMeasureClass} text-ink-muted grid gap-1.5`}>
       {block.lines.map((line, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fallback's lines never move.
+        // eslint-disable-next-line react/no-array-index-key -- a fallback's lines never move.
         <p key={index}>{line}</p>
       ))}
     </div>

@@ -5,7 +5,7 @@
  * write in 2018.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Browser, Page, Route } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { journalWriteConflictMessage } from '../src/features/journal/errors/journal-errors.ts';
@@ -27,10 +27,7 @@ const fromPhone = 'Written on the phone.';
 const fromDesk = 'Written at the desk.';
 
 /** Writes at the end of the evening, as a new paragraph. */
-const addParagraph = async (
-  page: playwright.Page,
-  text: string,
-): Promise<void> => {
+const addParagraph = async (page: Page, text: string): Promise<void> => {
   await field(page, 'Evening journal').locator('p').last().click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -39,9 +36,9 @@ const addParagraph = async (
 };
 
 const onAnotherDevice = async (
-  browser: playwright.Browser,
+  browser: Browser,
   date: JournalDate,
-  write: (page: playwright.Page) => Promise<void>,
+  write: (page: Page) => Promise<void>,
 ): Promise<void> => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -52,13 +49,12 @@ const onAnotherDevice = async (
   await context.close();
 };
 
-const paragraphs = (page: playwright.Page) =>
-  field(page, 'Evening journal').locator('p');
+const paragraphs = (page: Page) => field(page, 'Evening journal').locator('p');
 
-const newerVersion = (page: playwright.Page) =>
+const newerVersion = (page: Page) =>
   page.getByRole('region', { name: 'Newer version', exact: true });
 
-const keep = (page: playwright.Page) =>
+const keep = (page: Page) =>
   page.getByRole('button', { name: 'Save and go on writing' });
 
 test('a refused save offers both versions, also after a reload, and writing goes on from what is kept', async ({
@@ -174,8 +170,8 @@ test('a newer text that could not be read is asked for again, and can replace th
 });
 
 /** Holds back the page's reads until they are released. */
-const holdReads = async (page: playwright.Page) => {
-  const held: Array<playwright.Route> = [];
+const holdReads = async (page: Page) => {
+  const held: Array<Route> = [];
   let holding = true;
   await page.route('**/_serverFn/**', (route) => {
     if (holding && route.request().method() === 'GET') {
@@ -194,12 +190,12 @@ const holdReads = async (page: playwright.Page) => {
 };
 
 /** The computer sleeps: no event, only a gap in the page's time. */
-const sleep = (page: playwright.Page) =>
+const sleep = (page: Page) =>
   page.clock.pauseAt(new Date(Date.now() + 8 * 60 * 60 * 1000));
 
 const longWaitMs = 5000;
 
-const writeAnyway = (page: playwright.Page) =>
+const writeAnyway = (page: Page) =>
   page.getByRole('button', { name: 'Write without waiting' });
 
 test('a page that slept shows the newer text before it can be written on', async ({
@@ -288,7 +284,7 @@ test('an image that uploads while newer text arrives still gets in', async ({
   await editAndLeave(page, 'Evening journal', start);
   await expect(allSaved(page)).toBeVisible();
   // The suite has no image store, so the upload waits for the test's answer.
-  const uploads: Array<playwright.Route> = [];
+  const uploads: Array<Route> = [];
   await page.route('**/api/journal-images/', (route) => {
     uploads.push(route);
   });

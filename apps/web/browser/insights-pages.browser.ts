@@ -1,5 +1,5 @@
 import { mobileDeviceTag } from '@davidvornholt/browser-testing/playwright-config';
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -35,13 +35,13 @@ const previousStep = /^Previous /u;
 const nextStep = /^Next /u;
 const daysPerWeek = 7;
 
-const dayLinks = (page: playwright.Page): playwright.Locator =>
+const dayLinks = (page: Page): Locator =>
   page.getByRole('region', { name: 'Day by day' }).getByRole('link');
 
-const dayWindows = (page: playwright.Page): playwright.Locator =>
+const dayWindows = (page: Page): Locator =>
   page.getByRole('region', { name: 'Day by day' }).getByRole('listitem');
 
-const hrefOf = (link: playwright.Locator): Promise<string> =>
+const hrefOf = (link: Locator): Promise<string> =>
   link.evaluate(
     (element) => new URL((element as HTMLAnchorElement).href).pathname,
   );
@@ -149,47 +149,51 @@ for (const colorScheme of colorSchemes) {
   });
 }
 
-test('every range fits a phone with every question open, its days a finger apart', {
-  tag: mobileDeviceTag,
-}, async ({ page }) => {
-  await signIn(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openInsights(page, yearAddress);
-  await openEveryQuestion(page);
-  expect(await sidewaysOverflow(page)).toBe(0);
-  // Every day a finding names is large enough to press.
-  const named = question(
-    page,
-    'How long were the runs and the gaps?',
-  ).panel.getByRole('link');
-  const sizes = await sizesOf(named);
-  expect(sizes.length).toBeGreaterThan(1);
-  expect(
-    sizes.every(
-      ({ height, width }) =>
-        height >= smallestTarget && width >= smallestTarget,
-    ),
-  ).toBe(true);
+test(
+  'every range fits a phone with every question open, its days a finger apart',
+  {
+    tag: mobileDeviceTag,
+  },
+  async ({ page }) => {
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openInsights(page, yearAddress);
+    await openEveryQuestion(page);
+    expect(await sidewaysOverflow(page)).toBe(0);
+    // Every day a finding names is large enough to press.
+    const named = question(
+      page,
+      'How long were the runs and the gaps?',
+    ).panel.getByRole('link');
+    const sizes = await sizesOf(named);
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(
+      sizes.every(
+        ({ height, width }) =>
+          height >= smallestTarget && width >= smallestTarget,
+      ),
+    ).toBe(true);
 
-  await openInsights(page, '/insights?range=all');
-  await openEveryQuestion(page);
-  expect(await sidewaysOverflow(page)).toBe(0);
+    await openInsights(page, '/insights?range=all');
+    await openEveryQuestion(page);
+    expect(await sidewaysOverflow(page)).toBe(0);
 
-  await openInsights(page, monthAddress);
-  await openEveryQuestion(page);
-  expect(await sidewaysOverflow(page)).toBe(0);
-  // The windows stand in lines, so that from one to the next is a finger's
-  // width.
-  const lefts = await dayLinks(page).evaluateAll((links) =>
-    links.map((link) => link.getBoundingClientRect().left),
-  );
-  const [firstLeft = 0, secondLeft = 0] = lefts;
-  expect(secondLeft - firstLeft).toBeGreaterThanOrEqual(smallestTarget);
+    await openInsights(page, monthAddress);
+    await openEveryQuestion(page);
+    expect(await sidewaysOverflow(page)).toBe(0);
+    // The windows stand in lines, so that from one to the next is a finger's
+    // width.
+    const lefts = await dayLinks(page).evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().left),
+    );
+    const [firstLeft = 0, secondLeft = 0] = lefts;
+    expect(secondLeft - firstLeft).toBeGreaterThanOrEqual(smallestTarget);
 
-  await openInsights(page, weekAddress);
-  await openEveryQuestion(page);
-  expect(await sidewaysOverflow(page)).toBe(0);
-});
+    await openInsights(page, weekAddress);
+    await openEveryQuestion(page);
+    expect(await sidewaysOverflow(page)).toBe(0);
+  },
+);
 
 /*
  * The windows light up when the page opens. Nothing moves for a reader who
@@ -220,7 +224,7 @@ test('the windows light up on arrival, and stand still under reduced motion', as
   expect(still.every((name) => name === 'none')).toBe(true);
 });
 
-const boxOf = async (locator: playwright.Locator) => {
+const boxOf = async (locator: Locator) => {
   const bounds = await locator.boundingBox();
   if (bounds === null) {
     throw new Error('A range control is not on the page.');
@@ -228,7 +232,7 @@ const boxOf = async (locator: playwright.Locator) => {
   return bounds;
 };
 
-const controlPositions = async (page: playwright.Page) => {
+const controlPositions = async (page: Page) => {
   const switcher = await boxOf(
     page.getByRole('navigation', { name: 'Insights range' }),
   );
@@ -277,7 +281,7 @@ test('the ranges that hold today: begun days open, a step past today dimmed, and
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await expect(next).not.toHaveAttribute('href');
   await expect(previous).not.toHaveAttribute('aria-disabled');
-  const colour = (link: playwright.Locator) =>
+  const colour = (link: Locator) =>
     link.evaluate((element) => getComputedStyle(element).color);
   expect(await colour(next)).not.toBe(await colour(previous));
   await previous.focus();

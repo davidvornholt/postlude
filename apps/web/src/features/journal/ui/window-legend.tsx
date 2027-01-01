@@ -17,7 +17,7 @@ export const WindowLegend = ({
 }) => (
   <ul
     aria-label="What the windows show"
-    className={`flex flex-wrap items-center gap-x-5 gap-y-1.5 text-ink-muted text-sm ${className}`}
+    className={`text-ink-muted flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm ${className}`}
   >
     {energyOptions.map((option) => (
       <li className="flex items-center gap-2" key={option.value}>

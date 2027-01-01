@@ -78,9 +78,8 @@ it('keeps internal database details out of TanStack Start transport', async () =
   const { runWithStartContext } = await import(
     `${directoryOf(storagePackage)}/dist/esm/index.js`
   );
-  const { startRequestHandler } = await import(
-    '#/shared/testing/start-request.ts'
-  );
+  const { startRequestHandler } =
+    await import('#/shared/testing/start-request.ts');
   const request = new Request('http://localhost/_server/search-probe', {
     method: 'POST',
     headers: { 'x-tsr-serverFn': 'true' },

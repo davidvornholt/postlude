@@ -137,7 +137,7 @@ const AppShell = () => {
   };
 
   return (
-    <div className="relative flex min-h-svh flex-col bg-background">
+    <div className="bg-background relative flex min-h-svh flex-col">
       <a className={skipLinkClass} href={`#${mainId}`}>
         Skip to content
       </a>
@@ -208,7 +208,7 @@ const AppShell = () => {
           </Button>
           {signOutMutation.isError ? (
             <p
-              className="mt-4 border border-critical bg-critical-subtle px-3 py-2 text-ink text-sm"
+              className="border-critical bg-critical-subtle text-ink mt-4 border px-3 py-2 text-sm"
               role="alert"
             >
               Sign-out failed. You are still signed in; check your connection

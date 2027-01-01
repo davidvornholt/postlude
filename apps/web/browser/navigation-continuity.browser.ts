@@ -5,7 +5,7 @@
  * a page was left at on the way back. These journeys only read.
  */
 
-import type * as playwright from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import type { JournalDate } from '../src/features/journal/journal-day.ts';
@@ -27,10 +27,10 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-const appShell = (page: playwright.Page) => page.locator('main');
+const appShell = (page: Page) => page.locator('main');
 
 /** Marks the app's landmark, which a rebuilt app would drop. */
-const markAppShell = (page: playwright.Page): Promise<void> =>
+const markAppShell = (page: Page): Promise<void> =>
   appShell(page).evaluate((element) =>
     element.setAttribute('data-app-shell', 'same'),
   );
@@ -40,7 +40,7 @@ const addressOf = (path: string) =>
 
 /** The open day's address, title and heading, where focus is, and the same app. */
 const expectDay = async (
-  page: playwright.Page,
+  page: Page,
   date: JournalDate,
   focused = page.locator('main'),
 ): Promise<void> => {
@@ -58,7 +58,7 @@ const expectDay = async (
   await expect(appShell(page)).toHaveAttribute('data-app-shell', 'same');
 };
 
-const expectMainInViewport = async (page: playwright.Page): Promise<void> => {
+const expectMainInViewport = async (page: Page): Promise<void> => {
   const bounds = await appShell(page).evaluate((element) => {
     const { bottom, top } = element.getBoundingClientRect();
     return { bottom, top, viewportHeight: window.innerHeight };
@@ -68,25 +68,25 @@ const expectMainInViewport = async (page: playwright.Page): Promise<void> => {
 };
 
 /** A link of the week above the day: a day's window, or a step of a week. */
-const weekLink = (page: playwright.Page, name: string | RegExp) =>
+const weekLink = (page: Page, name: string | RegExp) =>
   weekNavigation(page).getByRole('link', { name });
 
-const windowOf = (page: playwright.Page, date: JournalDate) =>
+const windowOf = (page: Page, date: JournalDate) =>
   weekLink(page, new RegExp(`^${labelOf(date)}\\b`, 'u'));
 
-const follow = async (page: playwright.Page, link: playwright.Locator) => {
+const follow = async (page: Page, link: Locator) => {
   await link.focus();
   await page.keyboard.press('Enter');
 };
 
-const scrollY = (page: playwright.Page) => page.evaluate(() => window.scrollY);
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
 /**
  * Scrolls the window to a place and waits for the scroll to reach the page as
  * an event, as a reader's scroll has long before they move on: the router
  * keeps a page's place only once it has seen it scrolled.
  */
-const scrollWindowTo = (page: playwright.Page, top: number): Promise<void> =>
+const scrollWindowTo = (page: Page, top: number): Promise<void> =>
   page.evaluate(
     (place) =>
       new Promise<void>((resolve) => {

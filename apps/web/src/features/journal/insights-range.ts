@@ -171,7 +171,6 @@ export const shiftRange = (
         : { kind: 'year', year };
     }
     default:
-      return;
   }
 };
 

@@ -153,7 +153,7 @@ const House = ({
     {calendarWeeks(month).flatMap((week, row) =>
       week.map((date, column) =>
         date === undefined ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: A place in the month's grid with no day in it has nothing else to be told by, and the grid of a month never reorders.
+          // eslint-disable-next-line react/no-array-index-key -- A place in the month's grid with no day in it has nothing else to be told by, and the grid of a month never reorders.
           <span key={`${row}-${column}`} />
         ) : (
           <span
@@ -233,7 +233,7 @@ const StreetMonth = ({
     >
       <span className={groundClass}>
         <span
-          className={`block outline-offset-4 ${isChosen ? 'outline-2 outline-ink' : 'group-hover:outline-2 group-hover:outline-ink-muted'}`}
+          className={`block outline-offset-4 ${isChosen ? 'outline-ink outline-2' : 'group-hover:outline-ink-muted group-hover:outline-2'}`}
         >
           <House lights={lights} month={month} />
         </span>
@@ -305,7 +305,7 @@ export const SearchStreet = ({
         >
           <p
             aria-hidden="true"
-            className="col-span-full flex flex-col text-ink-muted text-sm tabular-nums xl:col-span-1 xl:text-xs"
+            className="text-ink-muted col-span-full flex flex-col text-sm tabular-nums xl:col-span-1 xl:text-xs"
           >
             <span className={`${groundClass} max-xl:border-b-0 xl:pb-1`}>
               {year}

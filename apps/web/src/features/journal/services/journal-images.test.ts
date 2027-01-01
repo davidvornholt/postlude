@@ -111,7 +111,7 @@ it('stores an image with its length and reads the same bytes back', async () => 
       expect(await Effect.runPromise(images.read(key))).toEqual(gif);
     });
   } finally {
-    store.server.stop(true);
+    await store.server.stop(true);
   }
 });
 
@@ -127,7 +127,7 @@ it('reads an image of the largest allowed size in full', async () => {
       expect(await Effect.runPromise(images.read(key))).toEqual(largest);
     });
   } finally {
-    store.server.stop(true);
+    await store.server.stop(true);
   }
 });
 
@@ -148,7 +148,7 @@ it('refuses a stored image larger than the limit', async () => {
       });
     });
   } finally {
-    store.server.stop(true);
+    await store.server.stop(true);
   }
 });
 

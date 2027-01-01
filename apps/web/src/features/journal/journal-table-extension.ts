@@ -107,7 +107,6 @@ export const JournalTableKit = TableKit.configure({
   table: { resizable: false },
 }).extend({
   addExtensions() {
-    // biome-ignore lint/nursery/noThisOutsideOfClass: Tiptap binds the extension instance as this when invoking addExtensions.
     return (this.parent?.() ?? []).map((extension) => {
       if (extension.name === 'table') {
         return extension.extend({

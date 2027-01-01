@@ -80,11 +80,12 @@ const connect = () => {
     // error such as a proxy returning 502 during a deployment.
     if (events.readyState === EventSource.CLOSED) {
       disconnect();
-      const timer = setTimeout(async () => {
+      const connectAgain = async () => {
         if (!(await sessionEnded()) && reconnect === timer) {
           connect();
         }
-      }, reconnectMs);
+      };
+      const timer = setTimeout(() => void connectAgain(), reconnectMs);
       reconnect = timer;
       reconnectMs = Math.min(reconnectMs * 2, maxRetryMs);
     }
